@@ -22,7 +22,8 @@ window.DL = window.DL || {};
         segDim: A.segDims.length ? A.segDims[0] : (dims[0] ?? -1),
         filterDim: -1, filterVal: '',
         from: A.time ? V().fmtDate(A.time.minT) : '', to: A.time ? V().fmtDate(A.time.maxT) : '',
-        showTable: false
+        showTable: false,
+        heatTable: false
       }
     };
     root.innerHTML = `
@@ -258,10 +259,21 @@ window.DL = window.DL || {};
     const notes = [];
     if (ht.periods > MAXP) notes.push(`latest ${MAXP} of ${ht.periods} ${state.gran}s`);
     if (ht.groups > MAXG) notes.push(`top ${MAXG} of ${ht.groups} groups`);
-    card.innerHTML = `<div class="card-head"><div><h3>${esc(colName(m))} by ${esc(ds.columns[state.segDim].name)} and ${state.gran}</h3>
-      <span class="sub">${mean ? 'Average' : 'Total'} per cell, from low to high on the scale below${notes.length ? ' · ' + notes.join(' · ') : ''}</span></div></div>
+    const dimName = ds.columns[state.segDim].name;
+    card.innerHTML = `<div class="card-head"><div><h3>${esc(colName(m))} by ${esc(dimName)} and ${state.gran}</h3>
+      <span class="sub">${mean ? 'Average' : 'Total'} per cell${state.heatTable ? '' : ', from low to high on the scale below'}${notes.length ? ' · ' + notes.join(' · ') : ''}</span></div>
+      <div class="legend"><button class="link-btn" id="tglHeat">${state.heatTable ? 'Show chart' : 'Show as table'}</button></div></div>
       <div class="heat-wrap" id="heatBody"></div>`;
-    DL.charts.heatmap(card.querySelector('#heatBody'), { rows: ht.rows, cols: ht.cols, name: colName(m), fmt });
+    const body = card.querySelector('#heatBody');
+    if (state.heatTable) {
+      // Same numbers as the heatmap, readable without a mouse (keyboard, screen readers, copying).
+      body.innerHTML = `<div class="table-wrap heat-table"><table><caption class="sr-only">${esc(colName(m))} by ${esc(dimName)} and ${state.gran}</caption>
+        <thead><tr><th scope="col">${esc(dimName)}</th>${ht.cols.map(c => `<th scope="col" class="n">${esc(c)}</th>`).join('')}</tr></thead>
+        <tbody>${ht.rows.map(r => `<tr><th scope="row">${esc(r.label)}</th>${r.cells.map(c => (c.value == null || !c.count ? '<td class="n null" title="No records">—</td>' : `<td class="n" title="${c.count} record${c.count === 1 ? '' : 's'}">${esc(fmt(c.value))}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>`;
+    } else {
+      DL.charts.heatmap(body, { rows: ht.rows, cols: ht.cols, name: colName(m), fmt });
+    }
+    card.querySelector('#tglHeat').addEventListener('click', () => { state.heatTable = !state.heatTable; renderHeatmap(rows, win, series, m, fmt); card.querySelector('#tglHeat').focus(); });
   }
 
   function renderSegments(rows, m, fmt) {

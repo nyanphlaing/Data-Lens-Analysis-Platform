@@ -403,3 +403,8 @@ tr.flash-row td { animation: row-flash 2.4s ease; }
 .heat-legend .ramp i.s6 { background: var(--seq-6); } .heat-legend .ramp i.s7 { background: var(--seq-7); } .heat-legend .ramp i.s8 { background: var(--seq-8); }
 .heat-legend .none { display: inline-grid; place-items: center; width: 18px; height: 10px; border-radius: 2px; background: var(--surface-2); color: var(--text-3); font-size: 10px; line-height: 1; margin-left: 10px; }
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.heat-table table { white-space: nowrap; }
+.heat-table tbody th { font-weight: 600; text-align: left; top: auto; }
+.heat-table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+.heat-table thead th:first-child { background: var(--surface-2); z-index: 2; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
