@@ -53,7 +53,7 @@
   let corrections = { columns: {}, mapping: {} };
   let adjustCtx = null;   // { ds, merge } from the latest run, even a failed one, so the user can fix a misread column
   function resetCorrections() { corrections = { columns: {}, mapping: {} }; }
-  const correctionsCopy = () => (DL.adjust.isEmpty(corrections) && !corrections.currency ? null : JSON.parse(JSON.stringify(corrections)));
+  const correctionsCopy = () => (DL.adjust.isEmpty(corrections) && !corrections.currency && !corrections.scale ? null : JSON.parse(JSON.stringify(corrections)));
 
   // ---------- currencies ----------
   // Mixed currencies stop the pipeline until the user decides: convert (at rates they confirm) or keep as is.
@@ -89,6 +89,43 @@
     }
     if (cur.res && cur.res.missingRate) val.warnings.unshift(`${cur.res.missingRate} amount(s) had no exchange rate and were left blank.`);
   }
+  // ---------- units & scale (merged files) ----------
+  // A file that records a column in another unit (kg vs lb) or scale (thousands vs units) stops the pipeline
+  // until the user decides; only the files they approve are rescaled.
+  let scaleInfo = null;
+  async function scaleStep(ds, merge, cur) {
+    const info = DL.scale.analyse(ds, merge, cur);
+    if (info.findings.length && !(corrections.scale && info.findings.every(f => f.key in corrections.scale.fixes))) {
+      $('#progressTitle').textContent = 'Units or scale may not match — waiting for your choice…';
+      const r = await DL.scale.prompt({ info, mode: 'found', current: corrections.scale });
+      corrections.scale = { fixes: Object.assign({}, corrections.scale && corrections.scale.fixes, r ? r.fixes : Object.fromEntries(info.findings.map(f => [f.key, 1]))) };
+      $('#progressTitle').textContent = 'Analysing your data…';
+    }
+    const res = DL.scale.apply(ds, info, corrections.scale);
+    scaleInfo = info;
+    return { info, res };
+  }
+  function scaleChecks(val, sc) {
+    const fixes = (corrections.scale && corrections.scale.fixes) || {};
+    const kept = sc.info.findings.filter(f => !fixes[f.key] || fixes[f.key] === 1);
+    const fixed = sc.info.findings.length - kept.length;
+    val.checks.push({ label: 'Consistent units & scale', ok: !kept.length, level: 'warn',
+      detail: !sc.info.findings.length ? 'The files use matching units and scale' : kept.length ? `${kept.map(f => `${f.colName} in ${f.file}`).join(', ')} may be in a different unit or scale` : `${fixed} file column${fixed > 1 ? 's' : ''} rescaled to match the others` });
+    if (kept.length) {
+      val.warnings.unshift(`${kept.map(f => `"${f.colName}" in ${f.file}`).join('; ')} ${kept.length === 1 ? 'looks' : 'look'} like a different unit or scale from the other files, and ${kept.length === 1 ? 'was' : 'were'} added in as ${kept.length === 1 ? 'it is' : 'they are'} — totals may be wrong. Use the Units button to fix this.`);
+      val.score = Math.max(0, val.score - 10);
+    }
+  }
+  const scaleMeta = sc => {
+    const fixes = (corrections.scale && corrections.scale.fixes) || {};
+    return { found: sc.info.findings.length, applied: sc.res.applied, kept: sc.info.findings.filter(f => !fixes[f.key] || fixes[f.key] === 1).map(f => `${f.colName} in ${f.file}`) };
+  };
+  $('#scaleBtn').addEventListener('click', async () => {
+    if (!current || !scaleInfo || !scaleInfo.findings.length) return;
+    const r = await DL.scale.prompt({ info: scaleInfo, mode: 'review', current: corrections.scale });
+    if (r) { corrections.scale = r; rerun(); }
+  });
+
   function rerun() {
     if (currentFiles.length > 1) return runMany(currentFiles);
     const f = currentFiles[0];
@@ -96,7 +133,7 @@
   }
   function openAdjust() {
     if (!adjustCtx) return;
-    DL.adjust.open({ ds: adjustCtx.ds, merge: adjustCtx.merge, corrections, onApply: c => { corrections = Object.assign(c, { currency: corrections.currency }); rerun(); } });
+    DL.adjust.open({ ds: adjustCtx.ds, merge: adjustCtx.merge, corrections, onApply: c => { corrections = Object.assign(c, { currency: corrections.currency, scale: corrections.scale }); rerun(); } });
   }
   $('#adjustBtn').addEventListener('click', openAdjust);
   $('#adjustErrBtn').addEventListener('click', openAdjust);
@@ -241,7 +278,7 @@
     return runMany(files);
   }
 
-  const MERGE_STEPS = ['Reading files', 'Checking each file', 'Matching columns & merging files', 'Cleaning & organising data', 'Checking currencies', 'Validating data viability', 'Analysing trends, segments & anomalies', 'Building report & dashboard'];
+  const MERGE_STEPS = ['Reading files', 'Checking each file', 'Matching columns & merging files', 'Cleaning & organising data', 'Checking currencies', 'Checking units & scale', 'Validating data viability', 'Analysing trends, segments & anomalies', 'Building report & dashboard'];
 
   async function runMany(files) {
     currentFiles = files;
@@ -314,10 +351,14 @@
       const cur = await currencyStep(ds);
       await next();
 
+      const sc = await scaleStep(ds, m.report, cur);
+      await next();
+
       const val = DL.validator.validateDataset(ds, m.raw);
       if (!val.viable) return fail(val.errors, val.checks, { rows: ds.rows.length, cols: ds.columns.length });
       val.warnings.unshift(...m.report.warnings);
       currencyChecks(val, cur);
+      scaleChecks(val, sc);
       await next();
 
       const A = AN.analyze(ds, val);
@@ -328,7 +369,7 @@
         fileName: used.length === 1 ? used[0].label : `Merged data (${used.length} files)`,
         size: total, rawLines: m.raw.length, rawCols: m.raw[0].length,
         delimiter: `Merged from ${used.length} of ${files.length} files`,
-        files: m.report.files.map(f => f.label), merge: m.report, corrections: correctionsCopy(), currency: currencyMeta(cur)
+        files: m.report.files.map(f => f.label), merge: m.report, corrections: correctionsCopy(), currency: currencyMeta(cur), scale: scaleMeta(sc)
       };
       current = { ds, A, meta };
       saveHistory(ds, A, meta);
@@ -385,6 +426,10 @@
     $('#currencyBtn').textContent = `💱 Currency${mc.target || mc.main ? ': ' + (mc.target || mc.main) : ''}`;
     if (mc.converted) badges.push(`<span class="badge" title="${esc(mc.rates || '')}">💱 Amounts in ${esc(DL.currency.label(mc.target))}</span>`);
     else if (mc.mixed) badges.push(`<span class="badge bad" title="Totals add different currencies together — use the Currency button to convert">Mixed currencies</span>`);
+    const sm = meta.scale;
+    $('#scaleBtn').classList.toggle('hidden', !(sm && sm.found));
+    if (sm && sm.kept.length) badges.push(`<span class="badge bad" title="${esc(sm.kept.join(', '))} — use the Units button to fix">Units / scale mismatch</span>`);
+    else if (sm && sm.applied.length) badges.push(`<span class="badge" title="${esc(sm.applied.join('; '))}">📏 ${sm.applied.length} column${sm.applied.length > 1 ? 's' : ''} rescaled</span>`);
     const nc = DL.adjust.count(meta.corrections);
     if (nc) badges.push(`<span class="badge warn" title="Columns adjusted by you — see Validation &amp; cleaning">✎ ${nc} correction${nc > 1 ? 's' : ''}</span>`);
     $('#resMeta').innerHTML = sheetPicker() + badges.join('');
@@ -555,7 +600,7 @@
   function downloadJSON() {
     const { ds, A, meta } = current;
     const out = {
-      file: meta.fileName, sourceFiles: meta.files, merge: meta.merge, corrections: meta.corrections, currency: meta.currency, generated: new Date().toISOString(), records: A.n,
+      file: meta.fileName, sourceFiles: meta.files, merge: meta.merge, corrections: meta.corrections, currency: meta.currency, unitsAndScale: meta.scale, generated: new Date().toISOString(), records: A.n,
       validation: { viable: A.validation.viable, score: A.validation.score, warnings: A.validation.warnings, checks: A.validation.checks },
       cleaning: ds.log,
       columns: ds.columns.map((c, i) => ({ name: c.name, type: c.type, role: c.role, missing: c.missing, unique: c.unique, stats: A.profiles[i].stats })),

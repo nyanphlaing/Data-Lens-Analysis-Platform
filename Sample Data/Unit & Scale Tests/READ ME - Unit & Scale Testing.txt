@@ -1,0 +1,34 @@
+UNIT & SCALE TESTING
+====================
+These files test how Data Lens handles merged files that record the same column in a different unit or scale.
+Open ALL the files inside one test folder together (Ctrl+A in the file picker).
+
+If Data Lens is already open in your browser, press Ctrl+F5 first so it loads the latest version.
+
+
+1 - Weights in kg and lb (Open Together)
+   Warehouse North records "Shipped Weight (kg)"; Warehouse South records "Shipped Weight (lb)".
+   Expect: the "Units or scale may not match" window, suggesting "Divide by 2.205 (lb -> kg)" for Warehouse South.
+
+2 - Sales in Thousands (Open Together)
+   Two branches record Sales in full dollars; Head Office records "Sales ($000s)".
+   Expect: the window, suggesting "Multiply by 1,000 (thousands -> plain units)" for Head Office.
+
+3 - One File Typed in Thousands, No Label (Open Together)
+   Three quarters of Revenue. The Q3 file was typed in thousands but its heading doesn't say so.
+   Expect: the window, spotted from the values alone, suggesting "Multiply by 1,000" for the Q3 file.
+
+4 - Big and Small Stores, Same Units (No Prompt Expected)
+   A flagship store and a small kiosk. Their sales differ a lot, but they are in the same unit.
+   Expect: NO window.
+
+
+Also worth trying
+   - "Keep all as they are": results show a red "Units / scale mismatch" badge, a warning and a lower quality score.
+   - The "📏 Units" button on the results page reopens the window so you can change your choice.
+   - Pressing Esc on the window: it stays open, because a choice is needed.
+   - Validation & cleaning tab: the "Consistent units & scale" check and a "Rescaled units (your choice)" log entry.
+   - Report tab: the "About the data" section says which file was rescaled and how.
+   - Dashboard: break down by "Source File" to compare the files before and after the fix.
+
+Only the file named in the window is changed, and only inside Data Lens. Your original files are never modified.

@@ -1,0 +1,468 @@
+# Data Lens Analysis Platform — Documentation
+
+Data Lens turns a raw spreadsheet export into a cleaned dataset, an interactive dashboard and two written reports, entirely inside the web browser.
+
+## Contents
+
+1. [Overview](#overview)
+2. [Quick start](#quick-start)
+3. [How it works](#how-it-works)
+4. [Reading and validating files](#reading-and-validating-files)
+5. [Cleaning and organising](#cleaning-and-organising)
+6. [Merging several files](#merging-several-files)
+7. [Safeguards for mismatched data](#safeguards-for-mismatched-data)
+8. [Analysis](#analysis)
+9. [The results screen](#the-results-screen)
+10. [Reports and downloads](#reports-and-downloads)
+11. [Privacy and offline use](#privacy-and-offline-use)
+12. [Under the hood](#under-the-hood)
+13. [Sample and test data](#sample-and-test-data)
+14. [Limits and glossary](#limits-and-glossary)
+
+---
+
+## Overview
+
+You give Data Lens one or more CSV or Excel files. It checks whether the data can support a report, fixes common mess, analyses it and explains what it found in plain language.
+
+It is built for people who receive data rather than build it: managers, analysts and small teams who need to know quickly what a file says and whether it can be trusted. Nothing is installed, no account is needed and the data never leaves the computer.
+
+| You give it | It gives you back |
+| --- | --- |
+| One CSV, TSV, TXT or Excel file | A verdict on whether the data is usable, with a quality score out of 100 |
+| Several files to combine | One merged dataset, with a note on what was matched, skipped or removed |
+| Messy data (titles, totals, mixed dates, symbols) | A cleaned table you can download, plus a log of every change |
+| Amounts in several currencies or units | A prompt to convert them to one currency or unit, with your approval |
+| Any viable dataset | A dashboard, a business report, a technical report and a JSON summary |
+
+The platform works in three stages:
+
+- **Prepare** — read, merge and clean the data.
+- **Check** — validate it, and stop to ask you when currencies or units don't line up.
+- **Explain** — analyse trends, groups, relationships and anomalies, then present them.
+
+---
+
+## Quick start
+
+You can go from a file to a finished report in about a minute.
+
+1. **Open the app.** Double-click `Open Data Lens.bat`, or open `App Files/index.html` in Chrome, Edge or Firefox. No installation or internet connection is needed.
+2. **Add your data.** Drag a file onto the drop area or click to choose one. To combine files, select several at once (for example a month per file). Use **Try a messy sales sample** to see the platform with a built-in file, or **Try a non-viable sample** to see the error page.
+3. **Watch the steps.** A checklist shows each stage as it runs. If amounts are in different currencies, or files use different units, a window asks what to do before it carries on.
+4. **Read the results.** The results page opens on the **Dashboard**. A banner lists any notes about the data, and badges summarise the quality score, record count, date range and anomalies.
+5. **Share or keep the output.** In the **Report** tab, choose the business or technical report, then download it as HTML or print it to PDF. You can also download the cleaned data as CSV, or a JSON summary.
+
+If the data is not usable, an error page explains what is wrong and how to fix the file. If Data Lens read a column wrongly, use **✎ Adjust columns** to correct it and run the analysis again.
+
+The start page lists your last 15 analyses with the file name, size, quality score and headline figure. The data itself is not kept, so open the file again to see its full results. The list is stored only in your browser.
+
+---
+
+## How it works
+
+Every upload runs through the same nine steps, in order, and the progress checklist on screen names each one as it runs.
+
+```mermaid
+flowchart TD
+    A["1. Read the files<br/><small>CSV, TSV, TXT or Excel</small>"] --> B["2. Check each file<br/><small>empty, unreadable, too large, wrong type</small>"]
+    B -->|fails| X["Error page with a fix"]
+    B --> C["3. Match and merge<br/><small>several files only</small>"]
+    C --> D["4. Clean and organise"]
+    D --> E{{"5. Check currencies<br/><small>asks you if mixed</small>"}}
+    E --> F{{"6. Check units and scale<br/><small>asks you if mismatched</small>"}}
+    F --> G["7. Validate<br/><small>quality score out of 100</small>"]
+    G -->|not viable| X
+    G --> H["8. Analyse<br/><small>trends, groups, links, anomalies</small>"]
+    H --> I["9. Build the results<br/><small>dashboard, reports, CSV, JSON</small>"]
+```
+
+Only two things stop the run. A file that fails a check in step 2 or step 7 ends on the error page, which says what is wrong and how to fix it. Mixed currencies (step 5) or mismatched units (step 6) pause the run until you decide, and nothing is converted without your approval.
+
+Every automatic change is written to a cleaning log, so you can always see what was done to your data and why.
+
+---
+
+## Reading and validating files
+
+Data Lens accepts CSV, TSV, TXT, .xlsx and .xlsm files up to 150 MB, and decides whether the data can support a report before it analyses anything.
+
+### Reading
+
+- **Text files** (CSV, TSV, TXT): the separator is detected automatically from comma, semicolon, tab or pipe, by picking the one that gives the most consistent column count. The text encoding is detected too (UTF-8, UTF-16, or Windows-1252 for older exports).
+- **Excel workbooks** (.xlsx, .xlsm): read by a built-in reader, with no add-ons. When a workbook has several sheets, the one with the most data is opened first, and a sheet picker on the results page switches to another.
+- **Not accepted**: old .xls, .ods and .numbers spreadsheets, password-protected workbooks, and binary files renamed to .csv. Each gets a clear message saying what to do instead, usually "open it in Excel and save as .xlsx or CSV".
+
+### Viability: can this data support a report?
+
+After cleaning, the data must pass these checks. Failing any one of them ends on the error page, with the reason and a suggested fix.
+
+| Check | Fails when |
+| --- | --- |
+| Tabular structure | Every line holds one field, so there are no columns |
+| Row alignment | More than 30% of rows have the wrong number of fields |
+| Enough records | Fewer than 5 usable rows remain after cleaning |
+| Numeric data | No column holds measurable numbers (amounts, counts, scores) |
+| Completeness | More than 60% of all cells are empty |
+| Usable measures | Numeric columns exist, but none has at least 5 values |
+
+A file that passes can still carry warnings, for example fewer than 30 rows, no date column, or values that did not fit their column's type. Warnings appear in a banner above the results and in both reports.
+
+### Quality score
+
+Every viable dataset gets a quality score out of 100, shown as a badge on the results page. It starts at 100 and loses points for each problem, up to a cap per problem:
+
+| Problem | Points lost (maximum) |
+| --- | --- |
+| Missing cells | up to 35 |
+| Misaligned rows | up to 15 |
+| Duplicate rows | up to 15 |
+| Values that didn't fit their column's type | up to 15 |
+| Fewer than 30 rows | 10 |
+| Currencies mixed and not converted | 10 |
+| Units or scale mismatched and not fixed | 10 |
+| No date column | 5 |
+
+The badge is green from 80, amber from 60 and red below 60.
+
+---
+
+## Cleaning and organising
+
+Data Lens cleans the data automatically in a fixed order, and records every change with a count in the cleaning log (Validation & cleaning tab). Your original file is never modified.
+
+### Finding the table
+
+| Step | What it does | Why |
+| --- | --- | --- |
+| Remove title lines | Drops report titles and notes above the real header | Exports often start with "Sales report, printed 3 May" |
+| Detect the header | Finds the header row; if there is none, names columns Column 1, Column 2… | Analysis needs column names |
+| Fix column names | Renames blank or duplicate headers | Two columns called "Amount" can't be told apart |
+| Repair row lengths | Pads short rows with blanks, trims fields beyond the header | Keeps every value under the right heading |
+| Remove repeated headers | Drops header lines that reappear inside the data | Common when files were pasted together |
+| Remove total rows | Drops rows labelled Total, Subtotal, Grand total and similar | They would double-count every figure |
+
+### Tidying the values
+
+| Step | What it does |
+| --- | --- |
+| Trim spaces | Removes leading, trailing and double spaces |
+| Standardise missing values | Turns N/A, null, "-", "?" and similar placeholders into empty cells |
+| Remove empty rows and columns | Drops rows and columns with no real content |
+| Remove duplicate rows | Drops exact repeats (ignoring letter case) |
+| Convert numbers | Reads `$1,200`, `12%`, `(300)` as −300, `1.234,56` (European) and `1,00,000` (Indian) as numbers |
+| Standardise dates | Converts mixed formats (03/05/2025, 5 March 2025, 2025-03-05) to one format, YYYY-MM-DD |
+| Unify category labels | Merges spelling variants such as "north", "North " and "NORTH" |
+| Blank invalid values | Empties a value that doesn't fit its column, such as "abc" in a number column, and counts it |
+| Sort by date | Orders rows chronologically when there is a date column |
+
+### Understanding each column
+
+Each column is given a **type** and a **role**, which decide how it is analysed:
+
+- **Measure** — a number to add up or average, such as Revenue or Units. Prices, rates and scores are averaged rather than totalled.
+- **Dimension** — a category to group by, such as Region or Product (2 to 50 distinct values).
+- **Date** — drives trends and growth over time.
+- **ID** — an order number or code. It is kept in the data but never added up.
+- **Text** — free text such as notes, kept but not analysed.
+
+Ambiguous dates such as 01/07/2025 are settled by looking at the other dates in the column: if any day is above 12, the order is clear. If a column is still read wrongly, you can override it with [Adjust columns](#adjust-columns).
+
+---
+
+## Merging several files
+
+When you open several files together, Data Lens combines them into one dataset, but only the files that describe the same kind of records. A **Source File** column is added so every row can be traced back to its file.
+
+### How columns are matched
+
+The file that shares the most columns with the others sets the starting layout, so one unrelated file can't push the real data aside. Each other file's columns are then matched in this order:
+
+1. **Same name**, ignoring case, spaces and punctuation ("Order Date" = "order_date").
+2. **Known synonyms**, such as Qty → Units, Sales or Amount → Revenue, Date → Order Date, Receipt No → Order ID.
+3. **Close spelling**, which catches small typos ("Reveune" → "Revenue").
+4. **Position**, only for a file with no header row whose column count matches exactly.
+
+A column with no match becomes a new column, left blank for the other files.
+
+### Which files are skipped
+
+A file is left out, with the reason shown on the results page and in the reports, when:
+
+- it has no data rows (an empty export);
+- fewer than 2 of its columns match, or fewer than half of them (a different layout, such as a staff list among sales files);
+- it has no header row and its column count doesn't match the others.
+
+### Dates and duplicates across files
+
+- **Dates** are standardised file by file. An ambiguous date such as 01/07/2025 is read the same way as the other files when they settle the order.
+- **Duplicates**: a record that appears in more than one file, for example where two monthly exports overlap by a day, is counted once. This is skipped when rows legitimately repeat within a file (more than 2% repeats, such as two identical coffees sold on the same day) and no column like an order number tells them apart. A warning then explains why.
+
+The **Merged files** card on the Validation & cleaning tab shows how each file's columns were matched, so the result can always be checked. To change a match, use [Adjust columns](#adjust-columns).
+
+---
+
+## Safeguards for mismatched data
+
+Three safeguards stop figures in different currencies, units or misread columns from being added together silently. Two of them pause the run and ask you; the third lets you correct anything by hand.
+
+| Safeguard | Catches | What happens |
+| --- | --- | --- |
+| Currency check | Amounts in more than one currency | Pauses and asks you to convert to one currency or keep them |
+| Units & scale check | Merged files using different units or scale | Pauses and suggests a fix for the odd file only |
+| Adjust columns | Anything detected wrongly | You correct types, dates, names or file matching, then re-run |
+
+### Currencies
+
+Data Lens recognises 28 currencies from symbols (`$` `€` `£` `¥` `₹` and more), codes (USD, EUR, MMK and more) or the column heading, such as `Revenue (USD)` or `Sales (£)`. Look-alike dollars such as `S$`, `A$` and `HK$` are kept apart from US dollars.
+
+When one column mixes currencies, or merged files use different ones, the run pauses. The window lets you:
+
+- choose the currency to show everything in;
+- check or type each exchange rate, or click **🌐 Get today's rates** to fetch the latest daily rates (the only optional online feature);
+- choose which columns to convert, and which currency unmarked amounts are in.
+
+Each rate is labelled *today*, *yours* or *approximate*, so you always know where it came from. If you choose **Keep amounts as they are**, a red *Mixed currencies* badge, a warning and a 10-point score penalty remain. The **💱 Currency** button on the results page can show the results in any other currency at any time.
+
+### Units and scale
+
+When files are merged, Data Lens checks each numeric column file by file. It flags a file when:
+
+- its **heading names a different unit**, such as `Weight (kg)` vs `Weight (lb)`, or `Sales ($000s)` vs `Sales`. It knows weight, length, volume, and thousands, millions and billions;
+- or its **values sit about 10×, 100× or 1,000× apart** from the other files with little overlap, which catches a file typed in thousands with no label.
+
+The window suggests a fix for that file only, such as "Divide by 2.205 (lb → kg)" or "Multiply by 1,000". Files that are simply different sizes, such as a flagship store and a kiosk, are not flagged because their values overlap. Kept mismatches get a red badge, a warning and a 10-point penalty. The **📏 Units** button reopens the choice.
+
+### Adjust columns
+
+**✎ Adjust columns** is available on the results page and on the error page. For each column you can:
+
+- set what it is used as: measure, date, category, text, ID, or exclude it;
+- force the date order (day-first or month-first);
+- rename it.
+
+For merged data you can also choose where each file's columns go, keep a column separate, ignore one, or pull a skipped file back in. Corrections are kept while you re-analyse the same files, listed in the cleaning log, and can be undone with one click.
+
+---
+
+## Analysis
+
+The analysis answers four questions about the data: how it changed over time, where the results come from, which measures move together, and which values look wrong. The main measure (usually the first money or quantity column) leads every summary.
+
+### Trends and growth
+
+When there is a date column, values are grouped into periods. The period length is picked from how long the data runs, and you can change it on the dashboard:
+
+| Data covers | Grouped by |
+| --- | --- |
+| Up to 45 days | Day |
+| Up to about 6 months | Week |
+| Up to 4 years | Month |
+| Up to 12 years | Quarter |
+| Longer | Year |
+
+For each measure Data Lens reports:
+
+- **Trend change** — the overall rise or fall along a straight best-fit line, as a percentage. Above +5% reads as up, below −5% as down, otherwise flat.
+- **R²** — how closely the periods follow that line, from 0 to 1. Below 0.3 the trend is called noisy, so it should be read as a general direction only.
+- **Second half vs first half**, **average change per period**, and the **best and worst periods**.
+
+Future dates, and stray dates far from the rest, are left out of trend lines so one typing error can't stretch the timeline.
+
+### Segments: where the results come from
+
+Category columns with 2 to 15 groups (such as Region or Product) are used to break the main measure down. For each group you see its total or average, its share of the whole and its record count. A group holding more than half of the total is flagged as a concentration risk.
+
+### Relationships between measures
+
+Every pair of measures is compared with a correlation (r), from −1 to +1. Pairs with r of 0.5 or more (either direction) are listed: 0.5 to 0.65 is moderate, 0.65 to 0.8 strong, above 0.8 very strong. A correlation shows that two measures move together. It does not prove that one causes the other, and the reports say so.
+
+### Anomalies
+
+Anomalies are values worth checking before the figures are trusted. Each one is explained in plain language on the dashboard.
+
+| Kind | Flagged when |
+| --- | --- |
+| Unusually high or low value | It is far from the typical value by a robust measure (3.5 robust standard deviations) **and** outside the normal range of the middle half of the data |
+| Unexpected negative | A negative number in a column that is otherwise always positive |
+| Future date | A date later than today |
+| Unusual period | A day, week or month that breaks sharply from the trend line |
+
+Two guards keep the list useful: values that recur often (such as a standard price) are not flagged, and a modest low value is not flagged when the column spans a very wide range.
+
+---
+
+## The results screen
+
+The results page has a header with badges and action buttons, a notes banner, and four tabs: **Dashboard**, **Report**, **Cleaned data**, and **Validation & cleaning**.
+
+### Header and badges
+
+Badges summarise the run at a glance: files merged, viability, quality score, record and column counts, date range, anomalies, the currency in use, columns rescaled and corrections you made. A red badge always means something needs your attention. The buttons beside them are **💱 Currency**, **📏 Units** (shown only when a unit check found something), **✎ Adjust columns** and **+ Add files** (merge more files into the current data).
+
+### Dashboard
+
+The controls along the top apply to everything below them: the metric to track, the period (day to year), a date range, the category to break down by, and an optional filter.
+
+| Part | What it shows |
+| --- | --- |
+| KPI tiles | Total or average of the metric, trend growth, the latest and best period, record count. The Anomalies tile jumps to the anomaly list. |
+| Metric tracker | A card for every measure (up to 11, plus record count) with its total, growth and a sparkline. Click one to track it. |
+| Trend chart | The metric by period, a dashed trend line, and rings on unusual periods. **Show as table** lists the same numbers. |
+| Heatmap | The metric by group and period. Darker or brighter cells mean higher values, "–" means no records. Shows the latest 24 periods and top 10 groups, and has its own table view. |
+| Breakdown | Horizontal bars per group with value and share. More than 10 groups fold into "Other". |
+| Distribution | A histogram of the metric's values, clipped to the 1st–99th percentile so one extreme value doesn't flatten it. |
+| Anomalies | Every flagged value with a plain explanation, filters by kind and column, the full record on expand, and a link to that row in the data. |
+
+Every chart shows exact values on hover.
+
+### Cleaned data
+
+The full cleaned table, 100 rows per page, with a search box, each column's type, the original line number of every row, and anomalies highlighted in red.
+
+### Validation & cleaning
+
+The viability checks with pass, warning or fail, a before-and-after summary, the cleaning log, the Merged files card for merged data, and a profile of every column (type, missing values, distinct values, range).
+
+### Colours and accessibility
+
+Colours carry meaning, so they are used consistently:
+
+- **Each measure keeps one colour** everywhere: its tracker card, trend line, bars and report charts. Seven muted, colour-blind-safe hues based on the Okabe-Ito palette are given out in a fixed order. An eighth measure and the record count are gray, never a reused colour.
+- **The heatmap uses the Cividis scale** in nine steps, chosen because it reads correctly with colour-blindness and in grayscale.
+- **Green, amber and red are reserved** for good, warning and problem states, and always come with an icon or words.
+- Light and dark themes are both supported (the ◐ button). Downloads and prints always use the light colours.
+- Charts offer table views, so the numbers can be read with a keyboard or a screen reader.
+
+---
+
+## Reports and downloads
+
+The same analysis is written up two ways: a **business report** for decision-makers and a **technical report** for people who check the numbers. Switch between them in the Report tab.
+
+| | Business report | Technical report |
+| --- | --- | --- |
+| Reader | Managers, stakeholders | Analysts, auditors |
+| Style | Plain-language prose with numbered figures | Sections, tables and exact statistics |
+| Sections | Summary · Performance over time · Where the results come from · Links between measures · Issues needing attention · Conclusions and recommendations · About the data | Executive summary · Data validation · Cleaning & organisation · Key figures · Trends & growth · Segment analysis · Relationships · Anomalies · Column profiles · Method & notes |
+| Charts | Trend, a coarser roll-up (such as quarters), breakdown bars, heatmap | A trend chart per main measure, breakdown bars, heatmap |
+| Extra | Recommendations drawn from the data | Every check, cleaning step and statistic |
+
+Both reports state which files were merged or skipped, any currency conversion with its rates and source, any unit rescaling, and the corrections you made, so a reader can see exactly how the numbers were produced.
+
+### Downloads
+
+| Download | Format | Use it for |
+| --- | --- | --- |
+| Report | Standalone HTML file | Emailing or archiving; opens in any browser, no Data Lens needed |
+| Print / Save as PDF | PDF via the browser | Printing or attaching as a PDF |
+| Cleaned CSV | CSV (UTF-8) | Opening the cleaned data in Excel or another tool |
+| JSON summary | JSON | Feeding another system: validation, cleaning log, columns, trends, segments, correlations, anomalies and insights |
+
+Files are named after the source, for example `Sales Data (Messy) - Business Report.html`. Merged uploads use `Merged data (3 files) - …`.
+
+---
+
+## Privacy and offline use
+
+Your data never leaves the computer. Data Lens is a set of files that runs in the browser; there is no server, no account, no tracking and no upload.
+
+- **Processing** happens entirely in the browser tab. Closing the tab discards the data.
+- **Stored in the browser** (local storage, on this computer only): the list of the last 15 analyses (names and summary figures), the theme, the preferred report type, and exchange rates you typed or fetched.
+- **The one optional online feature** is *Get today's rates* in the currency window. It runs only when you click it, or when you tick the box to do it automatically. It sends only currency codes to ExchangeRate-API (open.er-api.com) and never any of your data. Rates are cached for 6 hours, and the request gives up after 8 seconds.
+- **Without internet** everything works. Exchange rates fall back to the ones you typed last time or rough built-in figures, clearly labelled.
+
+The business report's *About the data* section confirms this for each report, and notes when currency codes were sent to look up rates.
+
+---
+
+## Under the hood
+
+Data Lens is plain HTML, CSS and JavaScript with no libraries, frameworks or build step. That is why it opens straight from a folder, even offline.
+
+```
+Data Lens Analysis Platform/
+├── Open Data Lens.bat        double-click to open the app
+├── README.md                 short project overview
+├── LICENSE                   MIT licence
+├── docs/                     this documentation
+├── App Files/
+│   ├── index.html            the single page of the app
+│   ├── Styles/styles.css     layout, themes and the colour palette
+│   └── Scripts/              one file per job (table below)
+└── Sample Data/              sample files and test sets
+```
+
+Each script does one job and adds its part to a shared `DL` object:
+
+| Script | Job |
+| --- | --- |
+| parser.js | Splits text into rows and columns; reads numbers, dates, percentages and currencies |
+| xlsx.js | Reads Excel workbooks using the browser's built-in unzip |
+| cleaner.js | Finds the table, cleans values, decides each column's type and role |
+| merge.js | Matches columns across files, merges them, removes cross-file duplicates |
+| validator.js | File checks, viability checks and the quality score |
+| currency.js | Detects currencies, the conversion window, exchange rates |
+| scale.js | Detects unit and scale mismatches between files, the fix window |
+| adjust.js | The Adjust columns window |
+| analyzer.js | Statistics, trends, segments, correlations, anomalies and insights |
+| charts.js | All charts, drawn as SVG: line, bars, histogram, columns, heatmap |
+| dashboard.js | The interactive dashboard |
+| narrative.js | The business report |
+| report.js | The technical report and the HTML export |
+| sample.js | The built-in sample files |
+| app.js | Runs the pipeline, the screens, buttons, downloads and history |
+
+The app needs a recent Chrome, Edge, Firefox or Safari. Reading Excel files relies on the browser's built-in unzip support, and a few colour effects need versions from 2023 onwards.
+
+---
+
+## Sample and test data
+
+The `Sample Data` folder holds ready-made files for trying each feature. For a test folder, open all the files inside it together. The two test folders each include a read-me saying what should happen.
+
+| File or folder | Shows |
+| --- | --- |
+| Sales Data (Messy).csv | Cleaning: title lines, mixed dates, currency symbols, duplicates, totals |
+| Sales Workbook (3 Sheets).xlsx | Excel reading and the sheet picker |
+| Merge 1 to Merge 4 | Merging three sales periods; the staff list is skipped as a different layout |
+| Merge Test Sets / Set 1 – Coffee Shop Branches | Title lines, semicolon separators, European decimals, overlapping files, a heading typo |
+| Merge Test Sets / Set 2 – Online Store Monthly KPIs | Excel, TSV and a CSV with no header row; ambiguous dates |
+| Merge Test Sets / Set 3 – Warehouse Stock | Subtotals, a repeated header, ragged rows, an unrelated file and an empty export |
+| Currency Tests (6 cases) | Mixed symbols, codes, look-alike dollars, currency only in headings, and an all-pounds file that should not prompt |
+| Unit & Scale Tests (4 cases) | kg vs lb, a file in thousands, an unlabelled scale jump, and different-sized stores that should not prompt |
+| Invalid – Too Few Rows, No Numbers, Mostly Empty | The error page for data that can't support a report |
+
+The start page also has two built-in samples: a messy sales file and a non-viable file.
+
+---
+
+## Limits and glossary
+
+### Known limits
+
+- **File size** — up to 150 MB per file. Very large files (hundreds of thousands of rows) have not been tested and may be slow, because everything runs in the browser.
+- **Formats** — no .xls, .ods, .numbers or password-protected workbooks. Save them as .xlsx or CSV first.
+- **Units within one file** — the units and scale check compares merged files. A single file that changes units partway through is not checked.
+- **Same name, different meaning** — if two files both say "Revenue" but one is before tax and the other after, nothing in the data shows it.
+- **Codes vs names** — "N" in one file and "North" in another are treated as different groups. Only spelling variants are merged.
+- **Correlation is not cause** — linked measures are reported as associations only.
+
+### Glossary
+
+| Term | Meaning |
+| --- | --- |
+| Viable | The data passes every check needed to support a report |
+| Quality score | A 0–100 rating of how complete and consistent the data is |
+| Measure | A number column that is added up or averaged |
+| Dimension | A category column used to group the data |
+| Segment | One group within a dimension, such as the North region |
+| Period | A day, week, month, quarter or year used to group dates |
+| Trend change | The rise or fall along the best-fit line over the whole period |
+| R² | How closely the periods follow the trend line, from 0 (not at all) to 1 (exactly) |
+| Correlation (r) | How strongly two measures move together, from −1 to +1 |
+| Anomaly | A value or period far enough from the usual pattern to be worth checking |
+| Cleaning log | The list of every automatic change made to the data, with counts |
+| Source File | The column added to merged data that names each row's original file |
+| Okabe-Ito | A set of colours designed to stay distinguishable with colour-blindness |
+| Cividis | A colour scale from dark blue to yellow that reads correctly with colour-blindness and in grayscale |

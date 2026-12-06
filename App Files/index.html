@@ -91,6 +91,7 @@
         </div>
         <div class="report-actions" style="margin:0">
           <button class="btn" id="currencyBtn" title="Check currencies and show amounts in the currency you choose">💱 Currency</button>
+          <button class="btn hidden" id="scaleBtn" title="Review files that seem to use a different unit or scale">📏 Units</button>
           <button class="btn" id="adjustBtn" title="Correct how columns were read, or how files were matched">✎ Adjust columns</button>
           <button class="btn" id="addFilesBtn" title="Merge more files into this dataset">+ Add files</button>
           <button class="btn" id="dlCsvTop">Download cleaned CSV</button>
@@ -124,8 +125,10 @@
   <script src="Scripts/narrative.js"></script>
   <script src="Scripts/adjust.js"></script>
   <script src="Scripts/currency.js"></script>
+  <script src="Scripts/scale.js"></script>
   <script src="Scripts/app.js"></script>
   <dialog id="currencyDlg" class="adjust-dlg cur-dlg" aria-label="Currency"></dialog>
+  <dialog id="scaleDlg" class="adjust-dlg" aria-label="Units and scale"></dialog>
   <dialog id="adjustDlg" class="adjust-dlg" aria-label="Adjust columns"></dialog>
 </body>
 </html>

@@ -3,6 +3,8 @@
 Double-click **Open Data Lens.bat** (or `App Files/index.html`) to open it in your browser (Chrome, Edge, Firefox). No install, no internet, no server:
 your data never leaves the computer. (The only optional online feature is fetching today's exchange rates, which sends just a currency code.)
 
+📘 **Full guide:** [docs/Data Lens Documentation.md](docs/Data%20Lens%20Documentation.md) explains every step, check and output in plain language.
+
 ## What it does
 1. **Validates the file** — accepts .csv / .tsv / .txt and Excel .xlsx / .xlsm (read with a built-in reader, no libraries).
    Rejects other types, old .xls, password-protected or damaged workbooks with a clear error.
@@ -48,6 +50,13 @@ your data never leaves the computer. (The only optional online feature is fetchi
    You can tick "Get today's rates automatically" to do it each time the window opens. Offline, the boxes use your own
    rates from last time or rough built-in figures (each rate is labelled *today*, *yours* or *approximate*), and you can
    always type a rate in. Conversions, the rates and where they came from are listed in the cleaning log and both reports.
+11. **Units & scale (merged files)** — spots a file that records a column in a different unit or scale from the other
+   files: units named in headings ("Weight (kg)" vs "Weight (lb)", "Sales ($000s)" vs "Sales") or values that sit
+   about 10×, 100× or 1,000× apart with little overlap (e.g. one quarter typed in thousands). Analysis pauses and
+   suggests a fix for that file only (e.g. "Multiply by 1,000"); you can accept it, pick another, or keep the values as
+   they are (a warning stays on the results). The **📏 Units** button reopens the choice. Amounts that still mix
+   currencies are left to the currency check, and files that simply differ in size (a big store and a small kiosk) are
+   not flagged.
 
 ## Folder layout
 ```
@@ -57,7 +66,7 @@ Data Lens Analysis Platform/
 ├── App Files/                ← the application (keep these together)
 │   ├── index.html
 │   ├── Styles/styles.css
-│   └── Scripts/              parser, xlsx (Excel reader), cleaner, merge, validator, analyzer, adjust, currency,
+│   └── Scripts/              parser, xlsx (Excel reader), cleaner, merge, validator, analyzer, adjust, currency, scale,
 │                             charts, dashboard, report (technical), narrative (business), sample, app
 └── Sample Data/
     ├── Sales Data (Messy).csv
@@ -77,6 +86,11 @@ Data Lens Analysis Platform/
     │   ├── 4 - Asia-Pacific Orders (Yen, Rupee, S$, A$, HK$).xlsx
     │   ├── 5 - All in Pounds (No Prompt Expected).csv
     │   └── 6 - Currency Only in Headings (Open Together)/
+    ├── Unit & Scale Tests/                     ← UNIT & SCALE TESTING (see "READ ME - Unit & Scale Testing.txt" inside)
+    │   ├── 1 - Weights in kg and lb (Open Together)/
+    │   ├── 2 - Sales in Thousands (Open Together)/
+    │   ├── 3 - One File Typed in Thousands, No Label (Open Together)/
+    │   └── 4 - Big and Small Stores, Same Units (No Prompt Expected)/
     ├── Invalid - Too Few Rows.csv
     ├── Invalid - No Numbers.csv
     └── Invalid - Mostly Empty.csv
