@@ -1,0 +1,18 @@
+# Local tool / editor settings
+.claude/
+.vscode/
+.idea/
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Your own data and exported results — keep real data out of the public repo.
+# (The files in "Sample Data/" are synthetic and are committed.)
+*.local.csv
+*.local.xlsx
+* - Cleaned Data.csv
+* - Business Report.html
+* - Technical Report.html
+* - Summary.json

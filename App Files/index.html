@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data Lens Analysis Platform</title>
+  <link rel="stylesheet" href="Styles/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 13V9M6 13V5M10 13V7M14 13V3"/></svg>
+      </div>
+      <div>Data Lens <small>Analysis Platform · offline</small></div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill" title="Your data never leaves this computer"><span class="dot"></span>Offline · data stays local</span>
+    <button class="btn ghost" id="themeBtn" title="Toggle light / dark theme" aria-label="Toggle theme">◐</button>
+    <button class="btn hidden" id="newBtn">+ New analysis</button>
+  </header>
+
+  <main>
+    <!-- Upload -->
+    <section id="view-upload">
+      <div class="hero">
+        <h1>Drop in raw data. Get a clean, validated report.</h1>
+        <p>Upload any CSV or Excel workbook — messy headers, mixed date formats, currency symbols, blanks and duplicates are fine. Data Lens checks the data is viable, cleans and organises it, then builds a report and a live dashboard.</p>
+      </div>
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload a CSV or Excel file">
+        <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
+        <h2>Drag &amp; drop a CSV or Excel file here</h2>
+        <p>or click to browse · .csv, .tsv, .txt, .xlsx or .xlsm · up to 150 MB</p>
+        <button class="btn primary" type="button" id="browseBtn">Choose file</button>
+        <input type="file" id="fileInput" accept=".csv,.tsv,.txt,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      </div>
+      <div class="sample-links">
+        <button class="btn" id="sampleBtn">Try a messy sales sample</button>
+        <button class="btn" id="badSampleBtn">Try a non-viable sample</button>
+      </div>
+      <div class="features">
+        <div class="feature"><b>1 · Validate</b><span>Checks structure, size, completeness and numeric content before anything else.</span></div>
+        <div class="feature"><b>2 · Clean &amp; organise</b><span>Fixes headers, dates, numbers, labels, blanks, duplicates and total rows.</span></div>
+        <div class="feature"><b>3 · Analyse</b><span>Key figures, growth, trends, segments, correlations and anomalies.</span></div>
+        <div class="feature"><b>4 · Report &amp; track</b><span>Structured report to download or print, plus an interactive dashboard.</span></div>
+      </div>
+      <div class="history hidden" id="history">
+        <h3>Recent analyses <span class="muted small">(stored only in this browser)</span></h3>
+        <div class="table-wrap"><table id="historyTable"></table></div>
+      </div>
+    </section>
+
+    <!-- Progress -->
+    <section id="view-progress" class="hidden">
+      <div class="progress-card">
+        <h2 id="progressTitle">Analysing…</h2>
+        <div class="muted small" id="progressFile"></div>
+        <ul class="steps" id="steps"></ul>
+      </div>
+    </section>
+
+    <!-- Error -->
+    <section id="view-error" class="hidden">
+      <div class="error-card" role="alert">
+        <div class="error-head">
+          <div class="error-icon">!</div>
+          <div>
+            <h2>This data isn't viable for a report</h2>
+            <div class="muted" id="errorFile"></div>
+          </div>
+        </div>
+        <div class="err-list" id="errorList"></div>
+        <div id="errorChecks"></div>
+        <div class="error-actions">
+          <button class="btn primary" id="retryBtn">Upload a different file</button>
+          <button class="btn" id="errSampleBtn">Try the sample dataset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section id="view-results" class="hidden">
+      <div class="result-head">
+        <div>
+          <h1 id="resTitle"></h1>
+          <div class="result-meta" id="resMeta"></div>
+        </div>
+        <div class="report-actions" style="margin:0">
+          <button class="btn" id="dlCsvTop">Download cleaned CSV</button>
+          <button class="btn primary" id="dlReportTop">Download report</button>
+        </div>
+      </div>
+      <div id="warnBanner"></div>
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="dashboard" role="tab">Dashboard</button>
+        <button class="tab" data-tab="report" role="tab">Report</button>
+        <button class="tab" data-tab="data" role="tab">Cleaned data</button>
+        <button class="tab" data-tab="quality" role="tab">Validation &amp; cleaning</button>
+      </nav>
+      <div id="view-dashboard"></div>
+      <div id="view-report" class="hidden"></div>
+      <div id="view-data" class="hidden"></div>
+      <div id="view-quality" class="hidden"></div>
+    </section>
+  </main>
+
+  <script src="Scripts/parser.js"></script>
+  <script src="Scripts/xlsx.js"></script>
+  <script src="Scripts/cleaner.js"></script>
+  <script src="Scripts/validator.js"></script>
+  <script src="Scripts/analyzer.js"></script>
+  <script src="Scripts/charts.js"></script>
+  <script src="Scripts/sample.js"></script>
+  <script src="Scripts/dashboard.js"></script>
+  <script src="Scripts/report.js"></script>
+  <script src="Scripts/narrative.js"></script>
+  <script src="Scripts/app.js"></script>
+</body>
+</html>

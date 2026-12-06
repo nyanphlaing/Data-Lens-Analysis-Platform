@@ -1,0 +1,351 @@
+/* Data Lens — application controller: upload → validate → clean → analyse → dashboard / report. */
+(function (DL) {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const esc = DL.util.esc;
+  const F = DL.fmt, V = DL.values, AN = DL.analyzer;
+  const tick = () => new Promise(r => setTimeout(r, 60));
+
+  const STEPS = ['Reading file', 'Checking file', 'Reading table structure', 'Cleaning & organising data', 'Validating data viability', 'Analysing trends, segments & anomalies', 'Building report & dashboard'];
+  let current = null; // { ds, A, meta }
+
+  // ---------- storage helpers (best effort; never required) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode etc. */ } }
+  };
+
+  // ---------- theme ----------
+  const theme = store.get('datalens.theme', null);
+  if (theme) document.documentElement.dataset.theme = theme;
+  $('#themeBtn').addEventListener('click', () => {
+    const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+    store.set('datalens.theme', document.documentElement.dataset.theme);
+  });
+
+  // ---------- views ----------
+  function show(view) {
+    ['upload', 'progress', 'error', 'results'].forEach(v => $('#view-' + v).classList.toggle('hidden', v !== view));
+    $('#newBtn').classList.toggle('hidden', view === 'upload' || view === 'progress');
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- upload wiring ----------
+  const dz = $('#dropzone'), input = $('#fileInput');
+  dz.addEventListener('click', () => input.click());
+  dz.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+  $('#browseBtn').addEventListener('click', e => { e.stopPropagation(); input.click(); });
+  input.addEventListener('change', () => { if (input.files[0]) run(input.files[0]); input.value = ''; });
+  ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+  dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) run(f); });
+  document.addEventListener('dragover', e => e.preventDefault());
+  document.addEventListener('drop', e => { e.preventDefault(); if (!$('#view-upload').classList.contains('hidden')) return; const f = e.dataTransfer.files[0]; if (f) run(f); });
+
+  const sampleFile = (text, name) => new File([text], name, { type: 'text/csv' });
+  $('#sampleBtn').addEventListener('click', () => run(sampleFile(DL.samples.messySales(), 'Sales Data (Messy).csv')));
+  $('#badSampleBtn').addEventListener('click', () => run(sampleFile(DL.samples.invalidSample(), 'Invalid - Too Few Rows.csv')));
+  $('#errSampleBtn').addEventListener('click', () => run(sampleFile(DL.samples.messySales(), 'Sales Data (Messy).csv')));
+  $('#retryBtn').addEventListener('click', () => { show('upload'); renderHistory(); });
+  $('#newBtn').addEventListener('click', () => { show('upload'); renderHistory(); });
+
+  // ---------- pipeline ----------
+  function setStep(i, status) {
+    const li = $('#steps').children[i];
+    if (!li) return;
+    li.className = status;
+    li.querySelector('.st').textContent = status === 'done' ? '✓' : status === 'fail' ? '✕' : '';
+  }
+
+  async function readText(file) {
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    if (bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder('utf-16le').decode(buf);
+    if (bytes[0] === 0xFE && bytes[1] === 0xFF) return new TextDecoder('utf-16be').decode(buf);
+    let text = new TextDecoder('utf-8').decode(buf);
+    const bad = (text.slice(0, 50000).match(/�/g) || []).length;
+    if (bad && DL.parser.binaryRatio(text.replace(/�/g, '')) < 0.01) {
+      try { text = new TextDecoder('windows-1252').decode(buf); } catch { /* keep utf-8 */ }
+    }
+    return text.replace(/^﻿/, '');
+  }
+
+  // Excel workbook kept in memory so the user can switch sheets without re-uploading.
+  let book = null; // { file, sheets, index }
+
+  function pickSheet(sheets) {
+    let best = 0;
+    sheets.forEach((s, i) => { const b = sheets[best]; if ((s.hidden ? 0 : s.filled) > (b.hidden ? 0 : b.filled)) best = i; });
+    return best;
+  }
+
+  function sheetPicker() {
+    if (!book || book.sheets.length < 2) return '';
+    return `<label class="badge" style="gap:6px">Sheet <select id="sheetSel" style="border:none;background:transparent;font:inherit;font-weight:600;cursor:pointer">${book.sheets.map((s, i) => `<option value="${i}"${i === book.index ? ' selected' : ''}>${esc(s.name)}${s.filled ? '' : ' (empty)'}</option>`).join('')}</select></label>`;
+  }
+  function bindSheetPicker() {
+    const sel = $('#sheetSel');
+    if (sel) sel.addEventListener('change', () => run(book.file, +sel.value));
+  }
+
+  async function run(file, sheetIndex) {
+    show('progress');
+    $('#progressTitle').textContent = 'Analysing your data…';
+    $('#progressFile').textContent = `${file.name} · ${(file.size / 1024).toFixed(1)} KB`;
+    const excel = DL.xlsx.isExcel(file.name);
+    if (!excel || (book && book.file !== file)) book = null;
+    $('#steps').innerHTML = STEPS.map(s => `<li><span class="st"></span>${esc(s)}</li>`).join('');
+    let step = 0;
+    const next = async () => { setStep(step, 'done'); step++; setStep(step, 'active'); await tick(); };
+    const fail = (errors, checks, extra) => {
+      setStep(step, 'fail');
+      $('#progressTitle').textContent = 'Validation failed';
+      setTimeout(() => showError(file, errors, checks, extra), 500);
+    };
+
+    try {
+      setStep(0, 'active'); await tick();
+      let pre = DL.validator.validateFile(file, null);
+      if (pre.length) return fail(pre);
+      let raw, delim, sourceName = file.name;
+      if (excel) {
+        if (!book) {
+          const buf = await file.arrayBuffer();
+          await next();
+          try {
+            const wb = await DL.xlsx.read(buf);
+            book = { file, sheets: wb.sheets, index: 0 };
+          } catch (e) {
+            if (!(e instanceof DL.xlsx.XlsxError)) throw e;
+            return fail([{ code: e.code, title: 'The Excel file could not be read', message: e.message, fix: 'Open the workbook in Excel, remove any password protection, and use "Save As → Excel Workbook (.xlsx)" or "CSV UTF-8".' }]);
+          }
+        } else await next();
+        book.index = sheetIndex != null ? sheetIndex : pickSheet(book.sheets);
+        const sheet = book.sheets[book.index];
+        // Excel omits trailing empty cells; pad rows to a common width so they aren't mistaken for broken rows.
+        const maxW = sheet.rows.reduce((m, r) => Math.max(m, r.length), 0);
+        raw = sheet.rows.map(r => (r.length < maxW ? r.concat(new Array(maxW - r.length).fill('')) : r));
+        delim = `Excel sheet "${sheet.name}"`;
+        if (book.sheets.length > 1) sourceName = `${file.name} › ${sheet.name}`;
+        $('#progressFile').textContent = `${file.name} · sheet "${sheet.name}"${book.sheets.length > 1 ? ` (1 of ${book.sheets.length})` : ''}`;
+        await next();
+        if (!sheet.filled) return fail([{ code: 'EMPTY_SHEET', title: 'This sheet is empty', message: `Sheet "${sheet.name}" has no cell values.`, fix: book.sheets.length > 1 ? 'Pick another sheet from the list above.' : 'Add data to the sheet, save, and upload again.' }]);
+      } else {
+        const text = await readText(file);
+        await next();
+        pre = DL.validator.validateFile(file, text);
+        if (pre.length) return fail(pre);
+        await next();
+        delim = DL.parser.detectDelimiter(text);
+        raw = DL.parser.parseCSV(text, delim);
+      }
+      await next();
+
+      const ds = DL.cleaner.clean(raw);
+      await next();
+
+      const val = DL.validator.validateDataset(ds, raw);
+      if (!val.viable) return fail(val.errors, val.checks, { rows: ds.rows.length, cols: ds.columns.length });
+      await next();
+
+      const A = AN.analyze(ds, val);
+      ds._analysis = A;
+      await next();
+
+      const meta = { fileName: sourceName, size: file.size, rawLines: raw.length, rawCols: raw.reduce((m, r) => Math.max(m, r.length), 0), delimiter: delim };
+      current = { ds, A, meta };
+      saveHistory(ds, A, meta);
+      setStep(step, 'done');
+      await tick();
+      showResults();
+    } catch (e) {
+      console.error(e);
+      fail([{ code: 'UNEXPECTED', title: 'The file could not be processed', message: e.message || String(e), fix: 'Check the file opens correctly in a spreadsheet app and is saved as CSV or .xlsx, then try again.' }]);
+    }
+  }
+
+  function showError(file, errors, checks, extra) {
+    show('error');
+    $('#errorFile').innerHTML = `${esc(file.name)}${extra ? ` · ${extra.rows} usable row(s), ${extra.cols} column(s) after cleaning` : ''} ${sheetPicker()}`;
+    bindSheetPicker();
+    $('#errorList').innerHTML = errors.map(e => `<div class="err-item"><b>${esc(e.title)}</b><div>${esc(e.message)}</div><div class="fix">${esc(e.fix)}</div></div>`).join('');
+    $('#errorChecks').innerHTML = checks ? `<h3 style="margin:20px 0 8px;font-size:14px">All validation checks</h3>${checksHTML(checks)}` : '';
+  }
+
+  function checksHTML(checks) {
+    return `<ul class="checks">${checks.map(c => `<li><span class="ck ${c.level}">${c.ok ? '✓' : c.level === 'error' ? '✕' : '!'}</span><div><b>${esc(c.label)}</b><div class="muted small">${esc(c.detail)}</div></div></li>`).join('')}</ul>`;
+  }
+
+  // ---------- results ----------
+  function showResults() {
+    const { ds, A, meta } = current;
+    show('results');
+    $('#resTitle').textContent = meta.fileName;
+    const sc = A.validation.score;
+    const badges = [
+      `<span class="badge good">✓ Viable for reporting</span>`,
+      `<span class="badge ${sc >= 80 ? 'good' : sc >= 60 ? 'warn' : 'bad'}">Quality ${sc}/100</span>`,
+      `<span class="badge">${A.n.toLocaleString()} records</span>`,
+      `<span class="badge">${ds.columns.length} columns</span>`
+    ];
+    if (A.time) badges.push(`<span class="badge">${esc(V.fmtDate(A.time.minT))} → ${esc(V.fmtDate(A.time.maxT))}</span>`);
+    if (A.anomalies.total) badges.push(`<span class="badge bad">${A.anomalies.total} anomalies</span>`);
+    $('#resMeta').innerHTML = sheetPicker() + badges.join('');
+    bindSheetPicker();
+    const w = A.validation.warnings;
+    $('#warnBanner').innerHTML = w.length ? `<div class="banner"><span class="ico">⚠</span><div><b>Data is viable, with ${w.length} note${w.length > 1 ? 's' : ''}:</b><ul>${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>` : '';
+
+    rendered = {};
+    Object.keys(reportCache).forEach(k => delete reportCache[k]);
+    selectTab('dashboard');
+  }
+
+  let rendered = {};
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => selectTab(t.dataset.tab)));
+  // Two report styles share the same analysis: a plain-language business report and the detailed technical one.
+  let reportType = store.get('datalens.reportType', 'business');
+  const reportCache = {};
+  function showReport(type) {
+    reportType = type;
+    store.set('datalens.reportType', type);
+    document.querySelectorAll('[data-rt]').forEach(b => { b.classList.toggle('active', b.dataset.rt === type); b.setAttribute('aria-selected', b.dataset.rt === type); });
+    const { ds, A, meta } = current;
+    if (!reportCache[type]) reportCache[type] = type === 'business' ? DL.narrative.build(ds, A, meta) : DL.report.build(ds, A, meta);
+    const body = $('#reportBody');
+    body.className = 'report' + (type === 'business' ? ' narrative' : '');
+    body.innerHTML = reportCache[type];
+    $('#reportDesc').textContent = type === 'business'
+      ? 'Written in plain language for managers and stakeholders: key findings, numbered figures, issues and recommendations.'
+      : 'Full detail for analysts: validation checks, cleaning log, statistics, trend tables, correlations, every anomaly and column profiles.';
+  }
+
+  function selectTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    ['dashboard', 'report', 'data', 'quality'].forEach(v => $('#view-' + v).classList.toggle('hidden', v !== name));
+    DL.charts.hideTip();
+    const { ds, A, meta } = current;
+    if (name === 'dashboard') { if (!rendered.dashboard) { DL.dashboard.render(ds, A, $('#view-dashboard')); rendered.dashboard = true; } else DL.dashboard.refresh(); }
+    if (name === 'report' && !rendered.report) {
+      $('#view-report').innerHTML = `
+        <div class="report-actions">
+          <div class="seg-toggle" role="tablist" aria-label="Report type">
+            <button data-rt="business" role="tab">Business report</button>
+            <button data-rt="technical" role="tab">Technical report</button>
+          </div>
+          <span style="flex:1"></span>
+          <button class="btn primary" id="dlReport">Download this report</button><button class="btn" id="printReport">Print / Save as PDF</button>
+          <button class="btn" id="dlCsv">Cleaned CSV</button><button class="btn" id="dlJson">JSON summary</button>
+        </div>
+        <p class="report-desc" id="reportDesc"></p>
+        <article class="report" id="reportBody"></article>`;
+      document.querySelectorAll('[data-rt]').forEach(b => b.addEventListener('click', () => showReport(b.dataset.rt)));
+      $('#dlReport').addEventListener('click', downloadReport);
+      $('#printReport').addEventListener('click', () => window.print());
+      $('#dlCsv').addEventListener('click', downloadCSV);
+      $('#dlJson').addEventListener('click', downloadJSON);
+      showReport(reportType);
+      rendered.report = true;
+    }
+    if (name === 'data' && !rendered.data) { renderData(); rendered.data = true; }
+    if (name === 'quality' && !rendered.quality) { renderQuality(); rendered.quality = true; }
+  }
+
+  // ---------- cleaned data table ----------
+  function renderData() {
+    const { ds, A } = current;
+    const flagged = new Set(A.anomalies.items.map(a => a.row + ':' + a.col));
+    const st = { page: 0, q: '', size: 100 };
+    $('#view-data').innerHTML = `<div class="controls"><div class="control grow"><label for="dSearch">Search rows</label><input id="dSearch" type="search" placeholder="Type to filter…"></div><div class="control" style="min-width:auto"><label>&nbsp;</label><button class="btn" id="dDl">Download cleaned CSV</button></div></div>
+      <div class="table-wrap" id="dTable"></div><div class="pager"><span class="muted small" id="dInfo"></span><div><button class="btn" id="dPrev">← Prev</button> <button class="btn" id="dNext">Next →</button></div></div>`;
+    const typeBadge = c => `<span class="badge ${c.type === 'number' ? 'type-number' : ''}" style="font-size:10px;padding:0 6px;margin-left:4px">${c.role === 'id' ? 'id' : c.type}</span>`;
+    const draw = () => {
+      const q = st.q.toLowerCase();
+      const idx = [];
+      ds.rows.forEach((r, i) => { if (!q || r.some((v, ci) => v != null && F.value(v, ds.columns[ci]).toLowerCase().includes(q))) idx.push(i); });
+      const pages = Math.max(1, Math.ceil(idx.length / st.size));
+      st.page = Math.min(st.page, pages - 1);
+      const slice = idx.slice(st.page * st.size, (st.page + 1) * st.size);
+      $('#dTable').innerHTML = `<table><thead><tr><th class="n">Line</th>${ds.columns.map(c => `<th${c.type === 'number' ? ' class="n"' : ''}>${esc(c.name)}${typeBadge(c)}</th>`).join('')}</tr></thead><tbody>${slice.map(i => `<tr><td class="n muted">${ds.sourceRows[i]}</td>${ds.rows[i].map((v, ci) => {
+        const c = ds.columns[ci], f = flagged.has(i + ':' + ci);
+        return `<td class="${c.type === 'number' ? 'n' : ''}${v == null ? ' null' : ''}"${f ? ' style="background:var(--bad-soft);font-weight:600" title="Flagged as anomaly"' : ''}>${v == null ? 'empty' : esc(c.type === 'number' ? (c.role === 'id' ? String(v) : v.toLocaleString(undefined, { maximumFractionDigits: 6 }) + (c.percent ? '%' : '')) : F.value(v, c))}</td>`;
+      }).join('')}</tr>`).join('')}</tbody></table>`;
+      $('#dInfo').textContent = `${idx.length.toLocaleString()} row(s)${q ? ' matching' : ''} · page ${st.page + 1} of ${pages} · anomalies highlighted in red`;
+      $('#dPrev').disabled = st.page === 0; $('#dNext').disabled = st.page >= pages - 1;
+    };
+    let t;
+    $('#dSearch').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value; st.page = 0; draw(); }, 150); });
+    $('#dPrev').addEventListener('click', () => { st.page--; draw(); });
+    $('#dNext').addEventListener('click', () => { st.page++; draw(); });
+    $('#dDl').addEventListener('click', downloadCSV);
+    draw();
+  }
+
+  // ---------- validation & cleaning tab ----------
+  function renderQuality() {
+    const { ds, A, meta } = current;
+    const v = A.validation;
+    const tone = v.score >= 80 ? 'good' : v.score >= 60 ? 'warn' : 'bad';
+    $('#view-quality').innerHTML = `
+      <div class="grid-2">
+        <div class="card"><div class="card-head"><h3>Viability</h3></div>
+          <div class="score-ring"><div class="big" style="color:var(--${tone})">${v.score}</div><div><b>Data quality score</b><div class="muted small">Out of 100 · based on completeness, structure, duplicates, type consistency and size</div><div style="margin-top:6px"><span class="badge good">✓ Viable — report generated</span></div></div></div>
+          <h4 style="margin:16px 0 4px">Checks</h4>${checksHTML(v.checks)}</div>
+        <div class="card"><div class="card-head"><h3>Before → after</h3></div>
+          ${DL.report.table(['', 'Raw file', 'Cleaned'], [['Lines / records', meta.rawLines.toLocaleString(), A.n.toLocaleString()], ['Columns (widest row)', meta.rawCols.toLocaleString(), ds.columns.length.toLocaleString()], ['Source format', esc(meta.delimiter.length > 1 ? meta.delimiter : `CSV, "${meta.delimiter === '\t' ? 'Tab' : meta.delimiter}" separated`), 'CSV, comma separated'], ['Header row', ds.headerDetected ? 'Detected' : 'Missing (generated)', '✓']], [1, 2])}
+          <h4 style="margin:16px 0 4px">Cleaning steps applied</h4>
+          ${ds.log.length ? DL.report.table(['Step', 'Affected', 'Detail'], ds.log.map(l => [esc(l.step), l.count == null ? '' : l.count.toLocaleString(), `<span class="muted small" style="white-space:normal">${esc(l.detail)}</span>`]), [1]) : '<p class="muted">The data was already clean.</p>'}</div>
+      </div>
+      <div class="card"><div class="card-head"><h3>Column profiles</h3><span class="sub">How each column was interpreted</span></div>
+        ${DL.report.table(['Column', 'Detected type', 'Role', 'Filled', 'Unique', 'Invalid → blank', 'Merged label variants'], ds.columns.map((c, i) => [`<b>${esc(c.name)}</b>`, c.type + (c.percent ? ' (%)' : '') + (c.dateOrder ? ` (${c.dateOrder === 'dmy' ? 'day-first' : 'month-first'})` : ''), c.role, F.share(1 - A.profiles[i].missingPct), c.unique.toLocaleString(), c.coerced || '—', c.merged || '—']), [3, 4, 5, 6])}</div>`;
+  }
+
+  // ---------- downloads ----------
+  function download(name, text, type) {
+    const blob = new Blob([text], { type });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  // "Sales.xlsx › Q1" → "Sales - Q1"; strips the extension and characters Windows doesn't allow in file names.
+  const base = () => current.meta.fileName.replace(/\.(csv|tsv|txt|xlsx|xlsm)(?= › |$)/i, '').replace(/ › /g, ' - ').replace(/[\\/:*?"<>|]/g, '');
+  function downloadCSV() { download(base() + ' - Cleaned Data.csv', '﻿' + DL.cleaner.toCSV(current.ds), 'text/csv;charset=utf-8'); }
+  function downloadReport() { download(`${base()} - ${reportType === 'business' ? 'Business' : 'Technical'} Report.html`, DL.report.exportHTML(current.ds, current.A, current.meta, reportType), 'text/html;charset=utf-8'); }
+  function downloadJSON() {
+    const { ds, A, meta } = current;
+    const out = {
+      file: meta.fileName, generated: new Date().toISOString(), records: A.n,
+      validation: { viable: A.validation.viable, score: A.validation.score, warnings: A.validation.warnings, checks: A.validation.checks },
+      cleaning: ds.log,
+      columns: ds.columns.map((c, i) => ({ name: c.name, type: c.type, role: c.role, missing: c.missing, unique: c.unique, stats: A.profiles[i].stats })),
+      trends: A.time ? A.time.metrics.map(m => ({ metric: m.name, aggregation: m.agg, granularity: A.time.gran, growth: m.growth && { trendChange: m.growth.trendChange, halfChange: m.growth.halfChange, lastChange: m.growth.lastChange, direction: m.growth.direction, r2: m.growth.r2 }, series: m.series.map(p => ({ period: p.label, value: p.value })) })) : null,
+      segments: A.segments.map(s => ({ by: s.name, groups: s.groups })),
+      correlations: A.correlations,
+      anomalies: A.anomalies.items.map(a => ({ line: ds.sourceRows[a.row], column: a.column, value: a.value, typical: a.typical, kind: a.kind })),
+      insights: A.insights
+    };
+    download(base() + ' - Summary.json', JSON.stringify(out, null, 2), 'application/json');
+  }
+  $('#dlCsvTop').addEventListener('click', downloadCSV);
+  $('#dlReportTop').addEventListener('click', downloadReport);
+
+  // ---------- history (tracking across uploads) ----------
+  function saveHistory(ds, A, meta) {
+    const pc = A.primary >= 0 ? ds.columns[A.primary] : null;
+    const s = pc ? A.profiles[A.primary].stats : null;
+    const g = A.time && A.time.metrics[0] ? A.time.metrics[0].growth : null;
+    const h = store.get('datalens.history', []);
+    h.unshift({ file: meta.fileName, at: Date.now(), rows: A.n, cols: ds.columns.length, score: A.validation.score, metric: pc ? pc.name : '', value: pc ? (AN.aggKind(pc) === 'mean' ? s.mean : s.sum) : null, agg: pc ? AN.aggKind(pc) : '', growth: g ? g.trendChange : null, anomalies: A.anomalies.total });
+    store.set('datalens.history', h.slice(0, 15));
+  }
+  function renderHistory() {
+    const h = store.get('datalens.history', []);
+    $('#history').classList.toggle('hidden', !h.length);
+    if (!h.length) return;
+    $('#historyTable').innerHTML = `<thead><tr><th>File</th><th>Analysed</th><th class="n">Records</th><th class="n">Quality</th><th>Key metric</th><th class="n">Value</th><th class="n">Growth</th><th class="n">Anomalies</th></tr></thead><tbody>${h.map(r => `<tr><td>${esc(r.file)}</td><td>${esc(new Date(r.at).toLocaleString())}</td><td class="n">${r.rows.toLocaleString()}</td><td class="n">${r.score}</td><td>${esc((r.agg === 'mean' ? 'Avg ' : 'Total ') + r.metric)}</td><td class="n">${F.num(r.value)}</td><td class="n">${r.growth == null ? '—' : F.pct(r.growth)}</td><td class="n">${r.anomalies}</td></tr>`).join('')}</tbody>`;
+  }
+
+  renderHistory();
+  show('upload');
+})(window.DL);
