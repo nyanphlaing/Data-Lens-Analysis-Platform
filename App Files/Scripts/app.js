@@ -36,12 +36,12 @@
   dz.addEventListener('click', () => input.click());
   dz.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
   $('#browseBtn').addEventListener('click', e => { e.stopPropagation(); input.click(); });
-  input.addEventListener('change', () => { if (input.files[0]) run(input.files[0]); input.value = ''; });
+  input.addEventListener('change', () => { if (input.files.length) handleFiles(input.files); input.value = ''; });
   ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
   ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
-  dz.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) run(f); });
+  dz.addEventListener('drop', e => { if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); });
   document.addEventListener('dragover', e => e.preventDefault());
-  document.addEventListener('drop', e => { e.preventDefault(); if (!$('#view-upload').classList.contains('hidden')) return; const f = e.dataTransfer.files[0]; if (f) run(f); });
+  document.addEventListener('drop', e => { e.preventDefault(); if (!$('#view-upload').classList.contains('hidden')) return; if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); });
 
   const sampleFile = (text, name) => new File([text], name, { type: 'text/csv' });
   $('#sampleBtn').addEventListener('click', () => run(sampleFile(DL.samples.messySales(), 'Sales Data (Messy).csv')));
@@ -90,6 +90,7 @@
   }
 
   async function run(file, sheetIndex) {
+    currentFiles = [file];
     show('progress');
     $('#progressTitle').textContent = 'Analysing your data…';
     $('#progressFile').textContent = `${file.name} · ${(file.size / 1024).toFixed(1)} KB`;
@@ -165,6 +166,113 @@
     }
   }
 
+  // ---------- several files → one merged table ----------
+  let currentFiles = [];
+  const fileKey = f => `${f.name}|${f.size}|${f.lastModified}`;
+
+  function handleFiles(list, append) {
+    let files = [...list];
+    if (append) {
+      const have = new Set(currentFiles.map(fileKey));
+      files = currentFiles.concat(files.filter(f => !have.has(fileKey(f))));
+    }
+    if (files.length === 1) return run(files[0]);
+    return runMany(files);
+  }
+
+  const MERGE_STEPS = ['Reading files', 'Checking each file', 'Matching columns & merging files', 'Cleaning & organising data', 'Validating data viability', 'Analysing trends, segments & anomalies', 'Building report & dashboard'];
+
+  async function runMany(files) {
+    currentFiles = files;
+    book = null;
+    show('progress');
+    const total = files.reduce((s, f) => s + f.size, 0);
+    const label = { name: `${files.length} files: ${files.map(f => f.name).join(', ')}` };
+    $('#progressTitle').textContent = `Merging ${files.length} files…`;
+    $('#progressFile').textContent = `${files.length} files · ${(total / 1024).toFixed(1)} KB`;
+    $('#steps').innerHTML = MERGE_STEPS.map(s => `<li><span class="st"></span>${esc(s)}</li>`).join('');
+    let step = 0;
+    const next = async () => { setStep(step, 'done'); step++; setStep(step, 'active'); await tick(); };
+    const fail = (errors, checks, extra) => {
+      setStep(step, 'fail');
+      $('#progressTitle').textContent = 'Validation failed';
+      setTimeout(() => showError(label, errors, checks, extra), 500);
+    };
+
+    try {
+      setStep(0, 'active'); await tick();
+      const sources = [], skipped = [];
+      for (const f of files) {
+        $('#progressFile').textContent = `Reading ${f.name}…`;
+        const pre = DL.validator.validateFile(f, null);
+        if (pre.length) { skipped.push({ name: f.name, reason: pre[0].title }); continue; }
+        try {
+          if (DL.xlsx.isExcel(f.name)) {
+            const wb = await DL.xlsx.read(await f.arrayBuffer());
+            const sheet = wb.sheets[pickSheet(wb.sheets)];
+            if (!sheet || !sheet.filled) { skipped.push({ name: f.name, reason: 'Every sheet is empty' }); continue; }
+            const maxW = sheet.rows.reduce((m, r) => Math.max(m, r.length), 0);
+            sources.push({ name: f.name, sheet: wb.sheets.length > 1 ? sheet.name : null, raw: sheet.rows.map(r => (r.length < maxW ? r.concat(new Array(maxW - r.length).fill('')) : r)) });
+          } else {
+            const text = await readText(f);
+            const pre2 = DL.validator.validateFile(f, text);
+            if (pre2.length) { skipped.push({ name: f.name, reason: pre2[0].title }); continue; }
+            sources.push({ name: f.name, raw: DL.parser.parseCSV(text, DL.parser.detectDelimiter(text)) });
+          }
+        } catch (e) {
+          skipped.push({ name: f.name, reason: e.message || String(e) });
+        }
+      }
+      $('#progressFile').textContent = `${files.length} files · ${(total / 1024).toFixed(1)} KB`;
+      await next();
+      if (!sources.length) {
+        return fail([{ code: 'NO_READABLE_FILES', title: 'None of the files could be read', message: skipped.map(s => `${s.name}: ${s.reason}`).join(' · '), fix: 'Upload CSV, TSV or .xlsx files that open correctly in a spreadsheet app.' }]);
+      }
+      await next();
+
+      const m = DL.merger.merge(sources);
+      skipped.forEach(s => {
+        m.report.files.push({ label: s.name, name: s.name, sheet: null, rows: 0, cols: 0, included: false, reason: s.reason, matches: [], added: [], mergedRows: 0 });
+        m.report.warnings.push(`${s.name} was not merged: ${s.reason}.`);
+      });
+      const used = m.report.files.filter(f => f.included);
+      if (m.raw.length < 2) {
+        return fail([{ code: 'MERGE_FAILED', title: 'The files could not be merged', message: m.report.files.map(f => `${f.label}: ${f.reason || 'no usable rows'}`).join(' · '), fix: 'Merge files that describe the same kind of records with mostly the same column headings (e.g. monthly exports of one sales report).' }]);
+      }
+      if (used.length < 2) m.report.warnings.unshift(`Only ${used[0].label} could be used — the other file(s) did not fit its layout, so nothing was merged.`);
+      await next();
+
+      const ds = DL.cleaner.clean(m.raw, { lineMap: m.lineMap });
+      const srcCol = ds.columns.find(c => c.name === m.report.sourceColumn);
+      if (srcCol) { srcCol.source = true; srcCol.type = 'category'; srcCol.role = 'dimension'; }
+      await next();
+
+      const val = DL.validator.validateDataset(ds, m.raw);
+      if (!val.viable) return fail(val.errors, val.checks, { rows: ds.rows.length, cols: ds.columns.length });
+      val.warnings.unshift(...m.report.warnings);
+      await next();
+
+      const A = AN.analyze(ds, val);
+      ds._analysis = A;
+      await next();
+
+      const meta = {
+        fileName: used.length === 1 ? used[0].label : `Merged data (${used.length} files)`,
+        size: total, rawLines: m.raw.length, rawCols: m.raw[0].length,
+        delimiter: `Merged from ${used.length} of ${files.length} files`,
+        files: m.report.files.map(f => f.label), merge: m.report
+      };
+      current = { ds, A, meta };
+      saveHistory(ds, A, meta);
+      setStep(step, 'done');
+      await tick();
+      showResults();
+    } catch (e) {
+      console.error(e);
+      fail([{ code: 'UNEXPECTED', title: 'The files could not be merged', message: e.message || String(e), fix: 'Check each file opens correctly in a spreadsheet app, then try again.' }]);
+    }
+  }
+
   function showError(file, errors, checks, extra) {
     show('error');
     $('#errorFile').innerHTML = `${esc(file.name)}${extra ? ` · ${extra.rows} usable row(s), ${extra.cols} column(s) after cleaning` : ''} ${sheetPicker()}`;
@@ -191,6 +299,10 @@
     ];
     if (A.time) badges.push(`<span class="badge">${esc(V.fmtDate(A.time.minT))} → ${esc(V.fmtDate(A.time.maxT))}</span>`);
     if (A.anomalies.total) badges.push(`<span class="badge bad">${A.anomalies.total} anomalies</span>`);
+    if (meta.merge) {
+      const inc = meta.merge.files.filter(f => f.included);
+      badges.unshift(`<span class="badge" title="${esc(inc.map(f => f.label).join(', '))}">⧉ ${inc.length} file${inc.length === 1 ? '' : 's'} merged${inc.length < meta.merge.files.length ? ` · ${meta.merge.files.length - inc.length} skipped` : ''}</span>`);
+    }
     $('#resMeta').innerHTML = sheetPicker() + badges.join('');
     bindSheetPicker();
     const w = A.validation.warnings;
@@ -318,8 +430,30 @@
           <h4 style="margin:16px 0 4px">Cleaning steps applied</h4>
           ${ds.log.length ? DL.report.table(['Step', 'Affected', 'Detail'], ds.log.map(l => [esc(l.step), l.count == null ? '' : l.count.toLocaleString(), `<span class="muted small" style="white-space:normal">${esc(l.detail)}</span>`]), [1]) : '<p class="muted">The data was already clean.</p>'}</div>
       </div>
+      ${meta.merge ? mergeCard(meta.merge) : ''}
       <div class="card"><div class="card-head"><h3>Column profiles</h3><span class="sub">How each column was interpreted</span></div>
         ${DL.report.table(['Column', 'Detected type', 'Role', 'Filled', 'Unique', 'Invalid → blank', 'Merged label variants'], ds.columns.map((c, i) => [`<b>${esc(c.name)}</b>`, c.type + (c.percent ? ' (%)' : '') + (c.dateOrder ? ` (${c.dateOrder === 'dmy' ? 'day-first' : 'month-first'})` : ''), c.role, F.share(1 - A.profiles[i].missingPct), c.unique.toLocaleString(), c.coerced || '—', c.merged || '—']), [3, 4, 5, 6])}</div>`;
+  }
+
+  function mergeCard(r) {
+    const files = r.files;
+    const inc = files.filter(f => f.included);
+    const fileRows = files.map(f => [
+      `<b>${esc(f.label)}</b>`,
+      f.rows.toLocaleString(), f.cols.toLocaleString(), f.included ? f.mergedRows.toLocaleString() : '—',
+      f.included ? '<span class="badge good">Merged</span>' : `<span class="badge bad">Skipped</span> <span class="muted small" style="white-space:normal">${esc(f.reason)}</span>`,
+      `<span class="muted small" style="white-space:normal">${esc([
+        ...f.matches.filter(x => x.how !== 'same name').map(x => `${x.from} → ${x.to} (${x.how})`),
+        ...(f.added.length ? [`new: ${f.added.join(', ')}`] : [])
+      ].join(' · ') || (f.included ? 'Same column names' : ''))}</span>`
+    ]);
+    const presence = r.columns.map(c => [`<b>${esc(c.name)}</b>`, ...inc.map(f => (c.presentIn[r.files.indexOf(f)] ? '<span style="color:var(--good)">✓</span>' : '<span class="muted">—</span>'))]);
+    const conflicts = r.conflicts.length ? `<h4 style="margin:16px 0 4px">Type conflicts</h4>${DL.report.table(['Column', 'Kinds of value per file'], r.conflicts.map(c => [`<b>${esc(c.column)}</b>`, esc(Object.entries(c.kinds).map(([f, k]) => `${k} in ${f}`).join(', '))]))}` : '';
+    return `<div class="card"><div class="card-head"><h3>Merged files</h3><span class="sub">${inc.length} of ${files.length} files merged into one schema · ${r.duplicatesAcross.toLocaleString()} cross-file duplicate(s) removed · each record keeps its origin in "${esc(r.sourceColumn)}"</span></div>
+      ${DL.report.table(['File', 'Rows read', 'Columns', 'Rows merged', 'Status', 'Column matching'], fileRows, [1, 2, 3])}
+      <h4 style="margin:16px 0 4px">Unified schema</h4>
+      ${DL.report.table(['Column', ...inc.map(f => f.label)], presence)}
+      ${conflicts}</div>`;
   }
 
   // ---------- downloads ----------
@@ -337,19 +471,22 @@
   function downloadJSON() {
     const { ds, A, meta } = current;
     const out = {
-      file: meta.fileName, generated: new Date().toISOString(), records: A.n,
+      file: meta.fileName, sourceFiles: meta.files, merge: meta.merge, generated: new Date().toISOString(), records: A.n,
       validation: { viable: A.validation.viable, score: A.validation.score, warnings: A.validation.warnings, checks: A.validation.checks },
       cleaning: ds.log,
       columns: ds.columns.map((c, i) => ({ name: c.name, type: c.type, role: c.role, missing: c.missing, unique: c.unique, stats: A.profiles[i].stats })),
       trends: A.time ? A.time.metrics.map(m => ({ metric: m.name, aggregation: m.agg, granularity: A.time.gran, growth: m.growth && { trendChange: m.growth.trendChange, halfChange: m.growth.halfChange, lastChange: m.growth.lastChange, direction: m.growth.direction, r2: m.growth.r2 }, series: m.series.map(p => ({ period: p.label, value: p.value })) })) : null,
       segments: A.segments.map(s => ({ by: s.name, groups: s.groups })),
       correlations: A.correlations,
-      anomalies: A.anomalies.items.map(a => ({ line: ds.sourceRows[a.row], column: a.column, value: a.value, typical: a.typical, kind: a.kind })),
+      anomalies: A.anomalies.items.map(a => ({ ...(meta.merge ? { file: ds.rows[a.row][ds.columns.findIndex(c => c.source)] } : {}), line: ds.sourceRows[a.row], column: a.column, value: a.value, typical: a.typical, kind: a.kind })),
       insights: A.insights
     };
     download(base() + ' - Summary.json', JSON.stringify(out, null, 2), 'application/json');
   }
   $('#dlCsvTop').addEventListener('click', downloadCSV);
+  const addInput = $('#addInput');
+  $('#addFilesBtn').addEventListener('click', () => addInput.click());
+  addInput.addEventListener('change', () => { if (addInput.files.length) handleFiles(addInput.files, true); addInput.value = ''; });
   $('#dlReportTop').addEventListener('click', downloadReport);
 
   // ---------- history (tracking across uploads) ----------
@@ -358,7 +495,7 @@
     const s = pc ? A.profiles[A.primary].stats : null;
     const g = A.time && A.time.metrics[0] ? A.time.metrics[0].growth : null;
     const h = store.get('datalens.history', []);
-    h.unshift({ file: meta.fileName, at: Date.now(), rows: A.n, cols: ds.columns.length, score: A.validation.score, metric: pc ? pc.name : '', value: pc ? (AN.aggKind(pc) === 'mean' ? s.mean : s.sum) : null, agg: pc ? AN.aggKind(pc) : '', growth: g ? g.trendChange : null, anomalies: A.anomalies.total });
+    h.unshift({ file: meta.files ? `${meta.fileName}: ${meta.files.join(', ')}` : meta.fileName, at: Date.now(), rows: A.n, cols: ds.columns.length, score: A.validation.score, metric: pc ? pc.name : '', value: pc ? (AN.aggKind(pc) === 'mean' ? s.mean : s.sum) : null, agg: pc ? AN.aggKind(pc) : '', growth: g ? g.trendChange : null, anomalies: A.anomalies.total });
     store.set('datalens.history', h.slice(0, 15));
   }
   function renderHistory() {

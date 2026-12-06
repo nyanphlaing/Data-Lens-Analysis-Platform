@@ -1,0 +1,161 @@
+Order ID,Order Date,Region,Product Category,Sales Rep,Units,Unit Price,Revenue,Discount
+20000,01/02/2025,South,Clothing,A. Khan,8,$20.23,153.75,5%
+20001,01/03/2025,North,Clothing,C. Lee,3,$46.17,138.51,0%
+20002,01/07/2025,South,Electronics,A. Khan,2,$612.42,1163.6,5%
+20003,01/07/2025,South,Electronics,B. Smith,2,$507.91,1015.82,0%
+20004,01/08/2025,West,Clothing,B. Smith,5,$56.94,241.99,15%
+20005,01/09/2025,West,Office Supplies,D. Garcia,7,$39.83,264.87,5%
+20006,01/09/2025,South,Clothing,B. Smith,4,$24.48,97.92,0%
+20007,01/12/2025,North,Electronics,A. Khan,12,$454.48,5453.76,0%
+20008,01/12/2025,South,Electronics,B. Smith,9,$246.14,1993.73,10%
+20009,01/13/2025,North,Clothing,A. Khan,8,$76.52,612.16,0%
+20010,01/15/2025,North,Office Supplies,A. Khan,7,$19.39,135.73,0%
+20011,01/17/2025,West,Office Supplies,B. Smith,2,$13.7,27.4,0%
+20012,01/17/2025,West,Clothing,A. Khan,5,$52.38,261.9,0%
+20013,01/18/2025,South,Electronics,D. Garcia,2,$610.97,1221.94,0%
+20014,01/19/2025,South,Furniture,D. Garcia,4,$798.49,3193.96,0%
+20015,01/21/2025,East,Furniture,D. Garcia,5,$844.89,3802.01,10%
+20016,01/21/2025,North,Clothing,C. Lee,4,$40.77,163.08,0%
+20017,01/23/2025,South,Electronics,A. Khan,10,$372.7,3167.95,15%
+20018,01/24/2025,West,Clothing,A. Khan,2,$61.65,123.3,0%
+20019,01/24/2025,East,Electronics,C. Lee,10,$163.45,1389.33,15%
+20020,01/24/2025,East,Office Supplies,D. Garcia,4,$14.3,57.2,0%
+20021,01/25/2025,North,Electronics,A. Khan,1,$362.89,308.46,15%
+20022,01/26/2025,South,Office Supplies,C. Lee,3,$37.66,112.98,0%
+20023,01/27/2025,North,Clothing,C. Lee,8,$78.36,595.54,5%
+20024,01/27/2025,South,Clothing,C. Lee,5,$28.08,140.4,0%
+20025,01/29/2025,West,Clothing,C. Lee,12,$44.0,501.6,5%
+20026,01/29/2025,North,Electronics,A. Khan,11,$344.5,3600.02,5%
+20027,01/29/2025,West,Clothing,D. Garcia,11,$88.59,974.49,0%
+20028,01/30/2025,North,Electronics,C. Lee,2,$620.88,1241.76,0%
+20029,02/01/2025,North,Furniture,C. Lee,3,$181.37,516.9,5%
+20030,02/05/2025,West,Clothing,B. Smith,11,$27.2,254.32,15%
+20031,02/05/2025,South,Clothing,C. Lee,3,$81.7,245.1,0%
+20032,02/05/2025,West,Clothing,A. Khan,5,$31.14,155.7,0%
+20033,02/06/2025,East,Clothing,C. Lee,4,$77.16,277.78,10%
+20034,02/09/2025,East,Clothing,C. Lee,1,$66.2,59.58,10%
+20035,02/09/2025,East,Office Supplies,A. Khan,6,$27.45,148.23,10%
+20036,02/10/2025,North,Office Supplies,A. Khan,3,$25.32,72.16,5%
+20037,02/10/2025,North,Office Supplies,D. Garcia,12,$32.52,351.22,10%
+20038,02/11/2025,South,Office Supplies,C. Lee,1,$29.81,29.81,0%
+20039,02/11/2025,East,Electronics,A. Khan,11,$608.01,5684.89,15%
+20040,02/13/2025,East,Office Supplies,B. Smith,11,$19.29,190.97,10%
+20041,02/19/2025,East,Furniture,D. Garcia,11,$855.27,9407.97,0%
+20042,02/20/2025,East,Office Supplies,D. Garcia,5,$12.36,52.53,15%
+20043,02/23/2025,South,Furniture,A. Khan,11,$310.28,3071.77,10%
+20044,02/24/2025,East,Office Supplies,B. Smith,2,$33.64,67.28,0%
+20045,02/24/2025,North,Clothing,D. Garcia,1,$23.23,20.91,10%
+20046,02/25/2025,West,Clothing,B. Smith,12,$68.74,742.39,10%
+20047,02/25/2025,South,Electronics,D. Garcia,2,$532.56,1065.12,0%
+20048,02/26/2025,East,Clothing,D. Garcia,2,$51.95,93.51,10%
+20049,02/26/2025,West,Furniture,C. Lee,3,$707.74,1910.9,10%
+20050,02/26/2025,East,Office Supplies,D. Garcia,9,$21.96,197.64,0%
+20051,02/27/2025,North,Office Supplies,B. Smith,4,$14.51,55.14,5%
+20052,02/28/2025,North,Clothing,D. Garcia,7,$68.58,480.06,0%
+20053,02/28/2025,South,Office Supplies,D. Garcia,9,$21.31,191.79,0%
+20054,03/01/2025,East,Electronics,C. Lee,10,$321.6,3216.0,0%
+20055,03/01/2025,South,Furniture,D. Garcia,9,$710.64,5436.4,15%
+20056,03/04/2025,East,Office Supplies,D. Garcia,7,$22.0,138.6,10%
+20057,03/04/2025,North,Furniture,D. Garcia,3,$885.54,2258.13,15%
+20058,03/05/2025,South,Electronics,A. Khan,11,$347.16,3436.88,10%
+20059,03/06/2025,East,Furniture,D. Garcia,6,$308.75,1759.88,5%
+20060,03/09/2025,North,Furniture,A. Khan,5,$776.18,3492.81,10%
+20061,03/09/2025,North,Clothing,B. Smith,11,$24.8,272.8,0%
+20062,03/09/2025,West,Electronics,A. Khan,10,$200.76,2007.6,0%
+20063,03/10/2025,South,Furniture,A. Khan,12,$342.18,3900.85,5%
+20064,03/10/2025,West,Office Supplies,D. Garcia,2,$25.25,47.97,5%
+20065,03/10/2025,North,Electronics,C. Lee,10,$486.03,4860.3,0%
+20066,03/11/2025,North,Electronics,C. Lee,6,$402.35,2293.4,5%
+20067,03/12/2025,West,Furniture,B. Smith,8,$229.15,1741.54,5%
+20068,03/13/2025,West,Clothing,D. Garcia,12,$56.52,644.33,5%
+20069,03/13/2025,East,Office Supplies,D. Garcia,6,$34.81,208.86,0%
+20070,03/13/2025,East,Furniture,A. Khan,10,$607.75,5469.75,10%
+20071,03/16/2025,East,Office Supplies,C. Lee,3,$22.06,62.87,5%
+20072,03/17/2025,North,Office Supplies,B. Smith,9,$5.36,48.24,0%
+20073,03/17/2025,West,Furniture,D. Garcia,9,$718.62,5820.82,10%
+20074,03/22/2025,East,Electronics,C. Lee,5,$237.45,1187.25,0%
+20075,03/22/2025,East,Office Supplies,C. Lee,7,$39.88,237.29,15%
+20076,03/25/2025,South,Office Supplies,C. Lee,5,$13.8,69.0,0%
+20077,03/28/2025,East,Clothing,C. Lee,4,$35.15,126.54,10%
+20078,03/29/2025,East,Clothing,A. Khan,5,$35.92,179.6,0%
+20079,03/29/2025,East,Office Supplies,B. Smith,1,$39.1,33.23,15%
+20080,03/30/2025,West,Electronics,D. Garcia,1,$424.25,381.82,10%
+20081,04/01/2025,North,Clothing,A. Khan,1,$37.67,33.9,10%
+20082,04/02/2025,South,Furniture,B. Smith,2,$582.77,1165.54,0%
+20083,04/03/2025,South,Electronics,D. Garcia,4,$182.78,658.01,10%
+20084,04/03/2025,East,Furniture,A. Khan,5,$795.12,3578.04,10%
+20085,04/04/2025,South,Clothing,B. Smith,11,$34.77,382.47,0%
+20086,04/05/2025,West,Electronics,C. Lee,3,$121.42,327.83,10%
+20087,04/07/2025,North,Clothing,B. Smith,5,$69.49,312.7,10%
+20088,04/08/2025,South,Clothing,C. Lee,7,$28.03,196.21,0%
+20089,04/08/2025,East,Electronics,D. Garcia,1,$207.94,197.54,5%
+20090,04/08/2025,East,Furniture,D. Garcia,12,$378.07,4083.16,10%
+20091,04/08/2025,East,Electronics,C. Lee,10,$141.13,1270.17,10%
+20092,04/09/2025,North,Electronics,C. Lee,4,$629.81,2141.35,15%
+20093,04/12/2025,East,Clothing,B. Smith,8,$56.33,405.58,10%
+20094,04/13/2025,East,Furniture,C. Lee,2,$502.51,904.52,10%
+20095,04/13/2025,East,Clothing,D. Garcia,6,$48.82,263.63,10%
+20096,04/18/2025,North,Furniture,D. Garcia,2,$385.89,733.19,5%
+20097,04/19/2025,East,Furniture,D. Garcia,7,$190.65,1134.37,15%
+20098,04/19/2025,East,Electronics,D. Garcia,4,$261.54,1046.16,0%
+20099,04/19/2025,South,Electronics,B. Smith,1,$635.77,540.4,15%
+20100,04/20/2025,North,Electronics,D. Garcia,9,$336.24,3026.16,0%
+20101,04/22/2025,East,Clothing,D. Garcia,8,$85.29,648.2,5%
+20102,04/25/2025,West,Furniture,B. Smith,4,$492.59,1970.36,0%
+20103,04/27/2025,East,Electronics,C. Lee,5,$529.52,2382.84,10%
+20104,04/28/2025,West,Office Supplies,B. Smith,12,$15.45,157.59,15%
+20105,04/28/2025,West,Furniture,D. Garcia,6,$399.33,2036.58,15%
+20106,04/29/2025,South,Clothing,D. Garcia,12,$36.72,396.58,10%
+20107,04/30/2025,West,Office Supplies,B. Smith,12,$21.55,232.74,10%
+20108,05/07/2025,East,Electronics,A. Khan,3,$386.21,984.84,15%
+20109,05/08/2025,South,Electronics,D. Garcia,9,$602.53,5422.77,0%
+20110,05/10/2025,East,Electronics,D. Garcia,8,$534.21,4060.0,5%
+20111,05/11/2025,East,Office Supplies,D. Garcia,11,$35.08,347.29,10%
+20112,05/16/2025,South,Electronics,A. Khan,4,$454.52,1727.18,5%
+20113,05/17/2025,West,Electronics,B. Smith,11,$493.06,5423.66,0%
+20114,05/18/2025,East,Electronics,C. Lee,1,$291.92,291.92,0%
+20115,05/18/2025,South,Furniture,B. Smith,3,$333.15,899.5,10%
+20116,05/18/2025,South,Electronics,D. Garcia,10,$581.54,4943.09,15%
+20117,05/20/2025,East,Clothing,A. Khan,8,$64.65,465.48,10%
+20118,05/20/2025,West,Office Supplies,C. Lee,11,$24.13,265.43,0%
+20119,05/22/2025,South,Furniture,D. Garcia,12,$337.57,3848.3,5%
+20120,05/22/2025,East,Electronics,C. Lee,4,$322.12,1224.06,5%
+20121,05/23/2025,West,Furniture,C. Lee,5,$156.07,780.35,0%
+20122,05/24/2025,East,Office Supplies,B. Smith,4,$27.28,92.75,15%
+20123,05/24/2025,East,Electronics,B. Smith,5,$537.96,2689.8,0%
+20124,05/26/2025,South,Office Supplies,B. Smith,6,$31.16,186.96,0%
+20125,05/28/2025,East,Office Supplies,C. Lee,3,$13.99,37.77,10%
+20126,05/30/2025,West,Furniture,C. Lee,2,$255.57,511.14,0%
+20127,05/30/2025,West,Furniture,C. Lee,1,$348.34,348.34,0%
+20128,05/31/2025,South,Furniture,D. Garcia,11,$855.22,9407.42,0%
+20129,06/01/2025,West,Office Supplies,C. Lee,10,$12.75,127.5,0%
+20130,06/02/2025,East,Electronics,D. Garcia,3,$144.03,432.09,0%
+20131,06/02/2025,West,Electronics,D. Garcia,4,$590.25,2361.0,0%
+20132,06/04/2025,West,Furniture,A. Khan,10,$706.7,7067.0,0%
+20133,06/04/2025,South,Furniture,D. Garcia,5,$174.54,829.06,5%
+20134,06/05/2025,East,Clothing,A. Khan,6,$26.95,153.61,5%
+20135,06/08/2025,North,Office Supplies,B. Smith,4,$38.89,140.0,10%
+20136,06/10/2025,South,Electronics,A. Khan,6,$249.09,1494.54,0%
+20137,06/10/2025,North,Clothing,C. Lee,4,$43.0,172.0,0%
+20138,06/12/2025,North,Clothing,A. Khan,9,$37.55,337.95,0%
+20139,06/12/2025,East,Electronics,A. Khan,6,$538.69,3232.14,0%
+20140,06/13/2025,North,Office Supplies,A. Khan,1,$9.44,8.5,10%
+20141,06/13/2025,West,Furniture,B. Smith,6,$534.93,3209.58,0%
+20142,06/14/2025,North,Office Supplies,D. Garcia,8,$27.52,220.16,0%
+20143,06/14/2025,North,Furniture,A. Khan,11,$230.97,2286.6,10%
+20144,06/15/2025,East,Clothing,D. Garcia,2,$28.83,49.01,15%
+20145,06/16/2025,North,Furniture,B. Smith,9,$604.07,5436.63,0%
+20146,06/17/2025,West,Furniture,D. Garcia,4,$460.36,1657.3,10%
+20147,06/19/2025,East,Office Supplies,B. Smith,7,$15.94,106.0,5%
+20148,06/21/2025,West,Electronics,A. Khan,2,$560.84,1121.68,0%
+20149,06/23/2025,East,Clothing,A. Khan,9,$24.2,185.13,15%
+20150,06/24/2025,North,Office Supplies,C. Lee,11,$37.94,375.61,10%
+20151,06/24/2025,South,Office Supplies,D. Garcia,2,$25.23,50.46,0%
+20152,06/24/2025,North,Electronics,C. Lee,6,$568.05,3237.88,5%
+20153,06/24/2025,North,Furniture,C. Lee,9,$880.91,6738.96,15%
+20154,06/25/2025,East,Clothing,C. Lee,5,$69.19,328.65,5%
+20155,06/26/2025,North,Clothing,B. Smith,3,$59.64,161.03,10%
+20156,06/28/2025,West,Electronics,D. Garcia,12,$401.16,4332.53,10%
+20157,06/29/2025,North,Clothing,A. Khan,6,$41.81,238.32,5%
+20158,06/29/2025,East,Clothing,D. Garcia,10,$23.48,234.8,0%
+20159,06/30/2025,South,Furniture,A. Khan,10,$481.53,4574.53,5%

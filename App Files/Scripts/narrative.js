@@ -40,6 +40,12 @@ window.DL = window.DL || {};
     return box.innerHTML;
   }
 
+  function mergeSentence(r) {
+    const inc = r.files.filter(f => f.included);
+    const skip = r.files.length - inc.length;
+    return `The data was combined from ${plural(inc.length, 'file')} (${inc.map(f => esc(f.label)).join(', ')}), lining up columns with matching or equivalent names${r.duplicatesAcross ? ` and counting ${plural(r.duplicatesAcross, 'record')} that appeared in more than one file only once` : ''}.${skip ? ` ${plural(skip, 'file')} did not match the layout and ${skip === 1 ? 'was' : 'were'} left out.` : ''}`;
+  }
+
   function build(ds, A, meta) {
     const cols = ds.columns, out = [];
     const fig = makeFigures();
@@ -197,7 +203,7 @@ window.DL = window.DL || {};
 
     // ---------- About the data ----------
     const cleaned = ds.log.filter(l => /Removed|Repaired|Unified|Standardised|blanked/.test(l.step)).map(l => l.step.toLowerCase()).slice(0, 4);
-    out.push(`<h2>About the data</h2><p class="caption">The source file contained ${plural(meta.rawLines, 'line')}. Before analysis it was checked and cleaned automatically${cleaned.length ? ` (${cleaned.join('; ')})` : ''}, leaving ${plural(A.n, 'record')}. The data quality score is ${A.validation.score}/100. ${isMean ? `${cap(esc(pName))} is reported as an average because it is a rate or price.` : ''} All processing was done on this computer; no data was sent elsewhere.</p>`);
+    out.push(`<h2>About the data</h2><p class="caption">${meta.merge ? mergeSentence(meta.merge) : `The source file contained ${plural(meta.rawLines, 'line')}.`} Before analysis it was checked and cleaned automatically${cleaned.length ? ` (${cleaned.join('; ')})` : ''}, leaving ${plural(A.n, 'record')}. The data quality score is ${A.validation.score}/100. ${isMean ? `${cap(esc(pName))} is reported as an average because it is a rate or price.` : ''} All processing was done on this computer; no data was sent elsewhere.</p>`);
 
     return out.filter(Boolean).join('\n');
   }

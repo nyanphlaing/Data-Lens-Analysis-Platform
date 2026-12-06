@@ -1,0 +1,99 @@
+Q3 sales export (EU branch system)
+
+Order No,Date,Area,Category,Salesperson,Qty,Price,Sales ($),Discount %,Channel
+20154,25/06/2025,East,Clothing,C. Lee,5,69.19,328.65,5%,Online
+20155,26/06/2025,North,Clothing,B. Smith,3,59.64,161.03,10%,Online
+20156,28/06/2025,West,Electronics,D. Garcia,12,401.16,4332.53,10%,In store
+20157,29/06/2025,North,Clothing,A. Khan,6,41.81,238.32,5%,Online
+20158,29/06/2025,East,Clothing,D. Garcia,10,23.48,234.8,0%,In store
+20159,30/06/2025,South,Furniture,A. Khan,10,481.53,4574.53,5%,In store
+20200,01/07/2025,South,Clothing,A. Khan,5,33.81,143.69,15%,Online
+20201,01/07/2025,West,Furniture,C. Lee,8,715.83,4867.64,15%,In store
+20202,03/07/2025,East,Clothing,C. Lee,8,24.78,178.42,10%,Online
+20203,03/07/2025,West,Office Supplies,A. Khan,9,7.6,61.56,10%,Online
+20204,06/07/2025,West,Office Supplies,D. Garcia,5,7.69,38.45,0%,Online
+20205,06/07/2025,West,Furniture,B. Smith,10,638.88,6069.36,5%,Online
+20206,08/07/2025,North,Furniture,B. Smith,2,758.23,1440.64,5%,Online
+20207,10/07/2025,South,Clothing,C. Lee,12,50.64,546.91,10%,In store
+20208,10/07/2025,North,Office Supplies,C. Lee,7,19.31,128.41,5%,Online
+20209,10/07/2025,East,Office Supplies,C. Lee,2,24.53,44.15,10%,Online
+20210,11/07/2025,East,Office Supplies,C. Lee,2,25.4,50.8,0%,In store
+20211,12/07/2025,East,Clothing,D. Garcia,10,69.62,696.2,0%,In store
+20212,14/07/2025,North,Clothing,D. Garcia,11,69.2,647.02,15%,In store
+20213,14/07/2025,East,Electronics,D. Garcia,6,283.7,1702.2,0%,Online
+20214,15/07/2025,North,Clothing,A. Khan,3,30.85,87.92,5%,In store
+20215,15/07/2025,South,Clothing,B. Smith,10,46.37,463.7,0%,In store
+20216,15/07/2025,West,Electronics,C. Lee,7,313.08,2191.56,0%,In store
+20217,16/07/2025,South,Clothing,C. Lee,9,36.74,297.59,10%,In store
+20218,17/07/2025,West,Furniture,B. Smith,5,733.59,3117.76,15%,Online
+20219,18/07/2025,East,Clothing,A. Khan,5,23.65,106.42,10%,Online
+20220,19/07/2025,West,Office Supplies,B. Smith,2,31.71,60.25,5%,In store
+20221,22/07/2025,North,Electronics,D. Garcia,4,552.85,2100.83,5%,Online
+20222,22/07/2025,North,Furniture,C. Lee,9,430.47,3486.81,10%,Online
+20223,23/07/2025,South,Electronics,B. Smith,6,613.34,3496.04,5%,Online
+20224,25/07/2025,West,Office Supplies,D. Garcia,8,29.36,234.88,0%,Online
+20225,27/07/2025,West,Electronics,A. Khan,1,255.64,255.64,0%,In store
+20226,28/07/2025,West,Clothing,D. Garcia,5,28.53,142.65,0%,Online
+20227,29/07/2025,South,Electronics,B. Smith,8,436.27,3490.16,0%,In store
+20228,29/07/2025,West,Furniture,B. Smith,1,611.11,611.11,0%,Online
+20229,30/07/2025,North,Office Supplies,D. Garcia,2,38.37,65.23,15%,In store
+20230,31/07/2025,East,Electronics,A. Khan,-4,325.05,3396.77,5%,In store
+20231,01/08/2025,East,Electronics,B. Smith,6,247.8,1486.8,0%,Online
+20232,02/08/2025,West,Office Supplies,D. Garcia,9,16.85,151.65,0%,Online
+20233,06/08/2025,North,Clothing,C. Lee,2,70.12,126.22,10%,Online
+20234,07/08/2025,East,Electronics,D. Garcia,4,589.47,2239.99,5%,In store
+20235,07/08/2025,East,Office Supplies,C. Lee,1,31.37,31.37,0%,Online
+20236,08/08/2025,West,Office Supplies,D. Garcia,5,9.36,44.46,5%,In store
+20237,09/08/2025,West,Furniture,C. Lee,6,880.29,4753.57,10%,In store
+20238,09/08/2025,South,Electronics,C. Lee,12,344.98,3725.78,10%,In store
+20239,10/08/2025,East,Electronics,D. Garcia,2,293.8,558.22,5%,In store
+20240,11/08/2025,North,Clothing,C. Lee,12,51.07,551.56,10%,In store
+20241,11/08/2025,North,Office Supplies,D. Garcia,11,39.3,432.3,0%,In store
+20242,12/08/2025,West,Clothing,A. Khan,1,29.99,25.49,15%,Online
+20243,13/08/2025,East,Electronics,D. Garcia,4,532.61,2023.92,5%,Online
+20244,14/08/2025,East,Clothing,D. Garcia,11,51.49,538.07,5%,Online
+20245,14/08/2025,East,Clothing,B. Smith,9,45.69,390.65,5%,Online
+20246,15/08/2025,West,Electronics,A. Khan,12,218.61,2229.82,15%,In store
+20247,16/08/2025,East,Office Supplies,D. Garcia,12,20.62,210.32,15%,Online
+20248,18/08/2025,South,Electronics,D. Garcia,3,572.0,1544.4,10%,Online
+20249,20/08/2025,East,Office Supplies,C. Lee,11,17.16,188.76,0%,Online
+20250,20/08/2025,South,Clothing,B. Smith,6,55.61,333.66,0%,Online
+20251,20/08/2025,East,Furniture,D. Garcia,1,420.67,357.57,15%,Online
+20252,21/08/2025,West,Electronics,D. Garcia,2,283.92,511.06,10%,Online
+20253,21/08/2025,West,Clothing,C. Lee,6,64.96,350.78,10%,Online
+20254,21/08/2025,North,Clothing,B. Smith,3,50.28,150.84,0%,In store
+20255,23/08/2025,East,Clothing,C. Lee,3,42.59,127.77,0%,Online
+20256,24/08/2025,East,Office Supplies,B. Smith,4,27.23,92.58,15%,In store
+20257,25/08/2025,South,Electronics,B. Smith,9,459.72,3516.86,15%,In store
+20258,25/08/2025,East,Electronics,B. Smith,1,163.05,138.59,15%,In store
+20259,25/08/2025,East,Electronics,C. Lee,8,591.17,4019.96,15%,In store
+20260,25/08/2025,North,Clothing,A. Khan,11,48.43,479.46,10%,Online
+20261,25/08/2025,East,Furniture,B. Smith,7,513.19,3592.33,0%,In store
+20262,28/08/2025,West,Office Supplies,B. Smith,12,39.58,451.21,5%,In store
+20263,28/08/2025,East,Electronics,D. Garcia,6,248.12,1488.72,0%,Online
+20264,01/09/2025,West,Clothing,B. Smith,2,23.54,42.37,10%,Online
+20265,02/09/2025,South,Office Supplies,D. Garcia,10,30.24,302.4,0%,In store
+20266,03/09/2025,West,Furniture,D. Garcia,5,523.03,2615.15,0%,Online
+20267,04/09/2025,East,Clothing,D. Garcia,10,44.7,447.0,0%,In store
+20268,04/09/2025,West,Office Supplies,B. Smith,9,5.29,47.61,0%,In store
+20269,06/09/2025,North,Office Supplies,B. Smith,7,17.81,112.2,10%,In store
+20270,06/09/2025,East,Office Supplies,A. Khan,2,18.52,33.34,10%,Online
+20271,06/09/2025,East,Electronics,B. Smith,7,317.8,2113.37,5%,Online
+20272,07/09/2025,South,Furniture,C. Lee,9,180.19,1621.71,0%,In store
+20273,10/09/2025,South,Furniture,C. Lee,3,604.7,1541.99,15%,In store
+20274,12/09/2025,East,Clothing,D. Garcia,7,89.34,594.11,5%,In store
+20275,12/09/2025,West,Furniture,C. Lee,1,426.27,426.27,0%,Online
+20276,14/09/2025,South,Furniture,A. Khan,5,875.3,3720.03,15%,In store
+20277,14/09/2025,West,Clothing,B. Smith,9,64.03,489.83,15%,Online
+20278,15/09/2025,South,Electronics,A. Khan,10,622.55,6225.5,0%,In store
+20279,18/09/2025,West,Office Supplies,D. Garcia,7,10.3,72.1,0%,Online
+20280,20/09/2025,West,Clothing,D. Garcia,9,34.51,295.06,5%,In store
+20281,20/09/2025,East,Clothing,C. Lee,8,83.85,637.26,5%,In store
+20282,21/09/2025,South,Clothing,C. Lee,4,39.53,150.21,5%,In store
+20283,24/09/2025,West,Clothing,C. Lee,12,69.35,790.59,5%,In store
+20284,24/09/2025,West,Office Supplies,D. Garcia,2,25.07,42.62,15%,In store
+20285,25/09/2025,East,Clothing,D. Garcia,5,22.94,114.7,0%,In store
+20286,25/09/2025,East,Furniture,C. Lee,4,301.55,1025.27,15%,Online
+20287,27/09/2025,South,Electronics,A. Khan,10,512.67,5126.7,0%,Online
+20288,29/09/2025,West,Clothing,A. Khan,1,27.01,25.66,5%,Online
+20289,29/09/2025,West,Electronics,D. Garcia,9,638.29,5744.61,0%,In store

@@ -296,7 +296,8 @@ window.DL = window.DL || {};
     const card = ctx.root.querySelector('#dbAnomCard');
     card.setAttribute('id', 'dbAnomCard');
     const dateIdx = A.time ? A.dateIdx : -1;
-    const segIdx = A.segDims.length ? A.segDims[0] : -1;
+    const srcIdx = ds.columns.findIndex(c => c.source);   // merged data: which file each record came from
+    const segIdx = A.segDims.find(i => i !== srcIdx) ?? -1;
 
     // Filters: issue type and column.
     const types = [...new Set(anoms.map(kindOf))];
@@ -321,13 +322,13 @@ window.DL = window.DL || {};
         </div>
         ${colsIn.length > 1 ? `<select id="anomCol" aria-label="Filter by column"><option value="-1">All columns</option>${colsIn.map(ci => `<option value="${ci}"${state.anomCol === ci ? ' selected' : ''}>${esc(ds.columns[ci].name)}</option>`).join('')}</select>` : ''}
       </div>
-      <div class="table-wrap anom-wrap"><table class="anom-table"><thead><tr><th class="n">Line</th>${dateIdx >= 0 ? `<th>${esc(ds.columns[dateIdx].name)}</th>` : ''}${segIdx >= 0 ? `<th>${esc(ds.columns[segIdx].name)}</th>` : ''}<th>Column</th><th class="n">Value</th><th class="n">Typical</th><th>Issue</th><th></th></tr></thead><tbody>
+      <div class="table-wrap anom-wrap"><table class="anom-table"><thead><tr>${srcIdx >= 0 ? '<th>File</th>' : ''}<th class="n">Line</th>${dateIdx >= 0 ? `<th>${esc(ds.columns[dateIdx].name)}</th>` : ''}${segIdx >= 0 ? `<th>${esc(ds.columns[segIdx].name)}</th>` : ''}<th>Column</th><th class="n">Value</th><th class="n">Typical</th><th>Issue</th><th></th></tr></thead><tbody>
       ${shown.slice(0, limit).map((a, k) => {
         const r = ds.rows[a.row], c = ds.columns[a.col], t = kindOf(a);
         const flagCols = new Set(A.anomalies.items.filter(b => b.row === a.row).map(b => b.col));
-        const nCols = 6 + (dateIdx >= 0) + (segIdx >= 0);
+        const nCols = 6 + (dateIdx >= 0) + (segIdx >= 0) + (srcIdx >= 0);
         return `<tr class="anom-row" tabindex="0" data-k="${k}" aria-expanded="false">
-            <td class="n muted">${ds.sourceRows[a.row]}</td>
+            ${srcIdx >= 0 ? `<td class="small">${esc(r[srcIdx] == null ? '—' : r[srcIdx])}</td>` : ''}<td class="n muted">${ds.sourceRows[a.row]}</td>
             ${dateIdx >= 0 ? `<td>${esc(V().fmtDate(r[dateIdx]))}</td>` : ''}${segIdx >= 0 ? `<td>${esc(r[segIdx] == null ? '—' : r[segIdx])}</td>` : ''}
             <td>${esc(c.name)}</td><td class="n"><b>${esc(F().value(a.value, c))}</b></td><td class="n muted">${a.typical == null ? '—' : esc(F().value(a.typical, c))}</td>
             <td><span class="badge ${KIND[t].cls}">${KIND[t].label}</span></td><td class="n"><span class="chev">▸</span></td></tr>

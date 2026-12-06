@@ -1,0 +1,154 @@
+item_code,Product,Warehouse,Movement Date,Qty In,Qty Out,Unit Cost,Supplier
+WH-1002,Cardboard Box L,Glasgow,01 Apr 2025,null,80,1.80
+WH-1007,Hand Truck,Leeds,01 Apr 2025,56,0,89.00,SafeSupply
+WH-1004,Bubble Roll,Glasgow,02 Apr 2025,0,3,18.00,BoxMart
+WH-1002,Cardboard Box L,Leeds,02 Apr 2025,0,6,1.80,BoxMart
+WH-1005,Label Printer Roll,Bristol,03 Apr 2025,140,0,6.75,BoxMart
+WH-1003,Packing Tape,Glasgow,03 Apr 2025,0,9,2.40,SafeSupply
+WH-1005,Label Printer Roll,Leeds,03 Apr 2025,0,22,6.75,SafeSupply
+WH-1003,Packing Tape,Glasgow,05 Apr 2025,87,0,2.40,SafeSupply
+WH-1001,Pallet Wrap,Leeds,05 Apr 2025,0,67,12.50,SafeSupply
+WH-1005,Label Printer Roll,Leeds,05 Apr 2025,44,0,6.75,SafeSupply
+WH-1002,Cardboard Box L,Glasgow,06 Apr 2025,0,12,1.80,PackCo
+WH-1002,Cardboard Box L,Leeds,07 Apr 2025,51,0,1.80,SafeSupply
+WH-1005,Label Printer Roll,Glasgow,07 Apr 2025,0,16,6.75,BoxMart
+WH-1001,Pallet Wrap,Glasgow,07 Apr 2025,0,19,12.50,PackCo
+WH-1002,Cardboard Box L,Leeds,07 Apr 2025,0,18,1.80,SafeSupply
+WH-1002,Cardboard Box L,Glasgow,08 Apr 2025,91,0,1.80,SafeSupply
+WH-1004,Bubble Roll,Glasgow,08 Apr 2025,0,44,18.00,PackCo
+WH-1004,Bubble Roll,Bristol,09 Apr 2025,0,33,18.00,PackCo
+WH-1007,Hand Truck,Glasgow,09 Apr 2025,0,57,89.00,BoxMart
+WH-1004,Bubble Roll,Bristol,10 Apr 2025,0,57,18.00,BoxMart
+WH-1004,Bubble Roll,Glasgow,10 Apr 2025,116,0,18.00,SafeSupply
+WH-1003,Packing Tape,Bristol,10 Apr 2025,0,46,2.40,PackCo
+WH-1001,Pallet Wrap,Bristol,10 Apr 2025,0,74,12.50,PackCo
+WH-1003,Packing Tape,Glasgow,10 Apr 2025,null,0,2.40,PackCo
+WH-1003,Packing Tape,Bristol,10 Apr 2025,0,46,2.40,BoxMart
+WH-1001,Pallet Wrap,Leeds,10 Apr 2025,63,0,12.50,SafeSupply
+WH-1004,Bubble Roll,Leeds,11 Apr 2025,0,33,18.00,BoxMart
+WH-1004,Bubble Roll,Leeds,11 Apr 2025,0,62,18.00,BoxMart
+WH-1003,Packing Tape,Glasgow,12 Apr 2025,0,50,2.40,BoxMart
+WH-1005,Label Printer Roll,Glasgow,13 Apr 2025,131,0,6.75,BoxMart
+WH-1001,Pallet Wrap,Glasgow,13 Apr 2025,0,10,12.50,SafeSupply
+WH-1001,Pallet Wrap,Glasgow,14 Apr 2025,0,31,12.50,SafeSupply
+WH-1003,Packing Tape,Leeds,14 Apr 2025,84,0,2.40,BoxMart
+WH-1002,Cardboard Box L,Glasgow,14 Apr 2025,0,42,1.80,BoxMart
+WH-1002,Cardboard Box L,Glasgow,14 Apr 2025,29,0,1.80,BoxMart
+WH-1003,Packing Tape,Leeds,15 Apr 2025,0,65,2.40,BoxMart
+WH-1007,Hand Truck,Glasgow,15 Apr 2025,0,31,89.00,SafeSupply
+WH-1003,Packing Tape,Leeds,15 Apr 2025,0,66,2.40,SafeSupply
+WH-1005,Label Printer Roll,Bristol,15 Apr 2025,153,0,6.75,SafeSupply
+WH-1001,Pallet Wrap,Glasgow,16 Apr 2025,26,0,12.50,BoxMart
+WH-1005,Label Printer Roll,Leeds,18 Apr 2025,0,72,6.75,BoxMart
+WH-1003,Packing Tape,Bristol,18 Apr 2025,87,0,2.40
+WH-1004,Bubble Roll,Glasgow,19 Apr 2025,0,68,18.00,PackCo
+WH-1003,Packing Tape,Glasgow,20 Apr 2025,0,42,2.40,BoxMart
+WH-1004,Bubble Roll,Leeds,21 Apr 2025,0,39,18.00,BoxMart
+WH-1002,Cardboard Box L,Bristol,21 Apr 2025,0,4,1.80,SafeSupply
+WH-1005,Label Printer Roll,Bristol,21 Apr 2025,null,18,6.75,SafeSupply
+WH-1007,Hand Truck,Bristol,24 Apr 2025,0,36,89.00,PackCo
+WH-1005,Label Printer Roll,Bristol,25 Apr 2025,0,71,6.75,PackCo
+WH-1003,Packing Tape,Glasgow,28 Apr 2025,12,0,2.40,SafeSupply
+Subtotal,,,,1330,1349,,
+WH-1004,Bubble Roll,Glasgow,28 Apr 2025,91,0,18.00,PackCo
+WH-1001,Pallet Wrap,Glasgow,28 Apr 2025,0,10,12.50,SafeSupply
+WH-1002,Cardboard Box L,Leeds,29 Apr 2025,0,30,1.80,PackCo
+WH-1007,Hand Truck,Bristol,29 Apr 2025,0,31,89.00,BoxMart
+WH-1006,Safety Gloves,Bristol,29 Apr 2025,127,0,4.20,BoxMart
+WH-1004,Bubble Roll,Bristol,29 Apr 2025,20,0,18.00,PackCo
+WH-1007,Hand Truck,Leeds,30 Apr 2025,0,60,89.00,SafeSupply
+WH-1005,Label Printer Roll,Bristol,01 May 2025,27,0,6.75,PackCo
+WH-1007,Hand Truck,Glasgow,01 May 2025,0,15,89.00,PackCo
+WH-1001,Pallet Wrap,Leeds,03 May 2025,0,48,12.50,BoxMart
+WH-1007,Hand Truck,Bristol,04 May 2025,191,0,89.00,SafeSupply
+WH-1007,Hand Truck,Bristol,04 May 2025,0,14,89.00,BoxMart
+WH-1006,Safety Gloves,Glasgow,05 May 2025,0,70,4.20,BoxMart
+WH-1002,Cardboard Box L,Bristol,06 May 2025,0,29,1.80,BoxMart
+WH-1006,Safety Gloves,Leeds,09 May 2025,0,47,4.20,PackCo
+WH-1004,Bubble Roll,Glasgow,11 May 2025,110,0,18.00,PackCo
+WH-1007,Hand Truck,Leeds,12 May 2025,0,12,89.00,BoxMart
+WH-1002,Cardboard Box L,Glasgow,12 May 2025,22,0,1.80,BoxMart
+WH-1007,Hand Truck,Bristol,12 May 2025,0,20,89.00,SafeSupply
+WH-1001,Pallet Wrap,Glasgow,14 May 2025,null,34,12.50,SafeSupply
+WH-1002,Cardboard Box L,Glasgow,14 May 2025,0,62,8900.00,PackCo
+WH-1006,Safety Gloves,Leeds,15 May 2025,0,47,4.20,BoxMart
+WH-1001,Pallet Wrap,Glasgow,17 May 2025,0,15,12.50,PackCo
+WH-1002,Cardboard Box L,Leeds,18 May 2025,0,56,1.80,PackCo
+WH-1002,Cardboard Box L,Bristol,18 May 2025,83,0,1.80,SafeSupply
+item_code,Product,Warehouse,Movement Date,Qty In,Qty Out,Unit Cost,Supplier
+WH-1006,Safety Gloves,Bristol,19 May 2025,0,46,4.20,PackCo
+WH-1007,Hand Truck,Glasgow,19 May 2025,0,71,89.00,PackCo
+WH-1004,Bubble Roll,Leeds,21 May 2025,0,46,18.00,PackCo
+WH-1002,Cardboard Box L,Glasgow,22 May 2025,0,17,1.80,BoxMart
+WH-1007,Hand Truck,Bristol,22 May 2025,0,8,89.00,PackCo
+WH-1001,Pallet Wrap,Bristol,22 May 2025,0,40,12.50,SafeSupply
+WH-1001,Pallet Wrap,Leeds,23 May 2025,0,72,12.50,SafeSupply
+WH-1006,Safety Gloves,Bristol,24 May 2025,0,67,4.20
+WH-1006,Safety Gloves,Bristol,25 May 2025,0,75,4.20,SafeSupply
+WH-1002,Cardboard Box L,Bristol,26 May 2025,0,10,1.80,BoxMart
+WH-1003,Packing Tape,Leeds,26 May 2025,0,75,2.40,SafeSupply
+WH-1001,Pallet Wrap,Leeds,28 May 2025,0,65,12.50,SafeSupply
+WH-1005,Label Printer Roll,Leeds,29 May 2025,0,2,6.75,PackCo
+WH-1006,Safety Gloves,Leeds,29 May 2025,0,15,4.20,SafeSupply
+WH-1001,Pallet Wrap,Leeds,30 May 2025,0,36,12.50,SafeSupply
+WH-1003,Packing Tape,Leeds,01 Jun 2025,0,7,2.40,BoxMart
+WH-1002,Cardboard Box L,Leeds,02 Jun 2025,200,0,1.80,PackCo
+WH-1004,Bubble Roll,Bristol,02 Jun 2025,null,0,18.00,BoxMart
+WH-1003,Packing Tape,Glasgow,02 Jun 2025,0,23,2.40,SafeSupply
+WH-1002,Cardboard Box L,Glasgow,03 Jun 2025,0,33,1.80,BoxMart
+WH-1005,Label Printer Roll,Bristol,03 Jun 2025,0,16,6.75,BoxMart
+WH-1004,Bubble Roll,Bristol,04 Jun 2025,80,0,18.00,BoxMart
+WH-1004,Bubble Roll,Leeds,04 Jun 2025,0,15,18.00,PackCo
+WH-1003,Packing Tape,Glasgow,04 Jun 2025,0,25,2.40,SafeSupply
+WH-1005,Label Printer Roll,Leeds,05 Jun 2025,0,64,6.75,BoxMart
+Subtotal,,,,2432,2777,,
+WH-1001,Pallet Wrap,Bristol,06 Jun 2025,0,5,12.50,PackCo
+WH-1006,Safety Gloves,Leeds,08 Jun 2025,0,37,4.20,BoxMart
+WH-1003,Packing Tape,Glasgow,08 Jun 2025,0,60,2.40,PackCo
+WH-1003,Packing Tape,Bristol,09 Jun 2025,0,21,2.40,BoxMart
+WH-1002,Cardboard Box L,Glasgow,10 Jun 2025,129,0,1.80,SafeSupply
+WH-1007,Hand Truck,Glasgow,10 Jun 2025,80,0,89.00,SafeSupply
+WH-1005,Label Printer Roll,Bristol,12 Jun 2025,27,0,6.75,BoxMart
+WH-1005,Label Printer Roll,Glasgow,13 Jun 2025,0,76,6.75,PackCo
+WH-1004,Bubble Roll,Bristol,13 Jun 2025,0,6,18.00,BoxMart
+WH-1006,Safety Gloves,Leeds,14 Jun 2025,0,10,4.20,SafeSupply
+WH-1004,Bubble Roll,Glasgow,14 Jun 2025,0,79,18.00,BoxMart
+WH-1006,Safety Gloves,Glasgow,14 Jun 2025,0,10,4.20,BoxMart
+WH-1005,Label Printer Roll,Glasgow,14 Jun 2025,85,0,6.75,BoxMart
+WH-1006,Safety Gloves,Leeds,14 Jun 2025,0,37,4.20,SafeSupply
+WH-1005,Label Printer Roll,Leeds,15 Jun 2025,152,0,6.75,BoxMart
+WH-1002,Cardboard Box L,Leeds,16 Jun 2025,null,28,1.80,SafeSupply
+WH-1004,Bubble Roll,Glasgow,16 Jun 2025,36,0,18.00,SafeSupply
+WH-1007,Hand Truck,Bristol,16 Jun 2025,0,28,89.00,BoxMart
+WH-1004,Bubble Roll,Leeds,17 Jun 2025,0,17,18.00,BoxMart
+WH-1004,Bubble Roll,Bristol,17 Jun 2025,0,62,18.00,BoxMart
+WH-1001,Pallet Wrap,Bristol,17 Jun 2025,0,24,12.50,PackCo
+WH-1003,Packing Tape,Bristol,17 Jun 2025,104,0,2.40,SafeSupply
+WH-1004,Bubble Roll,Bristol,17 Jun 2025,178,0,18.00,SafeSupply
+WH-1007,Hand Truck,Leeds,18 Jun 2025,0,9,89.00
+WH-1002,Cardboard Box L,Bristol,18 Jun 2025,56,0,1.80,PackCo
+WH-1007,Hand Truck,Glasgow,21 Jun 2025,0,18,89.00,SafeSupply
+WH-1003,Packing Tape,Leeds,21 Jun 2025,0,11,2.40,BoxMart
+WH-1004,Bubble Roll,Glasgow,22 Jun 2025,0,49,18.00,BoxMart
+WH-1002,Cardboard Box L,Bristol,23 Jun 2025,0,14,1.80,BoxMart
+WH-1005,Label Printer Roll,Bristol,23 Jun 2025,15,0,6.75,BoxMart
+WH-1005,Label Printer Roll,Leeds,23 Jun 2025,0,70,6.75,BoxMart
+WH-1007,Hand Truck,Glasgow,23 Jun 2025,0,24,89.00,BoxMart
+WH-1003,Packing Tape,Bristol,24 Jun 2025,0,35,2.40,PackCo
+WH-1004,Bubble Roll,Glasgow,25 Jun 2025,63,0,18.00,PackCo
+WH-1004,Bubble Roll,Bristol,25 Jun 2025,0,8,18.00,PackCo
+WH-1003,Packing Tape,Bristol,25 Jun 2025,0,43,2.40,PackCo
+WH-1003,Packing Tape,Bristol,26 Jun 2025,0,74,2.40,SafeSupply
+WH-1001,Pallet Wrap,Bristol,26 Jun 2025,0,79,12.50,BoxMart
+WH-1003,Packing Tape,Glasgow,26 Jun 2025,null,75,2.40,BoxMart
+WH-1003,Packing Tape,Leeds,28 Jun 2025,19,0,2.40,SafeSupply
+WH-1004,Bubble Roll,Leeds,28 Jun 2025,139,0,18.00,BoxMart
+WH-1004,Bubble Roll,Leeds,28 Jun 2025,133,0,18.00,SafeSupply
+WH-1001,Pallet Wrap,Leeds,29 Jun 2025,18,0,12.50,SafeSupply
+WH-1001,Pallet Wrap,Bristol,29 Jun 2025,0,40,12.50,PackCo
+WH-1005,Label Printer Roll,Glasgow,29 Jun 2025,0,78,6.75,PackCo
+WH-1004,Bubble Roll,Bristol,30 Jun 2025,78,0,18.00,BoxMart
+WH-1002,Cardboard Box L,Bristol,30 Jun 2025,0,35,1.80,BoxMart
+WH-1004,Bubble Roll,Glasgow,30 Jun 2025,21,0,18.00,PackCo
+WH-1007,Hand Truck,Glasgow,30 Jun 2025,21,0,89.00,PackCo
+WH-1001,Pallet Wrap,Leeds,30 Jun 2025,0,46,12.50,SafeSupply

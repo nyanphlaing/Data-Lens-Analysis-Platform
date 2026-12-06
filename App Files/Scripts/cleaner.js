@@ -25,10 +25,34 @@ window.DL = window.DL || {};
    * Clean raw parsed rows. Returns a structured dataset:
    * { columns:[{name,type,role,...}], rows:[[typed values]], sourceRows:[original line numbers], log:[{step,detail,count}] }
    */
-  function clean(rawRows) {
+  function clean(rawRows, opts = {}) {
     const log = [];
     const note = (step, detail, count) => { if (count === undefined || count > 0) log.push({ step, detail, count }); };
+    // opts.lineMap: for merged data, maps each raw row index to its line in its own source file.
+    const lineMap = opts.lineMap || null;
 
+    const t = extractTable(rawRows, note);
+    if (t.empty) return { columns: [], rows: [], sourceRows: [], log, rawCount: rawRows.length, headerDetected: false, malformed: 0 };
+    let { rows, headers } = t;
+    const { headerDetected, padded, truncated } = t;
+
+    // 7. Total / subtotal rows.
+    let totals = 0;
+    rows = rows.filter(r => {
+      const firstText = r.cells.map(c => c.trim()).filter(c => c && !V.parseNumber(c)).slice(0, 2);
+      if (firstText.some(c => TOTAL_RE.test(c))) { totals++; return false; }
+      return true;
+    });
+    note('Removed total / subtotal rows', 'Summary rows would double-count figures', totals);
+    return cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawRows.length, lineMap);
+  }
+
+  /**
+   * Steps 1–6: find the actual table inside raw rows (skip blanks and title lines, detect the header,
+   * repair ragged rows, drop repeated headers). Shared by single-file cleaning and multi-file merging.
+   */
+  function extractTable(rawRows, note) {
+    note = note || (() => {});
     // Attach original line numbers so findings can point back to the source file.
     let rows = rawRows.map((r, i) => ({ cells: r.map(c => (c == null ? '' : String(c))), line: i + 1 }));
 
@@ -36,7 +60,7 @@ window.DL = window.DL || {};
     const before = rows.length;
     rows = rows.filter(r => r.cells.some(c => c.trim() !== ''));
     note('Removed blank rows', 'Rows with no content at all', before - rows.length);
-    if (!rows.length) return { columns: [], rows: [], sourceRows: [], log, rawCount: rawRows.length, headerDetected: false, malformed: 0 };
+    if (!rows.length) return { empty: true, rows: [], headers: [] };
 
     // 2. Modal width (most common count of filled cells' span).
     const widthOf = r => { let w = r.cells.length; while (w > 0 && r.cells[w - 1].trim() === '') w--; return w; };
@@ -92,16 +116,11 @@ window.DL = window.DL || {};
     let rep = 0;
     if (headerDetected) rows = rows.filter(r => { const k = r.cells.map(normHeader).join('\u0001').toLowerCase(); if (k === hdrKey) { rep++; return false; } return true; });
     note('Removed repeated header rows', 'Header lines found again inside the data', rep);
+    return { empty: false, rows, headers, headerDetected, padded, truncated };
+  }
 
-    // 7. Total / subtotal rows.
-    let totals = 0;
-    rows = rows.filter(r => {
-      const firstText = r.cells.map(c => c.trim()).filter(c => c && !V.parseNumber(c)).slice(0, 2);
-      if (firstText.some(c => TOTAL_RE.test(c))) { totals++; return false; }
-      return true;
-    });
-    note('Removed total / subtotal rows', 'Summary rows would double-count figures', totals);
-
+  /** Steps 8+: values, types, labels, duplicates, ordering. */
+  function cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawCount, lineMap) {
     // 8. Trim + null tokens.
     let trimmed = 0, nulled = 0;
     rows.forEach(r => {
@@ -245,9 +264,9 @@ window.DL = window.DL || {};
     return {
       columns: cols,
       rows: order.map(i => outRows[i]),
-      sourceRows: order.map(i => rows[i].line),
+      sourceRows: order.map(i => (lineMap ? lineMap[rows[i].line - 1] : rows[i].line)),
       log,
-      rawCount: rawRows.length,
+      rawCount,
       headerDetected,
       malformed: padded + truncated,
       duplicates: dups
@@ -270,5 +289,5 @@ window.DL = window.DL || {};
     return lines.join('\r\n');
   }
 
-  DL.cleaner = { clean, toCSV };
+  DL.cleaner = { clean, extractTable, normHeader, toCSV };
 })(window.DL);

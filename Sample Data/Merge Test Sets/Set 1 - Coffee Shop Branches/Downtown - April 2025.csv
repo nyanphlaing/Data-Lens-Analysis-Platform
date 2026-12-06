@@ -1,0 +1,290 @@
+Receipt No,Date,Time,Item,Category,Qty,Unit Price,Total ($),Payment
+D-1166,2025-03-29,07:57,latte,Coffee,1,$4.50,$4.50,Card
+D-1167,2025-03-29,09:29,Espresso,Coffee,2,$3.00,$6.00,Card
+D-1167,2025-03-29,09:29,Latte,Coffee,1,$4.50,$4.50,Cash
+D-1168,2025-03-29,10:11,Banana Bread,Bakery,3,$3.50,$10.50,Card
+D-1169,2025-03-29,10:48,Espresso,Coffee,1,$3.00,$3.00,Card
+D-1170,2025-03-29,14:07,Bagel,Food,3,$5.50,$16.50,Cash
+D-1171,2025-03-29,15:16,Croissant,Bakery,3,$3.80,$11.40,Mobile
+D-1172,2025-03-29,17:09,Banana Bread,Bakery,1,$3.50,$3.50,Cash
+D-1173,2025-03-30,07:02,Banana Bread,Bakery,2,$3.50,$7.00,Card
+D-1174,2025-03-30,08:20,Cappuccino,Coffee,2,$4.30,$8.60,Cash
+D-1174,2025-03-30,08:20,Croissant,Bakery,2,$3.80,$7.60,Card
+D-1175,2025-03-30,08:51,green tea,Tea,1,$3.20,$3.20,Cash
+D-1176,2025-03-30,11:46,Green Tea,Tea,1,$3.20,$3.20,Cash
+D-1176,2025-03-30,11:46,Banana Bread,Bakery,3,$3.50,$10.50,Cash
+D-1177,2025-03-31,11:13,Chai Latte,Tea,1,$4.60,$4.60,Cash
+D-1177,2025-03-31,11:13,Latte,Coffee,2,$4.50,$9.00,Card
+D-1178,2025-03-31,14:00,Croissant,Bakery,1,$3.80,$3.80,Mobile
+D-1179,2025-03-31,17:46,Toastie,Food,1,$7.90,$7.90,Cash
+D-6001,2025-04-01,07:44,Latte,Coffee,3,$4.50,$13.50,Mobile
+D-6002,2025-04-01,11:28,Flat White,Coffee,1,$4.20,$4.20,Card
+D-6002,2025-04-01,11:28,Flat White,Coffee,2,$4.20,$8.40,Mobile
+D-6003,2025-04-01,11:42,Chai Latte,Tea,1,$4.60,$4.60,Cash
+D-6004,2025-04-01,12:24,espresso,Coffee,2,$3.00,$6.00,Card
+D-6005,2025-04-01,12:43,Croissant,Bakery,3,$3.80,$11.40,Card
+D-6006,2025-04-01,17:31,Cappuccino,Coffee,1,$4.30,$4.30,Cash
+D-6006,2025-04-01,17:31,Green Tea,Tea,1,$3.20,$3.20,Mobile
+D-6007,2025-04-02,09:43,Chai Latte,Tea,1,$4.60,$4.60,Mobile
+D-6008,2025-04-02,10:22,Green Tea,Tea,2,$3.20,$6.40,Mobile
+D-6009,2025-04-02,13:41,Espresso,Coffee,2,$3.00,$6.00,Card
+D-6010,2025-04-02,15:44,Croissant,Bakery,2,$3.80,$7.60,Card
+D-6011,2025-04-03,08:38,Espresso,Coffee,2,$3.00,$6.00,Cash
+D-6012,2025-04-03,09:57,Cappuccino,Coffee,3,$4.30,$12.90,Mobile
+D-6012,2025-04-03,09:57,Flat White,Coffee,1,$4.20,$4.20,Cash
+D-6013,2025-04-03,14:11,toastie,Food,1,$7.90,$7.90,Cash
+D-6014,2025-04-03,14:37,Croissant,Bakery,1,$3.80,$3.80,Cash
+D-6015,2025-04-03,15:30,Espresso,Coffee,1,$3.00,$3.00,Card
+D-6016,2025-04-04,08:06,Croissant,Bakery,1,$3.80,$3.80,Mobile
+D-6017,2025-04-04,10:12,Cappuccino,Coffee,3,$4.30,$12.90,Card
+D-6017,2025-04-04,10:12,Green Tea,Tea,1,$3.20,$3.20,Card
+D-6018,2025-04-04,11:48,Green Tea,Tea,1,$3.20,$3.20,Cash
+D-6019,2025-04-04,12:34,Latte,Coffee,1,$4.50,$4.50,Card
+D-6020,2025-04-04,16:52,Latte,Coffee,1,$4.50,$4.50,Mobile
+D-6021,2025-04-05,07:06,Toastie,Food,3,$7.90,$23.70,Mobile
+D-6022,2025-04-05,08:16,Cappuccino,Coffee,1,$4.30,$4.30,Cash
+D-6023,2025-04-05,10:02,espresso,Coffee,1,$3.00,$3.00,Card
+D-6024,2025-04-05,10:18,Latte,Coffee,2,$4.50,$9.00,Mobile
+D-6025,2025-04-05,11:26,Cappuccino,Coffee,1,$4.30,$4.30,Cash
+D-6025,2025-04-05,11:26,Chai Latte,Tea,3,$4.60,$13.80,Cash
+D-6026,2025-04-05,13:21,Toastie,Food,1,$7.90,$7.90,Card
+D-6027,2025-04-05,14:39,Latte,Coffee,2,$4.50,$9.00,Mobile
+D-6028,2025-04-05,15:44,Flat White,Coffee,2,$4.20,$8.40,Card
+D-6029,2025-04-05,16:57,Bagel,Food,1,$5.50,$5.50,Mobile
+D-6030,2025-04-05,17:17,Flat White,Coffee,3,$4.20,$12.60,Card
+D-6030,2025-04-05,17:17,Chai Latte,Tea,3,$4.60,$13.80,Cash
+D-6031,2025-04-06,07:52,Chai Latte,Tea,1,$4.60,$4.60,Cash
+D-6032,2025-04-06,11:50,cappuccino,Coffee,2,$4.30,$8.60,Mobile
+D-6032,2025-04-06,11:50,Chai Latte,Tea,1,$4.60,$4.60,Card
+D-6033,2025-04-06,12:14,Espresso,Coffee,2,$3.00,$6.00,Card
+D-6034,2025-04-06,12:19,Chai Latte,Tea,2,$4.60,$9.20,Cash
+D-6035,2025-04-06,13:05,Espresso,Coffee,1,$3.00,$3.00,Card
+D-6036,2025-04-06,14:07,Bagel,Food,-1,$5.50,$-5.50,Mobile
+D-6037,2025-04-06,16:40,Flat White,Coffee,2,$4.20,$8.40,Mobile
+D-6038,2025-04-07,09:29,Espresso,Coffee,1,$3.00,$3.00,Card
+D-6038,2025-04-07,09:29,Chai Latte,Tea,2,$4.60,$9.20,Card
+D-6039,2025-04-07,09:45,Espresso,Coffee,1,$3.00,$3.00,Cash
+D-6040,2025-04-07,09:55,Latte,Coffee,2,$4.50,$9.00,Mobile
+D-6041,2025-04-07,11:50,flat white,Coffee,3,$4.20,$12.60,Mobile
+D-6042,2025-04-07,12:56,Espresso,Coffee,3,$3.00,$9.00,Card
+D-6042,2025-04-07,12:56,Toastie,Food,2,$7.90,$15.80,Mobile
+D-6043,2025-04-07,15:36,Green Tea,Tea,1,$3.20,$3.20,Mobile
+D-6044,2025-04-08,07:42,Flat White,Coffee,1,$4.20,$4.20,Card
+D-6045,2025-04-08,09:40,Cappuccino,Coffee,1,$4.30,$4.30,Mobile
+D-6045,2025-04-08,09:40,Latte,Coffee,3,$4.50,$13.50,Cash
+D-6046,2025-04-08,13:32,Chai Latte,Tea,2,$4.60,$9.20,Cash
+D-6047,2025-04-08,13:49,Croissant,Bakery,3,$3.80,$11.40,Cash
+D-6047,2025-04-08,13:49,Croissant,Bakery,2,$3.80,$7.60,Card
+D-6048,2025-04-08,15:50,Chai Latte,Tea,3,$4.60,$13.80,Cash
+D-6049,2025-04-09,07:03,cappuccino,Coffee,2,$4.30,$8.60,Mobile
+D-6050,2025-04-09,07:23,Espresso,Coffee,2,$3.00,$6.00,Cash
+D-6051,2025-04-09,10:03,Flat White,Coffee,1,$4.20,$4.20,Cash
+D-6052,2025-04-09,14:28,Banana Bread,Bakery,1,$3.50,$3.50,Cash
+D-6053,2025-04-09,15:21,Bagel,Food,3,$5.50,$16.50,Card
+D-6053,2025-04-09,15:21,Latte,Coffee,3,$4.50,$13.50,Card
+D-6054,2025-04-09,15:35,Banana Bread,Bakery,3,$3.50,$10.50,Mobile
+D-6055,2025-04-09,17:33,Latte,Coffee,2,$4.50,$9.00,Cash
+D-6056,2025-04-10,07:26,Cappuccino,Coffee,1,$4.30,$4.30,Cash
+D-6057,2025-04-10,08:07,Croissant,Bakery,1,$3.80,$3.80,Cash
+D-6057,2025-04-10,08:07,Toastie,Food,1,$7.90,$7.90,Cash
+D-6058,2025-04-10,08:52,croissant,Bakery,2,$3.80,$7.60,Cash
+D-6059,2025-04-10,09:14,Toastie,Food,1,$7.90,$7.90,Mobile
+D-6060,2025-04-10,09:19,Cappuccino,Coffee,1,$4.30,$4.30,Cash
+D-6060,2025-04-10,09:19,Latte,Coffee,1,$4.50,$4.50,Card
+D-6061,2025-04-10,10:18,Espresso,Coffee,3,$3.00,$9.00,Cash
+D-6062,2025-04-10,11:54,Banana Bread,Bakery,2,$3.50,$7.00,Card
+D-6062,2025-04-10,11:54,Croissant,Bakery,1,$3.80,$3.80,Mobile
+D-6063,2025-04-10,15:23,Banana Bread,Bakery,2,$3.50,$7.00,Mobile
+D-6064,2025-04-10,17:28,Toastie,Food,3,$7.90,$23.70,Card
+D-6064,2025-04-10,17:28,Croissant,Bakery,2,$3.80,$7.60,Mobile
+D-6065,2025-04-11,08:23,Cappuccino,Coffee,1,$4.30,$4.30,Mobile
+D-6066,2025-04-11,09:29,latte,Coffee,1,$4.50,$4.50,Mobile
+D-6066,2025-04-11,09:29,Croissant,Bakery,1,$3.80,$3.80,Mobile
+D-6067,2025-04-11,11:31,Banana Bread,Bakery,3,$3.50,$10.50,Card
+D-6067,2025-04-11,11:31,Latte,Coffee,1,$4.50,$4.50,Card
+D-6068,2025-04-11,12:38,Toastie,Food,3,$7.90,$23.70,Cash
+D-6069,2025-04-11,13:08,Bagel,Food,1,$5.50,$5.50,Card
+D-6070,2025-04-11,13:17,Green Tea,Tea,1,$3.20,$3.20,Mobile
+D-6071,2025-04-11,13:20,Latte,Coffee,1,$4.50,$4.50,Card
+D-6071,2025-04-11,13:20,Latte,Coffee,2,$4.50,$9.00,Cash
+D-6072,2025-04-11,13:24,Flat White,Coffee,2,$4.20,$8.40,Cash
+D-6073,2025-04-11,13:43,Cappuccino,Coffee,2,$4.30,$8.60,Mobile
+D-6073,2025-04-11,13:43,croissant,Bakery,2,$3.80,$7.60,Card
+D-6074,2025-04-11,16:51,Banana Bread,Bakery,2,$3.50,$7.00,Cash
+D-6075,2025-04-12,07:14,Flat White,Coffee,3,$4.20,$12.60,Card
+D-6076,2025-04-12,09:17,Croissant,Bakery,2,$3.80,$7.60,Cash
+D-6076,2025-04-12,09:17,Latte,Coffee,1,$4.50,$4.50,Mobile
+D-6077,2025-04-12,09:32,Banana Bread,Bakery,2,$3.50,$7.00,Mobile
+D-6077,2025-04-12,09:32,Toastie,Food,2,$7.90,$15.80,Mobile
+D-6078,2025-04-12,11:09,Green Tea,Tea,1,$3.20,$3.20,Card
+D-6078,2025-04-12,11:09,Latte,Coffee,1,$4.50,$4.50,Card
+D-6079,2025-04-12,14:41,Latte,Coffee,2,$4.50,$9.00,Card
+D-6079,2025-04-12,14:41,Cappuccino,Coffee,1,$4.30,$4.30,Card
+D-6080,2025-04-13,07:12,bagel,Food,3,$5.50,$16.50,Mobile
+D-6080,2025-04-13,07:12,Chai Latte,Tea,2,$4.60,$9.20,Card
+D-6081,2025-04-13,08:47,Croissant,Bakery,1,$3.80,$3.80,Cash
+D-6081,2025-04-13,08:47,Latte,Coffee,3,$4.50,$13.50,Cash
+D-6082,2025-04-13,09:25,Bagel,Food,1,$5.50,$5.50,Cash
+D-6082,2025-04-13,09:25,Chai Latte,Tea,3,$4.60,$13.80,Cash
+D-6083,2025-04-13,10:21,Green Tea,Tea,1,$3.20,$3.20,Card
+D-6084,2025-04-13,10:24,Croissant,Bakery,1,$3.80,$3.80,Mobile
+D-6085,2025-04-13,14:03,Flat White,Coffee,1,$4.20,$4.20,Mobile
+D-6086,2025-04-13,15:50,Croissant,Bakery,3,$3.80,$11.40,Card
+D-6086,2025-04-13,15:50,Croissant,Bakery,3,$3.80,$11.40,Mobile
+D-6087,2025-04-13,16:24,chai latte,Tea,3,$4.60,$13.80,Mobile
+D-6087,2025-04-13,16:24,Croissant,Bakery,1,$3.80,$3.80,Mobile
+D-6088,2025-04-13,17:22,Flat White,Coffee,2,$4.20,$8.40,Card
+D-6089,2025-04-13,17:27,Croissant,Bakery,1,$3.80,$3.80,Mobile
+D-6090,2025-04-14,09:43,Cappuccino,Coffee,2,$4.30,$8.60,Mobile
+D-6090,2025-04-14,09:43,Bagel,Food,2,$5.50,$11.00,Cash
+D-6091,2025-04-14,10:16,Latte,Coffee,1,$4.50,$4.50,Cash
+D-6091,2025-04-14,10:16,Cappuccino,Coffee,2,$4.30,$8.60,Cash
+D-6092,2025-04-14,12:34,Chai Latte,Tea,2,$4.60,$9.20,Mobile
+D-6093,2025-04-14,12:36,Toastie,Food,1,$7.90,$7.90,Card
+D-6094,2025-04-14,13:38,Latte,Coffee,1,$4.50,$4.50,Card
+D-6095,2025-04-15,07:29,latte,Coffee,3,$4.50,$13.50,Card
+D-6095,2025-04-15,07:29,Latte,Coffee,1,$4.50,$4.50,Mobile
+D-6096,2025-04-15,07:31,Cappuccino,Coffee,2,$4.30,$8.60,Mobile
+D-6097,2025-04-15,07:42,Chai Latte,Tea,1,$4.60,$4.60,Card
+D-6098,2025-04-15,09:21,Cappuccino,Coffee,1,$4.30,$4.30,Card
+D-6099,2025-04-15,09:25,Flat White,Coffee,3,$4.20,$12.60,Mobile
+D-6100,2025-04-15,09:45,Green Tea,Tea,1,$3.20,$3.20,Card
+D-6101,2025-04-15,12:53,Cappuccino,Coffee,1,$4.30,$4.30,Cash
+D-6102,2025-04-15,17:58,Chai Latte,Tea,1,$4.60,$4.60,Card
+D-6103,2025-04-16,07:49,Green Tea,Tea,1,$3.20,$3.20,Mobile
+D-6103,2025-04-16,07:49,Latte,Coffee,2,$4.50,$9.00,Card
+D-6104,2025-04-16,11:22,bagel,Food,1,$5.50,$5.50,Cash
+D-6105,2025-04-16,11:49,Latte,Coffee,2,$4.50,$9.00,Mobile
+D-6106,2025-04-16,12:28,Flat White,Coffee,2,$4.20,$8.40,Cash
+D-6107,2025-04-16,13:16,Chai Latte,Tea,1,$4.60,$4.60,Mobile
+D-6108,2025-04-16,17:16,Croissant,Bakery,1,$3.80,$3.80,Card
+D-6109,2025-04-17,08:37,Bagel,Food,1,$5.50,$5.50,Mobile
+D-6110,2025-04-17,10:08,Croissant,Bakery,1,$3.80,$3.80,Mobile
+D-6111,2025-04-17,15:22,Green Tea,Tea,1,$3.20,$3.20,Card
+D-6112,2025-04-17,15:23,Flat White,Coffee,2,$4.20,$8.40,Mobile
+D-6112,2025-04-17,15:23,Bagel,Food,1,$5.50,$5.50,Mobile
+D-6113,2025-04-17,15:26,Banana Bread,Bakery,1,$3.50,$3.50,Cash
+D-6114,2025-04-17,17:06,flat white,Coffee,2,$4.20,$8.40,Mobile
+D-6115,2025-04-18,10:31,Bagel,Food,2,$5.50,$11.00,Card
+D-6116,2025-04-18,11:29,Cappuccino,Coffee,2,$4.30,$8.60,Card
+D-6117,2025-04-18,12:10,Toastie,Food,3,$7.90,$23.70,Mobile
+D-6117,2025-04-18,12:10,Latte,Coffee,1,$4.50,$4.50,Mobile
+D-6118,2025-04-18,13:20,Bagel,Food,1,$5.50,$5.50,Cash
+D-6119,2025-04-19,09:09,Green Tea,Tea,3,$3.20,$9.60,Mobile
+D-6120,2025-04-19,09:53,Bagel,Food,1,$5.50,$5.50,Cash
+D-6121,2025-04-19,10:56,Toastie,Food,1,$7.90,$7.90,Mobile
+D-6122,2025-04-19,11:23,Cappuccino,Coffee,3,$4.30,$12.90,Cash
+D-6123,2025-04-19,12:31,Bagel,Food,1,$5.50,$5.50,Card
+D-6123,2025-04-19,12:31,cappuccino,Coffee,1,$4.30,$4.30,Card
+D-6124,2025-04-19,14:29,Flat White,Coffee,1,$4.20,$4.20,Mobile
+D-6125,2025-04-19,14:54,Cappuccino,Coffee,2,$4.30,$8.60,Card
+D-6126,2025-04-19,16:27,Croissant,Bakery,3,$3.80,$11.40,Cash
+D-6127,2025-04-19,16:53,Croissant,Bakery,1,$3.80,$3.80,Card
+D-6128,2025-04-20,07:12,Cappuccino,Coffee,2,$4.30,$8.60,Mobile
+D-6128,2025-04-20,07:12,Croissant,Bakery,2,$3.80,$7.60,Card
+D-6129,2025-04-20,07:34,Croissant,Bakery,2,$3.80,$7.60,Mobile
+D-6130,2025-04-20,08:49,Latte,Coffee,3,$4.50,$13.50,Card
+D-6131,2025-04-20,10:31,Toastie,Food,2,$7.90,$15.80,Mobile
+D-6132,2025-04-20,11:47,Chai Latte,Tea,1,$4.60,$4.60,Mobile
+D-6132,2025-04-20,11:47,toastie,Food,1,$7.90,$7.90,Mobile
+D-6133,2025-04-20,13:37,Flat White,Coffee,2,$4.20,$8.40,Cash
+D-6134,2025-04-20,13:48,Croissant,Bakery,3,$3.80,$11.40,Mobile
+D-6135,2025-04-20,14:27,Chai Latte,Tea,1,$4.60,$4.60,Cash
+D-6136,2025-04-20,14:55,Espresso,Coffee,1,$3.00,$3.00,Cash
+D-6136,2025-04-20,14:55,Green Tea,Tea,2,$3.20,$6.40,Card
+D-6137,2025-04-21,07:10,Croissant,Bakery,2,$3.80,$7.60,Card
+D-6138,2025-04-21,08:48,Cappuccino,Coffee,2,$4.30,$8.60,Cash
+D-6139,2025-04-21,10:07,Toastie,Food,2,$7.90,$15.80,Mobile
+D-6140,2025-04-21,12:35,Green Tea,Tea,2,$3.20,$6.40,Card
+D-6141,2025-04-21,13:38,Banana Bread,Bakery,2,$3.50,$7.00,Cash
+D-6141,2025-04-21,13:38,chai latte,Tea,3,$4.60,$13.80,Cash
+D-6142,2025-04-21,13:59,Espresso,Coffee,2,$3.00,$6.00,Mobile
+D-6143,2025-04-21,15:21,Toastie,Food,1,$7.90,$7.90,Mobile
+D-6144,2025-04-21,15:50,Croissant,Bakery,1,$3.80,$3.80,Cash
+D-6145,2025-04-22,07:13,Croissant,Bakery,1,$3.80,$3.80,Card
+D-6145,2025-04-22,07:13,Croissant,Bakery,3,$3.80,$11.40,Cash
+D-6146,2025-04-22,08:02,Cappuccino,Coffee,2,$4.30,$8.60,Cash
+D-6146,2025-04-22,08:02,Cappuccino,Coffee,1,$4.30,$4.30,Card
+D-6147,2025-04-22,08:16,Cappuccino,Coffee,2,$4.30,$8.60,Mobile
+D-6148,2025-04-22,13:00,Cappuccino,Coffee,1,$4.30,$4.30,Cash
+D-6148,2025-04-22,13:00,Chai Latte,Tea,2,$4.60,$9.20,Cash
+D-6149,2025-04-22,14:08,espresso,Coffee,2,$3.00,$6.00,Cash
+D-6149,2025-04-22,14:08,Cappuccino,Coffee,1,$4.30,$4.30,Mobile
+D-6150,2025-04-22,14:10,Croissant,Bakery,2,$3.80,$7.60,Mobile
+D-6151,2025-04-22,17:43,Green Tea,Tea,1,$3.20,$3.20,Mobile
+D-6152,2025-04-23,11:10,Banana Bread,Bakery,1,$3.50,$3.50,Cash
+D-6153,2025-04-23,11:47,Latte,Coffee,1,$4.50,$4.50,Mobile
+D-6154,2025-04-23,12:09,Espresso,Coffee,2,$3.00,$6.00,Cash
+D-6155,2025-04-23,12:28,Toastie,Food,1,$7.90,$7.90,Mobile
+D-6155,2025-04-23,12:28,Latte,Coffee,1,$4.50,$4.50,Card
+D-6156,2025-04-23,13:06,Croissant,Bakery,1,$3.80,$3.80,Mobile
+D-6156,2025-04-23,13:06,Flat White,Coffee,2,$4.20,$8.40,Card
+D-6157,2025-04-23,14:18,espresso,Coffee,2,$3.00,$6.00,Cash
+D-6158,2025-04-23,15:11,Cappuccino,Coffee,2,$4.30,$8.60,Mobile
+D-6159,2025-04-23,15:16,Toastie,Food,3,$7.90,$23.70,Mobile
+D-6160,2025-04-23,17:38,Bagel,Food,3,$5.50,$16.50,Cash
+D-6161,2025-04-23,17:52,Green Tea,Tea,3,$3.20,$9.60,Card
+D-6162,2025-04-24,08:20,Green Tea,Tea,2,$3.20,$6.40,Mobile
+D-6163,2025-04-24,08:59,Green Tea,Tea,2,$3.20,$6.40,Card
+D-6164,2025-04-24,09:01,Green Tea,Tea,1,$3.20,$3.20,Cash
+D-6164,2025-04-24,09:01,Espresso,Coffee,2,$3.00,$6.00,Mobile
+D-6165,2025-04-24,10:59,Latte,Coffee,1,$4.50,$4.50,Cash
+D-6165,2025-04-24,10:59,Green Tea,Tea,3,$3.20,$9.60,Mobile
+D-6166,2025-04-24,11:30,croissant,Bakery,2,$3.80,$7.60,Cash
+D-6167,2025-04-24,14:09,Chai Latte,Tea,3,$4.60,$13.80,Card
+D-6168,2025-04-24,14:29,Banana Bread,Bakery,3,$3.50,$10.50,Mobile
+D-6169,2025-04-24,16:28,Latte,Coffee,2,$4.50,$9.00,Card
+D-6170,2025-04-25,07:34,Espresso,Coffee,1,$3.00,$3.00,Card
+D-6170,2025-04-25,07:34,Banana Bread,Bakery,1,$3.50,$3.50,Cash
+D-6171,2025-04-25,08:36,Bagel,Food,1,$5.50,$5.50,Cash
+D-6171,2025-04-25,08:36,Chai Latte,Tea,1,$4.60,$4.60,Cash
+D-6172,2025-04-25,09:27,Bagel,Food,1,$5.50,$5.50,Cash
+D-6173,2025-04-25,10:38,Banana Bread,Bakery,2,$3.50,$7.00,Cash
+D-6174,2025-04-25,12:38,Bagel,Food,1,$5.50,$5.50,Mobile
+D-6175,2025-04-25,14:05,cappuccino,Coffee,3,$4.30,$12.90,Cash
+D-6176,2025-04-25,15:15,Banana Bread,Bakery,1,$3.50,$3.50,Cash
+D-6177,2025-04-25,15:16,Croissant,Bakery,1,$3.80,$3.80,Mobile
+D-6177,2025-04-25,15:16,Flat White,Coffee,1,$4.20,$4.20,Cash
+D-6178,2025-04-25,15:42,Bagel,Food,2,$5.50,$11.00,Mobile
+D-6178,2025-04-25,15:42,Toastie,Food,1,$7.90,$7.90,Cash
+D-6179,2025-04-26,07:06,Latte,Coffee,2,$4.50,$9.00,Mobile
+D-6179,2025-04-26,07:06,Toastie,Food,2,$7.90,$15.80,Mobile
+D-6180,2025-04-26,07:47,Toastie,Food,3,$7.90,$23.70,Card
+D-6181,2025-04-26,08:51,Latte,Coffee,3,$4.50,$13.50,Mobile
+D-6182,2025-04-26,10:14,Espresso,Coffee,1,$3.00,$3.00,Mobile
+D-6183,2025-04-26,15:06,latte,Coffee,2,$4.50,$9.00,Card
+D-6184,2025-04-26,17:23,Latte,Coffee,1,$4.50,$4.50,Card
+D-6184,2025-04-26,17:23,Croissant,Bakery,2,$3.80,$7.60,Mobile
+D-6185,2025-04-27,07:20,Toastie,Food,3,$7.90,$23.70,Mobile
+D-6186,2025-04-27,07:35,Green Tea,Tea,2,$3.20,$6.40,Mobile
+D-6187,2025-04-27,10:09,Flat White,Coffee,2,$4.20,$8.40,Mobile
+D-6188,2025-04-27,12:09,Chai Latte,Tea,2,$4.60,$9.20,Card
+D-6188,2025-04-27,12:09,Latte,Coffee,3,$4.50,$13.50,Cash
+D-6189,2025-04-27,12:26,Toastie,Food,3,$7.90,$23.70,Card
+D-6189,2025-04-27,12:26,Green Tea,Tea,2,$3.20,$6.40,Mobile
+D-6190,2025-04-27,14:11,Flat White,Coffee,3,$4.20,$12.60,Cash
+D-6191,2025-04-28,07:04,flat white,Coffee,1,$4.20,$4.20,Card
+D-6192,2025-04-28,07:15,Espresso,Coffee,2,$3.00,$6.00,Card
+D-6193,2025-04-28,09:35,Toastie,Food,1,$7.90,$7.90,Cash
+D-6194,2025-04-28,14:17,Espresso,Coffee,1,$3.00,$3.00,Cash
+D-6194,2025-04-28,14:17,Espresso,Coffee,3,$3.00,$9.00,Card
+D-6195,2025-04-28,17:41,Bagel,Food,3,$5.50,$16.50,Cash
+D-6196,2025-04-29,07:11,Chai Latte,Tea,1,$4.60,$4.60,Cash
+D-6197,2025-04-29,07:15,Toastie,Food,1,$7.90,$7.90,Cash
+D-6197,2025-04-29,07:15,Toastie,Food,1,$7.90,$7.90,Cash
+D-6198,2025-04-29,07:32,Toastie,Food,3,$7.90,$23.70,Cash
+D-6199,2025-04-29,07:53,Espresso,Coffee,1,$3.00,$3.00,Card
+D-6200,2025-04-29,08:02,espresso,Coffee,3,$3.00,$9.00,Cash
+D-6201,2025-04-29,11:20,Chai Latte,Tea,2,$4.60,$9.20,Cash
+D-6202,2025-04-29,17:33,Banana Bread,Bakery,1,$3.50,$3.50,Cash
+D-6202,2025-04-29,17:33,Latte,Coffee,2,$4.50,$9.00,Mobile
+D-6203,2025-04-30,07:15,Chai Latte,Tea,2,$4.60,$9.20,Mobile
+D-6204,2025-04-30,09:34,Toastie,Food,1,$7.90,$7.90,Cash
+D-6205,2025-04-30,12:16,Latte,Coffee,1,$4.50,$4.50,Cash
+D-6206,2025-04-30,12:40,Chai Latte,Tea,1,$4.60,$4.60,Mobile
+D-6207,2025-04-30,14:18,Croissant,Bakery,1,$3.80,$3.80,Mobile
+D-6208,2025-04-30,16:58,Croissant,Bakery,2,$3.80,$7.60,Mobile
+D-6209,2025-04-30,17:14,Banana Bread,Bakery,2,$3.50,$7.00,Card
+D-6210,2025-04-30,17:15,bagel,Food,2,$5.50,$11.00,Cash
+D-6210,2025-04-30,17:15,Cappuccino,Coffee,3,$4.30,$12.90,Card
+D-6211,2025-04-30,17:20,Toastie,Food,1,$7.90,$7.90,Mobile

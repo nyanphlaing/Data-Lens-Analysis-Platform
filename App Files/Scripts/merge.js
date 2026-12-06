@@ -1,0 +1,247 @@
+/* Data Lens — merge several raw files into one table that follows a single schema.
+   Each file's table is located separately (titles, headers, ragged rows), columns are matched by name,
+   known synonyms or close spelling, dates are standardised per file, files that don't fit are excluded,
+   and records repeated across files are removed. The result feeds the normal cleaning pipeline. */
+window.DL = window.DL || {};
+
+(function (DL) {
+  'use strict';
+  const V = DL.values;
+  const SOURCE_COL = 'Source File';
+
+  // Column names that mean the same thing in different exports.
+  const SYNONYMS = [
+    ['date', 'orderdate', 'transactiondate', 'saledate', 'salesdate', 'invoicedate', 'purchasedate'],
+    ['quantity', 'qty', 'units', 'unitssold', 'quantitysold', 'qtysold'],
+    ['revenue', 'sales', 'salesamount', 'totalsales', 'salesvalue', 'turnover', 'netsales', 'total', 'totalamount', 'amount', 'linetotal'],
+    ['payment', 'paymentmethod', 'paymenttype', 'tender'],
+    ['unitprice', 'price', 'priceperunit'],
+    ['customer', 'customername', 'client', 'clientname', 'buyer'],
+    ['product', 'productname', 'item', 'itemname', 'sku'],
+    ['category', 'productcategory', 'itemcategory'],
+    ['region', 'area', 'territory', 'zone'],
+    ['salesrep', 'salesperson', 'rep', 'agent', 'seller'],
+    ['orderid', 'orderno', 'ordernumber', 'order', 'invoiceid', 'invoiceno', 'invoicenumber', 'transactionid', 'receipt', 'receiptno', 'receiptnumber', 'receiptid'],
+    ['discount', 'discountpct', 'discountrate', 'discountpercent'],
+    ['rating', 'customerrating', 'score', 'stars']
+  ];
+  const SYN = new Map();
+  SYNONYMS.forEach((g, gi) => g.forEach(k => SYN.set(k, gi)));
+
+  /** "Revenue ($)" → "revenue", "Order_Date" → "orderdate". */
+  function normKey(name) {
+    return String(name).toLowerCase().replace(/\(.*?\)|\[.*?\]/g, '').replace(/\b(usd|eur|gbp|mmk|in|of|the)\b/g, '').replace(/[^a-z0-9]/g, '');
+  }
+
+  function similarity(a, b) {
+    if (a === b) return 1;
+    if (!a || !b) return 0;
+    const m = a.length, n = b.length;
+    let prev = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+      const cur = [i];
+      for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return 1 - prev[n] / Math.max(m, n);
+  }
+
+  function kindOf(values) {
+    const vals = values.filter(v => v != null && String(v).trim() !== '' && !DL.parser.isNullToken(v)).slice(0, 400);
+    if (!vals.length) return 'empty';
+    const order = V.detectDateOrder(vals);
+    if (vals.filter(v => V.parseDate(v, order) != null).length / vals.length >= 0.8) return 'date';
+    if (vals.filter(v => V.parseNumber(v)).length / vals.length >= 0.8) return 'number';
+    return 'text';
+  }
+
+  // Day-first or month-first? Decided per file. When every date reads both ways (e.g. all "01/07/2025"),
+  // use what the other files showed, else the part that never changes is the day (monthly data on the 1st).
+  let orderVotes = { dmy: 0, mdy: 0 };
+  function dateOrder(sample) {
+    let dmy = 0, mdy = 0, n = 0;
+    const a = new Set(), b = new Set();
+    sample.forEach(v => {
+      const m = String(v).trim().match(/^(\d{1,2})[-/.](\d{1,2})[-/.]\d{2,4}/);
+      if (!m) return;
+      n++; a.add(+m[1]); b.add(+m[2]);
+      if (+m[1] > 12) dmy++;
+      if (+m[2] > 12) mdy++;
+    });
+    const pick = o => ({ order: o, sure: false });
+    if (!n || dmy || mdy) return { order: V.detectDateOrder(sample), sure: n > 0 };
+    if (orderVotes.dmy !== orderVotes.mdy) return pick(orderVotes.dmy > orderVotes.mdy ? 'dmy' : 'mdy');
+    if (a.size === 1 && b.size > 1) return pick('dmy');
+    if (b.size === 1 && a.size > 1) return pick('mdy');
+    return pick(V.detectDateOrder(sample));
+  }
+
+  /**
+   * sources: [{ name, sheet?, raw: [[cells]] }]
+   * Returns { raw, lineMap, report } where raw is a single table (header row first) and
+   * lineMap[i] is the line number of raw row i inside its own file.
+   */
+  function merge(sources) {
+    orderVotes = { dmy: 0, mdy: 0 };
+    const report = { files: [], columns: [], duplicatesAcross: 0, conflicts: [], warnings: [], sourceColumn: SOURCE_COL };
+    const unified = [];            // [{ name, key, group }]
+    const tables = [];
+
+    // Locate each file's table first, then let the file that shares the most columns with the others set the
+    // schema, so one unrelated file listed first can't push the real data out.
+    const pre = sources.map(src => DL.cleaner.extractTable(src.raw));
+    const keySets = pre.map(t => (t.empty || !t.headerDetected ? [] : t.headers.map(normKey)));
+    const canon = k => (SYN.has(k) ? 'g' + SYN.get(k) : k);
+    const shared = (a, b) => { const B = new Set(keySets[b].map(canon)); return keySets[a].filter(k => B.has(canon(k))).length; };
+    const score = sources.map((_, a) => sources.reduce((s, __, b) => s + (a === b ? 0 : shared(a, b)), 0));
+    const rowsOf = i => (pre[i].empty ? 0 : pre[i].rows.length);
+    const anchor = sources.map((_, i) => i).sort((a, b) => (score[b] - score[a]) || (rowsOf(b) - rowsOf(a)) || (a - b))[0];
+    const order = [anchor, ...sources.map((_, i) => i).filter(i => i !== anchor).sort((a, b) => (shared(b, anchor) - shared(a, anchor)) || (a - b))];
+
+    order.forEach(si => {
+      const src = sources[si];
+      const label = src.sheet ? `${src.name} › ${src.sheet}` : src.name;
+      const t = pre[si];
+      const info = { label, name: src.name, sheet: src.sheet || null, rows: t.empty ? 0 : t.rows.length, cols: t.empty ? 0 : t.headers.length, included: false, reason: '', matches: [], added: [] };
+      report.files[si] = info;
+      if (t.empty || !t.rows.length) { info.reason = 'No data rows found'; return; }
+
+      const headers = t.headers;
+      const map = new Array(headers.length).fill(-1);   // file column → unified column
+      const used = new Set();
+
+      if (!t.headerDetected) {
+        // No header: only usable if the shape matches the schema exactly (positional match).
+        if (unified.length && headers.length === unified.length) {
+          headers.forEach((_, i) => { map[i] = i; used.add(i); info.matches.push({ from: `Column ${i + 1}`, to: unified[i].name, how: 'position' }); });
+          report.warnings.push(`${label} has no header row; its columns were matched by position.`);
+        } else if (!unified.length) {
+          info.reason = 'No header row, so its columns could not be identified'; return;
+        } else { info.reason = `No header row and ${headers.length} columns instead of ${unified.length}`; return; }
+      } else {
+        const keys = headers.map(normKey);
+        // Pass 1: exact name match. Pass 2: synonym group. Pass 3: close spelling.
+        const passes = [
+          (k, u) => k === u.key,
+          (k, u) => SYN.has(k) && SYN.get(k) === u.group,
+          (k, u) => k.length >= 5 && u.key.length >= 5 && similarity(k, u.key) >= 0.84
+        ];
+        const how = ['same name', 'synonym', 'similar name'];
+        passes.forEach((test, pi) => {
+          keys.forEach((k, i) => {
+            if (map[i] >= 0) return;
+            const ui = unified.findIndex((u, j) => !used.has(j) && test(k, u));
+            if (ui >= 0) {
+              map[i] = ui; used.add(ui);
+              info.matches.push({ from: headers[i], to: unified[ui].name, how: pi === 0 && headers[i] === unified[ui].name ? 'same name' : how[pi] });
+            }
+          });
+        });
+
+        const matched = map.filter(x => x >= 0).length;
+        if (unified.length) {
+          const overlap = matched / Math.min(headers.length, unified.length);
+          if (matched < 2 || overlap < 0.5) {
+            info.reason = `Different layout: only ${matched} of ${headers.length} columns match the other files`;
+            info.matches = [];
+            return;
+          }
+        }
+        // Columns new to the schema are added (blank for files that don't have them).
+        headers.forEach((h, i) => {
+          if (map[i] >= 0) return;
+          let name = h, n = 2;
+          while (unified.some(u => u.name.toLowerCase() === name.toLowerCase())) name = `${h} (${n++})`;
+          unified.push({ name, key: keys[i], group: SYN.has(keys[i]) ? SYN.get(keys[i]) : -1 });
+          map[i] = unified.length - 1;
+          if (tables.length) info.added.push(name);
+        });
+      }
+
+      // Standardise dates per file (one file may be day-first, another month-first).
+      const cells = t.rows.map(r => r.cells.slice());
+      headers.forEach((_, i) => {
+        const col = cells.map(r => r[i]);
+        const sample = col.filter(v => v && v.trim()).slice(0, 500);
+        if (!sample.length) return;
+        const { order, sure } = dateOrder(sample);
+        if (sample.filter(v => V.parseDate(v, order) != null).length / sample.length < 0.8) return;
+        if (sure) orderVotes[order]++;
+        cells.forEach(r => { const ts = V.parseDate(r[i], order); if (ts != null) r[i] = V.fmtDate(ts); });
+      });
+
+      info.included = true;
+      tables.push({ si, label, map, cells, lines: t.rows.map(r => r.line) });
+    });
+
+    if (!tables.length) return { raw: [], lineMap: [], report };
+    let srcName = SOURCE_COL;
+    while (unified.some(u => u.name.toLowerCase() === srcName.toLowerCase())) srcName += ' (merged)';
+    report.sourceColumn = srcName;
+
+    // Build the merged table.
+    const header = unified.map(u => u.name).concat(srcName);
+    const raw = [header], lineMap = [0];
+    const presence = unified.map(() => new Array(sources.length).fill(false));
+    tables.forEach(tb => tb.map.forEach(ui => { if (ui >= 0) presence[ui][tb.si] = true; }));
+    // Records repeated across files: same values in every column the files share (one may carry an extra
+    // column the other lacks), if they share at least 3 columns. Repeats within one file are left to the cleaner.
+    const common = unified.map((_, ui) => ui).filter(ui => tables.every(tb => presence[ui][tb.si]));
+    const cellKey = c => { const t = String(c).trim(), n = V.parseNumber(t); return n ? String(Math.round(n.value * 1e6) / 1e6) : t.toLowerCase(); };
+    const keyOf = (row, idx) => idx.map(i => cellKey(row[i])).join('\u0001');
+    // Only trust this when rows are distinctive: if identical rows (on the shared columns) are routine inside a
+    // single file — e.g. two lattes sold on the same day — matching rows in another file aren't proof of overlap.
+    const rowOf = (tb, r) => { const row = new Array(unified.length).fill(''); tb.map.forEach((ui, ci) => { if (ui >= 0) row[ui] = r[ci] == null ? '' : r[ci]; }); return row; };
+    let dedupeAcross = common.length >= 3 && tables.length > 1;
+    if (dedupeAcross) {
+      const repeatShare = tables.map(tb => {
+        const keys = tb.cells.map(r => keyOf(rowOf(tb, r), common));
+        return keys.length ? 1 - new Set(keys).size / keys.length : 0;
+      });
+      if (Math.max(...repeatShare) > 0.02) {
+        dedupeAcross = false;
+        report.warnings.push('Rows repeat often within the files and there is no column that tells records apart (such as an order or receipt number), so matching rows in different files were kept rather than treated as overlaps.');
+      }
+    }
+    const seenCommon = new Map();
+    tables.forEach(tb => {
+      tb.cells.forEach((r, ri) => {
+        const row = rowOf(tb, r);
+        if (!row.some(c => String(c).trim() !== '')) return;
+        if (dedupeAcross) {
+          const ck = keyOf(row, common);
+          const owner = seenCommon.get(ck);
+          if (owner != null && owner !== tb.si) { report.duplicatesAcross++; return; }
+          if (owner == null) seenCommon.set(ck, tb.si);
+        }
+        raw.push(row.concat(tb.label));
+        lineMap.push(tb.lines[ri]);
+      });
+    });
+
+    // Schema overview + type conflicts between files.
+    report.columns = unified.map((u, ui) => {
+      const kinds = {};
+      tables.forEach(tb => {
+        const ci = tb.map.indexOf(ui);
+        if (ci < 0) return;
+        const k = kindOf(tb.cells.map(r => r[ci]));
+        if (k !== 'empty') kinds[tb.label] = k;
+      });
+      const distinct = [...new Set(Object.values(kinds))];
+      if (distinct.length > 1) report.conflicts.push({ column: u.name, kinds });
+      return { name: u.name, presentIn: presence[ui] };
+    });
+    report.files.forEach(f => { f.mergedRows = 0; });
+    raw.slice(1).forEach(r => { const f = report.files.find(x => x.label === r[r.length - 1]); if (f) f.mergedRows++; });
+
+    const missingCols = report.columns.filter(c => tables.some(tb => !c.presentIn[tb.si]));
+    if (missingCols.length) report.warnings.push(`${missingCols.length} column(s) exist in only some files and are left blank for the others: ${missingCols.map(c => c.name).join(', ')}.`);
+    report.conflicts.forEach(c => report.warnings.push(`"${c.column}" holds different kinds of values across files (${Object.entries(c.kinds).map(([f, k]) => `${k} in ${f}`).join(', ')}); values that don't fit were blanked.`));
+    if (report.duplicatesAcross) report.warnings.push(`${report.duplicatesAcross} record(s) appeared in more than one file and were counted once.`);
+    report.files.filter(f => !f.included).forEach(f => report.warnings.push(`${f.label} was not merged: ${f.reason}.`));
+    return { raw, lineMap, report };
+  }
+
+  DL.merger = { merge, normKey, SOURCE_COL };
+})(window.DL);

@@ -1,0 +1,13 @@
+Employee,Department,Start Date,Salary,Manager
+Employee 1,Ops,2023-08-10,67000,B. Smith
+Employee 2,Finance,2023-03-14,50000,C. Lee
+Employee 3,Sales,2023-06-14,45000,C. Lee
+Employee 4,Finance,2023-03-10,65000,C. Lee
+Employee 5,Finance,2023-04-16,81000,A. Khan
+Employee 6,Finance,2023-02-10,53000,D. Garcia
+Employee 7,Sales,2023-03-19,54000,D. Garcia
+Employee 8,Sales,2023-01-15,47000,D. Garcia
+Employee 9,Finance,2023-03-17,44000,B. Smith
+Employee 10,Ops,2023-02-11,46000,C. Lee
+Employee 11,Ops,2023-05-12,64000,B. Smith
+Employee 12,Finance,2023-03-11,73000,A. Khan

@@ -1,0 +1,439 @@
+Receipt #;Transaction Date;Time;Product;Category;Units;Price;Sales;Payment Method
+H-1001;01.03.2025;07:09;Green Tea;Tea;2;3,20;6,40;Card
+H-1002;01.03.2025;10:31;Banana Bread;Bakery;1;3,50;3,50;Card
+H-1002;01.03.2025;10:31;Chai Latte;Tea;2;4,60;9,20;Mobile
+H-1003;01.03.2025;11:20;Bagel;Food;1;5,50;5,50;Cash
+H-1004;01.03.2025;14:56;Toastie;Food;1;7,90;7,90;Card
+H-1004;01.03.2025;14:56;Cappuccino;Coffee;1;4,30;4,30;Card
+H-1005;01.03.2025;17:00;Croissant;Bakery;1;3,80;3,80;Mobile
+H-1006;02.03.2025;07:45;Banana Bread;Bakery;1;3,50;3,50;Cash
+H-1007;02.03.2025;09:32;Green Tea;Tea;1;3,20;3,20;Card
+H-1007;02.03.2025;09:32;Banana Bread;Bakery;2;3,50;7,00;Card
+H-1008;02.03.2025;11:12;Croissant;Bakery;2;3,80;7,60;Mobile
+H-1009;02.03.2025;13:07;Flat White;Coffee;1;4,20;4,20;Card
+H-1010;02.03.2025;13:52;Green Tea;Tea;2;3,20;6,40;Mobile
+H-1010;02.03.2025;13:52;Cappuccino;Coffee;1;4,30;4,30;Cash
+H-1011;02.03.2025;15:49;Flat White;Coffee;2;4,20;8,40;Mobile
+H-1012;03.03.2025;07:38;Latte;Coffee;1;4,50;4,50;Card
+H-1013;03.03.2025;09:14;Banana Bread;Bakery;3;3,50;10,50;Cash
+H-1013;03.03.2025;09:14;Green Tea;Tea;1;3,20;3,20;Mobile
+H-1014;03.03.2025;10:05;Chai Latte;Tea;1;4,60;4,60;Mobile
+H-1014;03.03.2025;10:05;Flat White;Coffee;1;4,20;4,20;Cash
+H-1015;03.03.2025;10:25;Cappuccino;Coffee;3;4,30;12,90;Card
+H-1015;03.03.2025;10:25;Bagel;Food;2;5,50;11,00;Card
+H-1016;03.03.2025;11:20;Espresso;Coffee;1;3,00;3,00;Card
+H-1017;03.03.2025;12:46;Cappuccino;Coffee;1;4,30;4,30;Card
+H-1017;03.03.2025;12:46;Croissant;Bakery;1;3,80;3,80;Card
+H-1018;03.03.2025;13:27;Latte;Coffee;1;4,50;4,50;Cash
+H-1018;03.03.2025;13:27;Bagel;Food;3;5,50;16,50;Mobile
+H-1019;03.03.2025;17:23;Green Tea;Tea;1;3,20;3,20;Card
+H-1019;03.03.2025;17:23;Espresso;Coffee;1;3,00;3,00;Card
+H-1020;04.03.2025;12:05;Flat White;Coffee;2;4,20;8,40;Cash
+H-1021;04.03.2025;17:03;Croissant;Bakery;2;3,80;7,60;Card
+H-1022;04.03.2025;17:05;Green Tea;Tea;2;3,20;6,40;Card
+H-1023;05.03.2025;07:12;Espresso;Coffee;1;3,00;3,00;Card
+H-1024;05.03.2025;09:26;Banana Bread;Bakery;3;3,50;10,50;Card
+H-1024;05.03.2025;09:26;Green Tea;Tea;1;3,20;3,20;Cash
+H-1025;05.03.2025;10:19;Flat White;Coffee;2;4,20;8,40;Cash
+H-1026;05.03.2025;11:04;Cappuccino;Coffee;2;4,30;8,60;Card
+H-1027;05.03.2025;14:59;Banana Bread;Bakery;1;3,50;3,50;Cash
+H-1027;05.03.2025;14:59;Cappuccino;Coffee;3;4,30;12,90;Card
+H-1028;06.03.2025;09:28;Espresso;Coffee;1;3,00;3,00;Cash
+H-1029;06.03.2025;14:42;Cappuccino;Coffee;1;4,30;4,30;Card
+H-1030;06.03.2025;16:26;Toastie;Food;1;7,90;7,90;Cash
+H-1031;07.03.2025;08:51;Bagel;Food;1;5,50;5,50;Mobile
+H-1032;07.03.2025;08:56;Cappuccino;Coffee;2;4,30;8,60;Cash
+H-1032;07.03.2025;08:56;Croissant;Bakery;1;3,80;3,80;Cash
+H-1033;07.03.2025;09:51;Banana Bread;Bakery;2;3,50;7,00;Cash
+H-1034;07.03.2025;11:26;Cappuccino;Coffee;1;4,30;4,30;Cash
+H-1035;07.03.2025;12:25;Chai Latte;Tea;1;4,60;4,60;Card
+H-1036;07.03.2025;14:47;Croissant;Bakery;1;3,80;3,80;Mobile
+H-1036;07.03.2025;14:47;Latte;Coffee;2;4,50;9,00;Mobile
+H-1037;07.03.2025;15:14;Bagel;Food;1;5,50;5,50;Cash
+H-1038;07.03.2025;15:22;Bagel;Food;1;5,50;5,50;Card
+H-1039;08.03.2025;07:41;Toastie;Food;1;7,90;7,90;Card
+H-1040;08.03.2025;10:43;Bagel;Food;1;5,50;5,50;Mobile
+H-1041;08.03.2025;13:58;Cappuccino;Coffee;2;4,30;8,60;Card
+H-1042;08.03.2025;14:25;Toastie;Food;3;7,90;23,70;Cash
+H-1043;09.03.2025;09:20;Cappuccino;Coffee;1;4,30;4,30;Card
+H-1044;09.03.2025;09:59;Bagel;Food;2;5,50;11,00;Mobile
+H-1044;09.03.2025;09:59;Latte;Coffee;2;4,50;9,00;Cash
+H-1045;09.03.2025;10:16;Croissant;Bakery;3;3,80;11,40;Cash
+H-1046;09.03.2025;10:30;Latte;Coffee;2;4,50;9,00;Cash
+H-1047;09.03.2025;11:40;Croissant;Bakery;1;3,80;3,80;Card
+H-1048;09.03.2025;16:56;Banana Bread;Bakery;1;3,50;3,50;Card
+H-1048;09.03.2025;16:56;Banana Bread;Bakery;2;3,50;7,00;Mobile
+H-1049;09.03.2025;17:27;Banana Bread;Bakery;2;3,50;7,00;Cash
+H-1050;09.03.2025;17:43;Flat White;Coffee;1;4,20;4,20;Cash
+H-1050;09.03.2025;17:43;Cappuccino;Coffee;1;4,30;4,30;Mobile
+H-1051;10.03.2025;08:02;Bagel;Food;2;5,50;11,00;Card
+H-1052;10.03.2025;08:50;Cappuccino;Coffee;1;4,30;4,30;Card
+H-1053;10.03.2025;11:58;Espresso;Coffee;1;3,00;3,00;Card
+H-1053;10.03.2025;11:58;Croissant;Bakery;1;3,80;3,80;Mobile
+H-1054;10.03.2025;13:30;Latte;Coffee;1;4,50;4,50;Mobile
+H-1055;10.03.2025;14:37;Cappuccino;Coffee;1;4,30;4,30;Card
+H-1055;10.03.2025;14:37;Toastie;Food;3;7,90;23,70;Mobile
+H-1056;10.03.2025;15:26;Bagel;Food;1;5,50;5,50;Mobile
+H-1057;10.03.2025;15:45;Flat White;Coffee;1;4,20;4,20;Card
+H-1058;10.03.2025;16:50;Espresso;Coffee;1;3,00;3,00;Cash
+H-1058;10.03.2025;16:50;Flat White;Coffee;2;4,20;8,40;Cash
+H-1059;11.03.2025;08:52;Bagel;Food;2;5,50;11,00;Card
+H-1060;11.03.2025;09:04;Espresso;Coffee;3;3,00;9,00;Mobile
+H-1061;11.03.2025;09:04;Chai Latte;Tea;1;4,60;4,60;Card
+H-1062;11.03.2025;11:46;Chai Latte;Tea;3;4,60;13,80;Cash
+H-1062;11.03.2025;11:46;Toastie;Food;2;7,90;15,80;Mobile
+H-1063;11.03.2025;13:55;Chai Latte;Tea;1;4,60;4,60;Cash
+H-1064;11.03.2025;15:32;Chai Latte;Tea;1;4,60;4,60;Cash
+H-1065;12.03.2025;07:54;Espresso;Coffee;3;3,00;9,00;Cash
+H-1065;12.03.2025;07:54;Cappuccino;Coffee;2;4,30;8,60;Mobile
+H-1066;12.03.2025;12:28;Latte;Coffee;1;4,50;4,50;Card
+H-1066;12.03.2025;12:28;Bagel;Food;1;5,50;5,50;Card
+H-1067;12.03.2025;12:32;Chai Latte;Tea;1;4,60;4,60;Mobile
+H-1068;12.03.2025;13:50;Latte;Coffee;1;4,50;4,50;Card
+H-1068;12.03.2025;13:50;Chai Latte;Tea;2;4,60;9,20;Cash
+H-1069;12.03.2025;14:26;Latte;Coffee;1;4,50;4,50;Card
+H-1069;12.03.2025;14:26;Toastie;Food;1;7,90;7,90;Mobile
+H-1070;12.03.2025;16:34;Croissant;Bakery;3;3,80;11,40;Mobile
+H-1070;12.03.2025;16:34;Latte;Coffee;2;4,50;9,00;Card
+H-1071;12.03.2025;16:37;Flat White;Coffee;2;4,20;8,40;Card
+H-1072;13.03.2025;07:40;Espresso;Coffee;1;3,00;3,00;Card
+H-1073;13.03.2025;08:55;Bagel;Food;1;5,50;5,50;Card
+H-1073;13.03.2025;08:55;Green Tea;Tea;2;3,20;6,40;Mobile
+H-1074;13.03.2025;11:02;Green Tea;Tea;1;3,20;3,20;Mobile
+H-1075;13.03.2025;11:54;Croissant;Bakery;2;3,80;7,60;Mobile
+H-1076;13.03.2025;12:12;Croissant;Bakery;1;3,80;3,80;Mobile
+H-1077;14.03.2025;11:54;Toastie;Food;3;7,90;23,70;Mobile
+H-1078;14.03.2025;16:19;Chai Latte;Tea;1;4,60;4,60;Mobile
+H-1079;15.03.2025;12:10;Latte;Coffee;1;4,50;4,50;Cash
+H-1080;15.03.2025;13:15;Cappuccino;Coffee;2;4,30;8,60;Mobile
+H-1081;15.03.2025;14:51;Toastie;Food;2;7,90;15,80;Card
+H-1082;15.03.2025;15:00;Espresso;Coffee;1;3,00;3,00;Cash
+H-1083;15.03.2025;15:09;Banana Bread;Bakery;2;3,50;7,00;Cash
+H-1083;15.03.2025;15:09;Croissant;Bakery;1;3,80;3,80;Cash
+H-1084;15.03.2025;16:21;Latte;Coffee;1;4,50;4,50;Mobile
+H-1085;15.03.2025;17:27;Toastie;Food;1;7,90;7,90;Cash
+H-1086;16.03.2025;08:03;Espresso;Coffee;2;3,00;6,00;Cash
+H-1087;16.03.2025;08:51;Banana Bread;Bakery;1;3,50;3,50;Mobile
+H-1087;16.03.2025;08:51;Cappuccino;Coffee;2;4,30;8,60;Mobile
+H-1088;16.03.2025;13:02;Bagel;Food;1;5,50;5,50;Mobile
+H-1089;16.03.2025;13:37;Green Tea;Tea;1;3,20;3,20;Mobile
+H-1089;16.03.2025;13:37;Espresso;Coffee;2;3,00;6,00;Card
+H-1090;16.03.2025;14:30;Chai Latte;Tea;2;4,60;9,20;Mobile
+H-1091;16.03.2025;15:49;Green Tea;Tea;2;3,20;6,40;Mobile
+H-1092;16.03.2025;15:53;Chai Latte;Tea;1;4,60;4,60;Mobile
+H-1093;17.03.2025;08:53;Banana Bread;Bakery;2;3,50;7,00;Mobile
+H-1094;17.03.2025;11:54;Toastie;Food;2;7,90;15,80;Mobile
+H-1094;17.03.2025;11:54;Banana Bread;Bakery;1;3,50;3,50;Mobile
+H-1095;17.03.2025;13:01;Chai Latte;Tea;2;4,60;9,20;Cash
+H-1096;17.03.2025;13:28;Bagel;Food;1;5,50;5,50;Card
+H-1097;17.03.2025;14:43;Toastie;Food;2;7,90;15,80;Mobile
+H-1098;17.03.2025;14:48;Flat White;Coffee;1;4,20;4,20;Cash
+H-1099;18.03.2025;07:10;Toastie;Food;2;7,90;15,80;Cash
+H-1100;18.03.2025;07:26;Croissant;Bakery;2;3,80;7,60;Mobile
+H-1100;18.03.2025;07:26;Chai Latte;Tea;2;4,60;9,20;Mobile
+H-1101;18.03.2025;07:48;Chai Latte;Tea;2;4,60;9,20;Cash
+H-1101;18.03.2025;07:48;Banana Bread;Bakery;1;3,50;3,50;Mobile
+H-1102;18.03.2025;10:29;Banana Bread;Bakery;2;3,50;7,00;Card
+H-1102;18.03.2025;10:29;Flat White;Coffee;2;4,20;8,40;Card
+H-1103;18.03.2025;11:08;Chai Latte;Tea;1;4,60;4,60;Mobile
+H-1104;18.03.2025;12:33;Bagel;Food;2;5,50;11,00;Card
+H-1105;18.03.2025;14:16;Chai Latte;Tea;2;4,60;9,20;Cash
+H-1106;18.03.2025;17:22;Toastie;Food;2;7,90;15,80;Cash
+H-1107;19.03.2025;08:16;Bagel;Food;1;5,50;5,50;Card
+H-1108;19.03.2025;08:34;Croissant;Bakery;3;3,80;11,40;Cash
+H-1108;19.03.2025;08:34;Bagel;Food;2;5,50;11,00;Mobile
+H-1109;19.03.2025;09:54;Bagel;Food;1;5,50;5,50;Mobile
+H-1110;19.03.2025;12:25;Bagel;Food;1;5,50;5,50;Cash
+H-1111;19.03.2025;13:11;Latte;Coffee;3;4,50;13,50;Mobile
+H-1112;19.03.2025;13:15;Flat White;Coffee;1;4,20;4,20;Mobile
+H-1112;19.03.2025;13:15;Latte;Coffee;3;4,50;13,50;Cash
+H-1113;19.03.2025;16:02;Latte;Coffee;1;4,50;4,50;Mobile
+H-1114;20.03.2025;07:04;Latte;Coffee;1;4,50;4,50;Card
+H-1114;20.03.2025;07:04;Green Tea;Tea;2;3,20;6,40;Mobile
+H-1115;20.03.2025;07:15;Bagel;Food;2;5,50;11,00;Card
+H-1116;20.03.2025;08:40;Cappuccino;Coffee;2;4,30;8,60;Mobile
+H-1116;20.03.2025;08:40;Flat White;Coffee;1;4,20;4,20;Card
+H-1117;20.03.2025;12:11;Bagel;Food;1;5,50;5,50;Card
+H-1117;20.03.2025;12:11;Flat White;Coffee;1;4,20;4,20;Card
+H-1118;20.03.2025;13:47;Green Tea;Tea;2;3,20;6,40;Mobile
+H-1118;20.03.2025;13:47;Chai Latte;Tea;1;4,60;4,60;Mobile
+H-1119;20.03.2025;16:26;Toastie;Food;1;7,90;7,90;Card
+H-1120;20.03.2025;17:00;Cappuccino;Coffee;1;4,30;4,30;Cash
+H-1120;20.03.2025;17:00;Espresso;Coffee;1;3,00;3,00;Cash
+H-1121;21.03.2025;08:04;Latte;Coffee;1;4,50;4,50;Card
+H-1122;21.03.2025;08:41;Toastie;Food;1;7,90;7,90;Cash
+H-1123;21.03.2025;10:16;Toastie;Food;1;7,90;7,90;Card
+H-1124;21.03.2025;12:57;Latte;Coffee;1;4,50;4,50;Mobile
+H-1125;21.03.2025;14:40;Banana Bread;Bakery;1;3,50;3,50;Cash
+H-1126;21.03.2025;16:56;Chai Latte;Tea;2;4,60;9,20;Cash
+H-1127;21.03.2025;17:38;Flat White;Coffee;1;4,20;4,20;Mobile
+H-1128;22.03.2025;10:46;Green Tea;Tea;1;3,20;3,20;Card
+H-1128;22.03.2025;10:46;Flat White;Coffee;1;4,20;4,20;Card
+H-1129;22.03.2025;12:16;Chai Latte;Tea;1;4,60;4,60;Card
+H-1130;22.03.2025;13:48;Chai Latte;Tea;2;4,60;9,20;Cash
+H-1131;22.03.2025;14:03;Banana Bread;Bakery;2;3,50;7,00;Cash
+H-1132;22.03.2025;16:58;Chai Latte;Tea;3;4,60;13,80;Card
+H-1133;23.03.2025;12:59;Cappuccino;Coffee;2;4,30;8,60;Card
+H-1133;23.03.2025;12:59;Green Tea;Tea;1;3,20;3,20;Cash
+H-1134;23.03.2025;14:12;Chai Latte;Tea;1;4,60;4,60;Cash
+H-1135;24.03.2025;07:25;Bagel;Food;1;5,50;5,50;Mobile
+H-1136;24.03.2025;08:34;Green Tea;Tea;1;3,20;3,20;Card
+H-1137;24.03.2025;09:12;Banana Bread;Bakery;1;3,50;3,50;Mobile
+H-1138;24.03.2025;09:39;Chai Latte;Tea;3;4,60;13,80;Mobile
+H-1139;24.03.2025;10:21;Croissant;Bakery;2;3,80;7,60;Mobile
+H-1140;24.03.2025;11:07;Cappuccino;Coffee;2;4,30;8,60;Mobile
+H-1141;24.03.2025;12:49;Croissant;Bakery;2;3,80;7,60;Cash
+H-1142;25.03.2025;11:12;Espresso;Coffee;1;3,00;3,00;Mobile
+H-1143;25.03.2025;13:16;Flat White;Coffee;2;4,20;8,40;Cash
+H-1143;25.03.2025;13:16;Chai Latte;Tea;1;4,60;4,60;Mobile
+H-1144;25.03.2025;13:53;Toastie;Food;1;7,90;7,90;Cash
+H-1144;25.03.2025;13:53;Latte;Coffee;2;4,50;9,00;Mobile
+H-1145;25.03.2025;15:42;Espresso;Coffee;1;3,00;3,00;Cash
+H-1146;25.03.2025;16:07;Flat White;Coffee;1;4,20;4,20;Mobile
+H-1147;25.03.2025;17:22;Bagel;Food;1;5,50;5,50;Card
+H-1148;26.03.2025;08:30;Croissant;Bakery;1;3,80;3,80;Mobile
+H-1149;26.03.2025;12:18;Croissant;Bakery;1;3,80;3,80;Cash
+H-1150;27.03.2025;07:30;Banana Bread;Bakery;2;3,50;7,00;Card
+H-1150;27.03.2025;07:30;Green Tea;Tea;1;3,20;3,20;Cash
+H-1151;27.03.2025;09:15;Flat White;Coffee;1;4,20;4,20;Cash
+H-1152;27.03.2025;10:00;Croissant;Bakery;2;3,80;7,60;Mobile
+H-1153;27.03.2025;11:43;Latte;Coffee;2;4,50;9,00;Card
+H-1154;27.03.2025;13:15;Espresso;Coffee;2;3,00;6,00;Card
+H-1154;27.03.2025;13:15;Croissant;Bakery;1;3,80;3,80;Cash
+H-1155;27.03.2025;14:55;Latte;Coffee;2;4,50;9,00;Cash
+H-1155;27.03.2025;14:55;Espresso;Coffee;2;3,00;6,00;Card
+H-1156;27.03.2025;17:43;Green Tea;Tea;3;3,20;9,60;Mobile
+H-1156;27.03.2025;17:43;Croissant;Bakery;2;3,80;7,60;Mobile
+H-1157;27.03.2025;17:43;Toastie;Food;1;7,90;7,90;Card
+H-1157;27.03.2025;17:43;Flat White;Coffee;3;4,20;12,60;Cash
+H-1158;28.03.2025;16:59;Latte;Coffee;1;4,50;4,50;Mobile
+H-1158;28.03.2025;16:59;Flat White;Coffee;1;4,20;4,20;Cash
+H-1159;28.03.2025;17:21;Banana Bread;Bakery;3;3,50;10,50;Card
+H-1160;29.03.2025;10:46;Banana Bread;Bakery;2;3,50;7,00;Cash
+H-1161;29.03.2025;11:47;Bagel;Food;3;5,50;16,50;Mobile
+H-1162;29.03.2025;13:43;Green Tea;Tea;2;3,20;6,40;Card
+H-1162;29.03.2025;13:43;Cappuccino;Coffee;2;4,30;8,60;Mobile
+H-1163;29.03.2025;15:59;Espresso;Coffee;2;3,00;6,00;Card
+H-1163;29.03.2025;15:59;Latte;Coffee;3;4,50;13,50;Mobile
+H-1164;29.03.2025;17:30;Espresso;Coffee;2;3,00;6,00;Card
+H-1165;30.03.2025;08:00;Chai Latte;Tea;1;4,60;4,60;Card
+H-1166;30.03.2025;09:52;Croissant;Bakery;1;3,80;3,80;Card
+H-1166;30.03.2025;09:52;Green Tea;Tea;3;3,20;9,60;Cash
+H-1167;30.03.2025;11:01;Cappuccino;Coffee;1;4,30;4,30;Mobile
+H-1168;30.03.2025;11:15;Green Tea;Tea;1;3,20;3,20;Mobile
+H-1168;30.03.2025;11:15;Banana Bread;Bakery;3;3,50;10,50;Cash
+H-1169;30.03.2025;11:26;Espresso;Coffee;2;3,00;6,00;Mobile
+H-1170;30.03.2025;13:06;Banana Bread;Bakery;3;3,50;10,50;Card
+H-1171;30.03.2025;16:16;Chai Latte;Tea;1;4,60;4,60;Mobile
+H-1171;30.03.2025;16:16;Espresso;Coffee;2;3,00;6,00;Cash
+H-1172;30.03.2025;17:52;Cappuccino;Coffee;1;4,30;4,30;Mobile
+H-1173;31.03.2025;07:12;Latte;Coffee;1;4,50;4,50;Cash
+H-1174;31.03.2025;10:31;Flat White;Coffee;3;4,20;12,60;Cash
+H-1175;31.03.2025;13:09;Flat White;Coffee;1;4,20;4,20;Cash
+H-1176;31.03.2025;15:18;Green Tea;Tea;2;3,20;6,40;Cash
+H-1177;01.04.2025;07:46;Green Tea;Tea;2;3,20;6,40;Card
+H-1178;01.04.2025;08:13;Banana Bread;Bakery;3;3,50;10,50;Mobile
+H-1178;01.04.2025;08:13;Croissant;Bakery;1;3,80;3,80;Mobile
+H-1179;01.04.2025;09:52;Chai Latte;Tea;2;4,60;9,20;Card
+H-1180;01.04.2025;16:30;Banana Bread;Bakery;1;3,50;3,50;Cash
+H-1180;01.04.2025;16:30;Flat White;Coffee;3;4,20;12,60;Cash
+H-1181;02.04.2025;07:25;Espresso;Coffee;1;3,00;3,00;Cash
+H-1182;02.04.2025;07:28;Bagel;Food;3;5,50;16,50;Card
+H-1183;02.04.2025;08:20;Croissant;Bakery;3;3,80;11,40;Mobile
+H-1184;02.04.2025;09:21;Chai Latte;Tea;1;4,60;4,60;Mobile
+H-1185;02.04.2025;11:11;Banana Bread;Bakery;1;3,50;3,50;Cash
+H-1186;02.04.2025;11:17;Bagel;Food;1;5,50;5,50;Cash
+H-1187;02.04.2025;17:28;Latte;Coffee;1;4,50;4,50;Card
+H-1188;03.04.2025;07:51;Espresso;Coffee;1;3,00;3,00;Mobile
+H-1189;03.04.2025;10:41;Flat White;Coffee;1;4,20;4,20;Mobile
+H-1189;03.04.2025;10:41;Cappuccino;Coffee;1;4,30;4,30;Card
+H-1190;03.04.2025;13:52;Chai Latte;Tea;1;4,60;4,60;Card
+H-1191;03.04.2025;14:13;Green Tea;Tea;1;3,20;3,20;Card
+H-1192;03.04.2025;15:26;Banana Bread;Bakery;1;3,50;3,50;Card
+H-1192;03.04.2025;15:26;Toastie;Food;2;7,90;15,80;Cash
+H-1193;03.04.2025;17:43;Croissant;Bakery;1;3,80;3,80;Mobile
+H-1194;04.04.2025;14:11;Flat White;Coffee;2;4,20;8,40;Card
+H-1195;04.04.2025;15:46;Espresso;Coffee;3;3,00;9,00;Card
+H-1195;04.04.2025;15:46;Chai Latte;Tea;1;4,60;4,60;Card
+H-1196;05.04.2025;10:20;Bagel;Food;1;5,50;5,50;Mobile
+H-1197;05.04.2025;12:56;Chai Latte;Tea;2;4,60;9,20;Mobile
+H-1198;05.04.2025;15:00;Chai Latte;Tea;2;4,60;9,20;Mobile
+H-1199;05.04.2025;16:36;Latte;Coffee;3;4,50;13,50;Mobile
+H-1200;05.04.2025;16:41;Toastie;Food;3;7,90;23,70;Cash
+H-1201;06.04.2025;09:20;Bagel;Food;3;5,50;16,50;Card
+H-1202;06.04.2025;12:06;Cappuccino;Coffee;3;4,30;12,90;Mobile
+H-1203;06.04.2025;13:17;Flat White;Coffee;1;4,20;4,20;Mobile
+H-1204;06.04.2025;14:11;Banana Bread;Bakery;2;3,50;7,00;Mobile
+H-1204;06.04.2025;14:11;Chai Latte;Tea;1;4,60;4,60;Mobile
+H-1205;06.04.2025;15:12;Toastie;Food;2;7,90;15,80;Cash
+H-1206;06.04.2025;16:44;Flat White;Coffee;1;4,20;4,20;Card
+H-1207;07.04.2025;08:54;Flat White;Coffee;1;4,20;4,20;Mobile
+H-1208;07.04.2025;10:46;Croissant;Bakery;3;3,80;11,40;Cash
+H-1208;07.04.2025;10:46;Cappuccino;Coffee;2;4,30;8,60;Cash
+H-1209;07.04.2025;16:21;Bagel;Food;2;5,50;11,00;Mobile
+H-1210;08.04.2025;15:45;Flat White;Coffee;2;4,20;8,40;Mobile
+H-1210;08.04.2025;15:45;Flat White;Coffee;2;4,20;8,40;Card
+H-1211;08.04.2025;17:02;Bagel;Food;2;5,50;11,00;Mobile
+H-1211;08.04.2025;17:02;Flat White;Coffee;3;4,20;12,60;Mobile
+H-1212;09.04.2025;08:44;Green Tea;Tea;1;3,20;3,20;Card
+H-1212;09.04.2025;08:44;Banana Bread;Bakery;2;3,50;7,00;Card
+H-1213;09.04.2025;09:55;Cappuccino;Coffee;1;4,30;4,30;Cash
+H-1214;09.04.2025;10:16;Latte;Coffee;3;4,50;13,50;Mobile
+H-1215;09.04.2025;13:41;Green Tea;Tea;1;3,20;3,20;Card
+H-1216;09.04.2025;14:51;Espresso;Coffee;2;3,00;6,00;Card
+H-1216;09.04.2025;14:51;Toastie;Food;1;7,90;7,90;Mobile
+H-1217;09.04.2025;16:17;Banana Bread;Bakery;1;3,50;3,50;Cash
+H-1218;10.04.2025;07:11;Bagel;Food;1;5,50;5,50;Mobile
+H-1218;10.04.2025;07:11;Green Tea;Tea;1;3,20;3,20;Mobile
+H-1219;10.04.2025;09:05;Flat White;Coffee;1;4,20;4,20;Mobile
+H-1220;10.04.2025;11:05;Toastie;Food;1;7,90;7,90;Card
+H-1221;10.04.2025;11:21;Cappuccino;Coffee;1;4,30;4,30;Cash
+H-1221;10.04.2025;11:21;Cappuccino;Coffee;3;4,30;12,90;Cash
+H-1222;10.04.2025;12:49;Toastie;Food;2;7,90;15,80;Card
+H-1223;10.04.2025;13:21;Green Tea;Tea;1;3,20;3,20;Card
+H-1224;10.04.2025;15:45;Espresso;Coffee;1;3,00;3,00;Mobile
+H-1225;11.04.2025;09:27;Croissant;Bakery;2;3,80;7,60;Card
+H-1225;11.04.2025;09:27;Latte;Coffee;1;4,50;4,50;Card
+H-1226;11.04.2025;11:16;Bagel;Food;2;5,50;11,00;Card
+H-1227;11.04.2025;13:29;Flat White;Coffee;1;4,20;4,20;Mobile
+H-1228;11.04.2025;17:02;Toastie;Food;2;7,90;15,80;Cash
+H-1228;11.04.2025;17:02;Espresso;Coffee;3;3,00;9,00;Cash
+H-1229;12.04.2025;08:17;Bagel;Food;1;5,50;5,50;Cash
+H-1230;12.04.2025;10:54;Toastie;Food;2;7,90;15,80;Card
+H-1231;12.04.2025;13:09;Espresso;Coffee;1;3,00;3,00;Mobile
+H-1232;12.04.2025;15:49;Banana Bread;Bakery;2;3,50;7,00;Cash
+H-1233;12.04.2025;17:25;Banana Bread;Bakery;1;3,50;3,50;Card
+H-1234;13.04.2025;10:52;Cappuccino;Coffee;2;4,30;8,60;Mobile
+H-1235;13.04.2025;12:41;Espresso;Coffee;3;3,00;9,00;Mobile
+H-1236;13.04.2025;15:15;Croissant;Bakery;2;3,80;7,60;Cash
+H-1237;13.04.2025;16:53;Bagel;Food;1;5,50;5,50;Cash
+H-1238;14.04.2025;07:34;Cappuccino;Coffee;2;4,30;8,60;Mobile
+H-1239;14.04.2025;09:22;Flat White;Coffee;1;4,20;4,20;Cash
+H-1239;14.04.2025;09:22;Cappuccino;Coffee;1;4,30;4,30;Mobile
+H-1240;14.04.2025;16:00;Croissant;Bakery;1;3,80;3,80;Mobile
+H-1241;14.04.2025;16:34;Bagel;Food;3;5,50;16,50;Card
+H-1242;14.04.2025;16:47;Bagel;Food;3;5,50;16,50;Cash
+H-1243;14.04.2025;16:58;Latte;Coffee;3;4,50;13,50;Cash
+H-1244;15.04.2025;11:00;Espresso;Coffee;1;3,00;3,00;Card
+H-1245;15.04.2025;11:09;Green Tea;Tea;2;3,20;6,40;Cash
+H-1245;15.04.2025;11:09;Chai Latte;Tea;2;4,60;9,20;Cash
+H-1246;15.04.2025;12:30;Toastie;Food;1;7,90;7,90;Card
+H-1247;15.04.2025;12:57;Croissant;Bakery;1;3,80;3,80;Mobile
+H-1248;15.04.2025;13:16;Bagel;Food;3;5,50;16,50;Cash
+H-1248;15.04.2025;13:16;Flat White;Coffee;1;4,20;4,20;Mobile
+H-1249;15.04.2025;15:13;Toastie;Food;1;7,90;7,90;Cash
+H-1250;15.04.2025;15:35;Banana Bread;Bakery;2;3,50;7,00;Cash
+H-1250;15.04.2025;15:35;Chai Latte;Tea;3;4,60;13,80;Card
+H-1251;16.04.2025;07:23;Croissant;Bakery;1;3,80;3,80;Mobile
+H-1251;16.04.2025;07:23;Latte;Coffee;1;4,50;4,50;Card
+H-1252;16.04.2025;09:48;Green Tea;Tea;1;3,20;3,20;Mobile
+H-1253;16.04.2025;09:59;Bagel;Food;3;5,50;16,50;Card
+H-1254;16.04.2025;11:23;Cappuccino;Coffee;3;4,30;12,90;Card
+H-1255;16.04.2025;11:42;Toastie;Food;1;7,90;7,90;Card
+H-1256;16.04.2025;12:26;Toastie;Food;1;7,90;7,90;Mobile
+H-1257;16.04.2025;15:16;Latte;Coffee;1;4,50;4,50;Cash
+H-1258;16.04.2025;16:19;Latte;Coffee;3;4,50;13,50;Cash
+H-1258;16.04.2025;16:19;Latte;Coffee;1;4,50;4,50;Cash
+H-1259;17.04.2025;07:27;Banana Bread;Bakery;1;3,50;3,50;Card
+H-1259;17.04.2025;07:27;Chai Latte;Tea;1;4,60;4,60;Card
+H-1260;17.04.2025;13:55;Toastie;Food;1;7,90;7,90;Cash
+H-1260;17.04.2025;13:55;Toastie;Food;2;7,90;15,80;Cash
+H-1261;17.04.2025;15:17;Latte;Coffee;1;4,50;4,50;Cash
+H-1262;17.04.2025;17:24;Banana Bread;Bakery;1;3,50;3,50;Cash
+H-1262;17.04.2025;17:24;Toastie;Food;3;7,90;23,70;Mobile
+H-1263;18.04.2025;07:19;Banana Bread;Bakery;1;3,50;3,50;Cash
+H-1264;18.04.2025;08:35;Bagel;Food;3;5,50;16,50;Mobile
+H-1265;18.04.2025;09:26;Espresso;Coffee;3;3,00;9,00;Mobile
+H-1265;18.04.2025;09:26;Toastie;Food;1;7,90;7,90;Card
+H-1266;18.04.2025;09:39;Toastie;Food;1;7,90;7,90;Mobile
+H-1266;18.04.2025;09:39;Green Tea;Tea;1;3,20;3,20;Mobile
+H-1267;18.04.2025;09:40;Bagel;Food;3;5,50;16,50;Cash
+H-1268;18.04.2025;10:35;Croissant;Bakery;1;3,80;3,80;Mobile
+H-1268;18.04.2025;10:35;Bagel;Food;1;5,50;5,50;Card
+H-1269;18.04.2025;12:37;Latte;Coffee;2;4,50;9,00;Cash
+H-1270;18.04.2025;16:02;Banana Bread;Bakery;1;3,50;3,50;Mobile
+H-1271;19.04.2025;07:28;Espresso;Coffee;1;3,00;3,00;Card
+H-1271;19.04.2025;07:28;Bagel;Food;2;5,50;11,00;Card
+H-1272;19.04.2025;08:32;Espresso;Coffee;1;3,00;3,00;Mobile
+H-1272;19.04.2025;08:32;Banana Bread;Bakery;3;3,50;10,50;Card
+H-1273;19.04.2025;13:50;Espresso;Coffee;2;3,00;6,00;Card
+H-1274;20.04.2025;10:38;Banana Bread;Bakery;2;3,50;7,00;Cash
+H-1274;20.04.2025;10:38;Cappuccino;Coffee;1;4,30;4,30;Card
+H-1275;20.04.2025;11:08;Latte;Coffee;1;4,50;4,50;Mobile
+H-1276;20.04.2025;14:32;Banana Bread;Bakery;1;3,50;3,50;Card
+H-1277;20.04.2025;15:30;Chai Latte;Tea;2;4,60;9,20;Cash
+H-1277;20.04.2025;15:30;Cappuccino;Coffee;1;4,30;4,30;Cash
+H-1278;21.04.2025;11:28;Cappuccino;Coffee;1;4,30;4,30;Card
+H-1279;21.04.2025;14:24;Chai Latte;Tea;3;4,60;13,80;Cash
+H-1280;22.04.2025;09:40;Croissant;Bakery;1;3,80;3,80;Cash
+H-1281;22.04.2025;10:41;Flat White;Coffee;1;4,20;4,20;Card
+H-1282;22.04.2025;15:30;Cappuccino;Coffee;1;4,30;4,30;Cash
+H-1283;22.04.2025;16:43;Toastie;Food;2;7,90;15,80;Cash
+H-1283;22.04.2025;16:43;Cappuccino;Coffee;2;4,30;8,60;Card
+H-1284;23.04.2025;07:47;Latte;Coffee;1;4,50;4,50;Card
+H-1284;23.04.2025;07:47;Latte;Coffee;1;4,50;4,50;Cash
+H-1285;23.04.2025;09:23;Bagel;Food;3;5,50;16,50;Cash
+H-1286;23.04.2025;10:06;Espresso;Coffee;2;3,00;6,00;Mobile
+H-1287;23.04.2025;10:34;Flat White;Coffee;2;4,20;8,40;Cash
+H-1288;23.04.2025;12:04;Chai Latte;Tea;1;4,60;4,60;Card
+H-1288;23.04.2025;12:04;Toastie;Food;1;7,90;7,90;Card
+H-1289;23.04.2025;13:09;Latte;Coffee;1;4,50;4,50;Card
+H-1289;23.04.2025;13:09;Bagel;Food;2;5,50;11,00;Card
+H-1290;23.04.2025;14:25;Chai Latte;Tea;3;4,60;13,80;Card
+H-1290;23.04.2025;14:25;Latte;Coffee;1;4,50;4,50;Cash
+H-1291;23.04.2025;14:29;Flat White;Coffee;1;4,20;4,20;Cash
+H-1292;24.04.2025;07:02;Cappuccino;Coffee;3;4,30;12,90;Mobile
+H-1293;24.04.2025;14:18;Bagel;Food;2;5,50;11,00;Card
+H-1294;24.04.2025;15:58;Banana Bread;Bakery;2;3,50;7,00;Card
+H-1294;24.04.2025;15:58;Banana Bread;Bakery;1;3,50;3,50;Card
+H-1295;25.04.2025;07:15;Cappuccino;Coffee;2;4,30;8,60;Card
+H-1296;25.04.2025;08:10;Bagel;Food;1;5,50;5,50;Cash
+H-1297;25.04.2025;08:14;Banana Bread;Bakery;3;3,50;10,50;Card
+H-1298;25.04.2025;10:01;Green Tea;Tea;2;3,20;6,40;Cash
+H-1298;25.04.2025;10:01;Bagel;Food;1;5,50;5,50;Mobile
+H-1299;25.04.2025;11:30;Croissant;Bakery;2;3,80;7,60;Cash
+H-1300;25.04.2025;11:35;Bagel;Food;2;5,50;11,00;Cash
+H-1301;25.04.2025;11:39;Chai Latte;Tea;2;4,60;9,20;Cash
+H-1302;26.04.2025;07:05;Chai Latte;Tea;1;4,60;4,60;Card
+H-1302;26.04.2025;07:05;Flat White;Coffee;1;4,20;4,20;Mobile
+H-1303;26.04.2025;09:26;Latte;Coffee;2;4,50;9,00;Mobile
+H-1304;26.04.2025;11:04;Banana Bread;Bakery;3;3,50;10,50;Mobile
+H-1304;26.04.2025;11:04;Green Tea;Tea;2;3,20;6,40;Mobile
+H-1305;26.04.2025;11:20;Green Tea;Tea;2;3,20;6,40;Card
+H-1306;26.04.2025;15:33;Green Tea;Tea;2;3,20;6,40;Cash
+H-1307;26.04.2025;17:22;Bagel;Food;2;5,50;11,00;Card
+H-1307;26.04.2025;17:22;Chai Latte;Tea;1;4,60;4,60;Mobile
+H-1308;26.04.2025;17:25;Chai Latte;Tea;2;4,60;9,20;Cash
+H-1309;26.04.2025;17:50;Banana Bread;Bakery;1;3,50;3,50;Mobile
+H-1309;26.04.2025;17:50;Bagel;Food;3;5,50;16,50;Card
+H-1310;27.04.2025;11:28;Toastie;Food;1;7,90;7,90;Card
+H-1311;27.04.2025;11:31;Bagel;Food;1;5,50;5,50;Mobile
+H-1312;27.04.2025;12:56;Bagel;Food;1;5,50;5,50;Cash
+H-1313;27.04.2025;15:04;Espresso;Coffee;1;3,00;3,00;Mobile
+H-1314;27.04.2025;15:54;Espresso;Coffee;3;3,00;9,00;Mobile
+H-1315;27.04.2025;17:03;Banana Bread;Bakery;2;3,50;7,00;Cash
+H-1316;28.04.2025;08:45;Bagel;Food;2;5,50;11,00;Cash
+H-1317;28.04.2025;09:05;Flat White;Coffee;1;4,20;4,20;Cash
+H-1318;28.04.2025;09:37;Green Tea;Tea;3;3,20;9,60;Card
+H-1319;28.04.2025;11:17;Green Tea;Tea;3;3,20;9,60;Card
+H-1320;28.04.2025;13:13;Espresso;Coffee;1;3,00;3,00;Mobile
+H-1320;28.04.2025;13:13;Espresso;Coffee;1;3,00;3,00;Cash
+H-1321;28.04.2025;13:24;Cappuccino;Coffee;2;4,30;8,60;Cash
+H-1321;28.04.2025;13:24;Bagel;Food;1;5,50;5,50;Cash
+H-1322;28.04.2025;13:59;Latte;Coffee;2;4,50;9,00;Card
+H-1323;28.04.2025;14:18;Toastie;Food;1;7,90;7,90;Card
+H-1324;29.04.2025;10:02;Croissant;Bakery;2;3,80;7,60;Card
+H-1325;29.04.2025;11:21;Green Tea;Tea;1;3,20;3,20;Card
+H-1325;29.04.2025;11:21;Espresso;Coffee;2;3,00;6,00;Cash
+H-1326;29.04.2025;11:41;Banana Bread;Bakery;1;3,50;3,50;Mobile
+H-1326;29.04.2025;11:41;Green Tea;Tea;2;3,20;6,40;Cash
+H-1327;29.04.2025;12:13;Croissant;Bakery;2;3,80;7,60;Cash
+H-1328;29.04.2025;12:31;Toastie;Food;1;7,90;7,90;Cash
+H-1328;29.04.2025;12:31;Cappuccino;Coffee;2;4,30;8,60;Mobile
+H-1329;29.04.2025;16:17;Toastie;Food;1;7,90;7,90;Mobile
+H-1330;30.04.2025;08:04;Chai Latte;Tea;2;4,60;9,20;Mobile
+H-1331;30.04.2025;08:12;Green Tea;Tea;3;3,20;9,60;Card
+H-1332;30.04.2025;08:21;Toastie;Food;2;7,90;15,80;Cash
+H-1333;30.04.2025;10:28;Chai Latte;Tea;2;4,60;9,20;Cash
+H-1334;30.04.2025;12:37;Flat White;Coffee;2;4,20;8,40;Cash
+H-1335;30.04.2025;13:21;Espresso;Coffee;2;3,00;6,00;Card

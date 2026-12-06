@@ -25,14 +25,15 @@
     <section id="view-upload">
       <div class="hero">
         <h1>Drop in raw data. Get a clean, validated report.</h1>
-        <p>Upload any CSV or Excel workbook — messy headers, mixed date formats, currency symbols, blanks and duplicates are fine. Data Lens checks the data is viable, cleans and organises it, then builds a report and a live dashboard.</p>
+        <p>Upload any CSV or Excel workbook — or several to merge — messy headers, mixed date formats, currency symbols, blanks and duplicates are fine. Data Lens checks the data is viable, cleans and organises it, then builds a report and a live dashboard.</p>
       </div>
-      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload a CSV or Excel file">
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload one or more CSV or Excel files">
         <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
-        <h2>Drag &amp; drop a CSV or Excel file here</h2>
-        <p>or click to browse · .csv, .tsv, .txt, .xlsx or .xlsm · up to 150 MB</p>
-        <button class="btn primary" type="button" id="browseBtn">Choose file</button>
-        <input type="file" id="fileInput" accept=".csv,.tsv,.txt,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+        <h2>Drag &amp; drop one or more CSV or Excel files here</h2>
+        <p>or click to browse · .csv, .tsv, .txt, .xlsx or .xlsm · up to 150 MB each<br><span class="small">Select several files to merge them into one dataset — matching columns are lined up automatically.</span></p>
+        <button class="btn primary" type="button" id="browseBtn">Choose files</button>
+        <input type="file" id="fileInput" accept=".csv,.tsv,.txt,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
+        <input type="file" id="addInput" accept=".csv,.tsv,.txt,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
       </div>
       <div class="sample-links">
         <button class="btn" id="sampleBtn">Try a messy sales sample</button>
@@ -86,6 +87,7 @@
           <div class="result-meta" id="resMeta"></div>
         </div>
         <div class="report-actions" style="margin:0">
+          <button class="btn" id="addFilesBtn" title="Merge more files into this dataset">+ Add files</button>
           <button class="btn" id="dlCsvTop">Download cleaned CSV</button>
           <button class="btn primary" id="dlReportTop">Download report</button>
         </div>
@@ -107,6 +109,7 @@
   <script src="Scripts/parser.js"></script>
   <script src="Scripts/xlsx.js"></script>
   <script src="Scripts/cleaner.js"></script>
+  <script src="Scripts/merge.js"></script>
   <script src="Scripts/validator.js"></script>
   <script src="Scripts/analyzer.js"></script>
   <script src="Scripts/charts.js"></script>

@@ -76,7 +76,7 @@ window.DL = window.DL || {};
 
     // ---------- 3. Cleaning ----------
     parts.push(`<h2>3. Cleaning &amp; organisation</h2>
-      <p>The raw file contained ${meta.rawLines.toLocaleString()} lines. After cleaning, ${A.n.toLocaleString()} records across ${cols.length} columns remain.</p>
+      <p>${meta.merge ? `Merged from ${meta.merge.files.filter(f => f.included).length} of ${meta.merge.files.length} files (${esc(meta.merge.files.map(f => f.label + (f.included ? ` – ${f.mergedRows} rows` : ` – skipped: ${f.reason}`)).join('; '))}); ${meta.merge.duplicatesAcross} cross-file duplicate(s) removed. The combined table` : 'The raw file'} contained ${meta.rawLines.toLocaleString()} lines. After cleaning, ${A.n.toLocaleString()} records across ${cols.length} columns remain.</p>
       ${ds.log.length ? table(['Step', 'Affected', 'Detail'], ds.log.map(l => [esc(l.step), l.count == null ? '' : l.count.toLocaleString(), esc(l.detail)]), [1]) : '<p>No cleaning was required.</p>'}`);
 
     // ---------- 4. Key figures ----------

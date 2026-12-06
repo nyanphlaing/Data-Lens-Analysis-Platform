@@ -252,10 +252,17 @@ window.DL = window.DL || {};
       // Isolated extremes: far beyond the 99th percentile even if the column is wide-ranging.
       const sortedAll = vals.filter(v => v != null).sort((a, b) => a - b);
       const p99 = quantile(sortedAll, 0.99);
+      // A value that recurs often (e.g. a menu price, a standard order size) is a normal level, not an outlier.
+      const freq = new Map();
+      sortedAll.forEach(v => freq.set(v, (freq.get(v) || 0) + 1));
+      const common = v => { const f = freq.get(v) || 0; return f >= 3 && f / sortedAll.length >= 0.01; };
+      const posMedian = useLog ? quantile(sortedAll.filter(v => v > 0), 0.5) : 0;
       vals.forEach((v, ri) => {
-        if (v == null || (useLog && v <= 0)) return;
+        if (v == null || (useLog && v <= 0) || common(v)) return;
         const x = tf(v);
         let z = (x - t.median) / scale;
+        // On a log scale small counts stretch out; only call a value "low" if it is far below the typical level.
+        if (useLog && z < 0 && v > posMedian * 0.05) return;
         const outsideFence = !iqr || x > t.q3 + 1.5 * iqr || x < t.q1 - 1.5 * iqr;
         const extreme = s.count >= 50 && p99 > 0 && v > 2.5 * p99;
         if (extreme && z < 3.5) z = 3.5 + v / p99 / 10;
@@ -330,7 +337,7 @@ window.DL = window.DL || {};
     const primary = ranked.length ? ranked[0] : -1;
 
     // Best segment dimension: fewest missing, 2–15 groups.
-    const segDims = dims.filter(i => cols[i].unique <= 15).sort((a, b) => (cols[a].missing - cols[b].missing) || (cols[a].unique - cols[b].unique));
+    const segDims = dims.filter(i => cols[i].unique <= 15).sort((a, b) => ((cols[a].source ? 1 : 0) - (cols[b].source ? 1 : 0)) || (cols[a].missing - cols[b].missing) || (cols[a].unique - cols[b].unique));
 
     // Time analysis
     let time = null;

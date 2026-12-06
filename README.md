@@ -7,19 +7,25 @@ your data never leaves the computer.
 1. **Validates the file** — accepts .csv / .tsv / .txt and Excel .xlsx / .xlsm (read with a built-in reader, no libraries).
    Rejects other types, old .xls, password-protected or damaged workbooks with a clear error.
    For multi-sheet workbooks the sheet with the most data is picked automatically; switch sheets from the results header.
-2. **Parses** — auto-detects `,` `;` tab `|`, handles quotes, embedded newlines, BOMs, UTF-8/UTF-16/Windows-1252.
-3. **Cleans & organises** — skips title lines, finds the header (or generates one), fixes blank/duplicate
+2. **Merges several files (optional)** — select or drop more than one file (or use **+ Add files** on the results
+   page) and they are combined into one dataset. Each file's table is found separately, columns are lined up by
+   name, common synonyms (Qty → Units, Sales → Revenue, Date → Order Date…) or close spelling, dates are standardised
+   per file, columns missing from some files are left blank, records repeated across files are counted once, and files
+   with an unrelated layout are skipped with a reason. A **Source File** column records where every row came from, and
+   anomalies point to the file and line. The Validation & cleaning tab shows the file-by-file matching and the unified schema.
+3. **Parses** — auto-detects `,` `;` tab `|`, handles quotes, embedded newlines, BOMs, UTF-8/UTF-16/Windows-1252.
+4. **Cleans & organises** — skips title lines, finds the header (or generates one), fixes blank/duplicate
    headers, pads/trims ragged rows, removes repeated headers, total rows, blank rows/columns and duplicates,
    standardises placeholders (N/A, null, -, ?), parses currency / thousands separators / % / (negatives) / 1.2k,
    converts mixed date formats to ISO (detects day-first vs month-first), merges label variants
    ("north", "NORTH " → "North"), flags ID columns, sorts chronologically.
-4. **Checks viability** — at least 5 rows, at least one numeric measure, ≤ 60 % missing, ≤ 30 % misaligned rows.
+5. **Checks viability** — at least 5 rows, at least one numeric measure, ≤ 60 % missing, ≤ 30 % misaligned rows.
    If it fails, an error screen explains every problem and how to fix it. Otherwise a 0–100 quality score and warnings are shown.
-5. **Analyses** — key figures, growth & trend lines per period, best/worst periods, streaks, segment breakdowns,
+6. **Analyses** — key figures, growth & trend lines per period, best/worst periods, streaks, segment breakdowns,
    correlations, row-level outliers (robust z-score + IQR), unexpected negatives, future dates, unusual periods.
-6. **Dashboard** — choose the metric to track, period, date range, breakdown and filters; KPIs, a metric tracker
+7. **Dashboard** — choose the metric to track, period, date range, breakdown and filters; KPIs, a metric tracker
    with sparklines and growth for every measure, trend chart (or table), breakdown bars, distribution, anomalies.
-7. **Two reports** (switch in the Report tab; each downloads as a standalone HTML file or prints to PDF):
+8. **Two reports** (switch in the Report tab; each downloads as a standalone HTML file or prints to PDF):
    - **Business report** — plain-language write-up for managers: summary, performance over time,
      where results come from, issues needing attention, conclusions and recommendations, with numbered figures.
    - **Technical report** — full detail for analysts: validation checks, cleaning log, statistics, trend tables,
@@ -34,11 +40,19 @@ Data Lens Analysis Platform/
 ├── App Files/                ← the application (keep these together)
 │   ├── index.html
 │   ├── Styles/styles.css
-│   └── Scripts/              parser, xlsx (Excel reader), cleaner, validator, analyzer,
+│   └── Scripts/              parser, xlsx (Excel reader), cleaner, merge, validator, analyzer,
 │                             charts, dashboard, report (technical), narrative (business), sample, app
 └── Sample Data/
     ├── Sales Data (Messy).csv
     ├── Sales Workbook (3 Sheets).xlsx
+    ├── Merge 1 - Sales Jan-Jun 2025.csv      ┐
+    ├── Merge 2 - Sales Jul-Sep 2025.csv      │ select together to try merging
+    ├── Merge 3 - Sales Oct-Dec 2025.xlsx     │ (file 4 has a different layout
+    ├── Merge 4 - Staff List (Different Layout).csv ┘  and is skipped)
+    ├── Merge Test Sets/                        three more realistic merge tests (open all files in a set together):
+    │   ├── Set 1 - Coffee Shop Branches/        4 branches · title lines, ; separator, European decimals, overlap, typo
+    │   ├── Set 2 - Online Store Monthly KPIs/   .xlsx + .tsv + a CSV with no header row, ambiguous dates
+    │   └── Set 3 - Warehouse Stock (Edge Cases)/ subtotals, repeated header, ragged rows, unrelated & empty files
     ├── Invalid - Too Few Rows.csv
     ├── Invalid - No Numbers.csv
     └── Invalid - Mostly Empty.csv
@@ -46,7 +60,7 @@ Data Lens Analysis Platform/
 
 Naming scheme: folders and files you open use Title Case with spaces; code files inside `Scripts/` stay lowercase.
 Downloads are named after the source file, e.g. `Sales Data (Messy) - Business Report.html`,
-`Sales Data (Messy) - Cleaned Data.csv`, `Sales Data (Messy) - Summary.json`.
+`Sales Data (Messy) - Cleaned Data.csv`, `Sales Data (Messy) - Summary.json`; merged uploads use `Merged data (3 files) - …`.
 
 ## Licence
 Released under the [MIT Licence](LICENSE).
