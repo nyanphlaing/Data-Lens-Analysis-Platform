@@ -143,14 +143,28 @@ window.DL = window.DL || {};
       k.push(kpi('Highest', fmt(s.max), `lowest ${fmt(s.min)}`));
     }
     k.push(kpi('Records', rows.length.toLocaleString(), rows.length === ds.rows.length ? 'all rows' : `of ${ds.rows.length.toLocaleString()} total (filtered)`));
-    k.push(kpi('Anomalies', anoms.length.toLocaleString(), anoms.length ? '<span class="delta down">needs review</span>' : 'none flagged'));
+    const periodAnoms = g ? AN().seriesAnomalies(series, { slope: g.slope, intercept: g.intercept }) : [];
+    const anomTotal = anoms.length + periodAnoms.length;
+    k.push(anomTotal
+      ? `<button type="button" class="kpi kpi-link" id="kpiAnom" title="Show the records causing the problem"><div class="k-label">Anomalies</div><div class="k-value">${anomTotal.toLocaleString()}</div><div class="k-sub"><span class="delta down">needs review</span> · <span class="kpi-cta">see details →</span></div></button>`
+      : kpi('Anomalies', '0', 'none flagged'));
     ctx.root.querySelector('#dbKpis').innerHTML = k.join('');
+    const kb = ctx.root.querySelector('#kpiAnom');
+    if (kb) kb.addEventListener('click', () => focusAnomalies());
 
     renderTracker(rows, win);
     renderTrend(series, g, m, fmt);
     renderSegments(rows, m, fmt);
     renderDistribution(rows, m, fmt);
-    renderAnomalies(anoms);
+    renderAnomalies(anoms, periodAnoms, m, fmt);
+  }
+
+  function focusAnomalies() {
+    const card = ctx.root.querySelector('#dbAnomCard');
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+    const first = card.querySelector('.anom-row');
+    if (first) setTimeout(() => first.focus({ preventScroll: true }), 400);
   }
 
   function compact(v, m) {
@@ -248,9 +262,111 @@ window.DL = window.DL || {};
     DL.charts.histogram(card.querySelector('#distBody'), { values: vals, name: colName(m), fmt, height: Math.max(220, card.parentElement.querySelector('#dbSegCard').offsetHeight - 70) });
   }
 
-  function renderAnomalies(anoms) {
+  // ---------- Anomalies section ----------
+  const KIND = {
+    high: { label: 'Unusually high', cls: 'bad' },
+    low: { label: 'Unusually low', cls: 'bad' },
+    negative: { label: 'Unexpected negative', cls: 'warn' },
+    'future-date': { label: 'Future date', cls: 'warn' }
+  };
+  const kindOf = a => (a.kind === 'outlier' ? a.direction : a.kind);
+
+  /** Plain-language reason a value was flagged. */
+  function explain(a) {
+    const c = ctx.ds.columns[a.col];
+    const v = x => F().value(x, c);
+    if (a.kind === 'future-date') return `The date ${V().fmtDate(a.value)} is in the future, which is most likely a typing error.`;
+    if (a.kind === 'negative') return `${c.name} is negative (${v(a.value)}), but almost every other record is positive. It may be a refund, a return or a data-entry error.`;
+    const ratio = a.typical ? a.value / a.typical : null;
+    if (a.direction === 'high') return ratio && ratio >= 2
+      ? `${c.name} is ${v(a.value)}, about ${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)}× the typical ${v(a.typical)}. It is far outside the normal range.`
+      : `${c.name} is ${v(a.value)}, far above the normal range (typical value ${v(a.typical)}).`;
+    return `${c.name} is ${v(a.value)}, far below the normal range (typical value ${v(a.typical)}).`;
+  }
+
+  function recordTable(rowIdx, flagCols) {
+    const { ds } = ctx;
+    const r = ds.rows[rowIdx];
+    return `<div class="table-wrap rec-wrap"><table><thead><tr>${ds.columns.map((c, ci) => `<th${flagCols.has(ci) ? ' class="flag-col"' : ''}>${esc(c.name)}</th>`).join('')}</tr></thead>
+      <tbody><tr>${r.map((v, ci) => `<td class="${flagCols.has(ci) ? 'flag-cell' : ''}${v == null ? ' null' : ''}">${v == null ? 'empty' : esc(ds.columns[ci].role === 'id' ? String(v) : F().value(v, ds.columns[ci]))}</td>`).join('')}</tr></tbody></table></div>`;
+  }
+
+  function renderAnomalies(anoms, periodAnoms, m, fmt) {
+    const { ds, A, state } = ctx;
     const card = ctx.root.querySelector('#dbAnomCard');
-    card.innerHTML = `<div class="card-head"><h3>Anomalies in view</h3><span class="sub">${anoms.length} flagged record value(s)</span></div>` + (anoms.length ? DL.report.anomalyTable(ctx.ds, anoms.slice(0, 50)) : '<p class="muted">No anomalies in the current selection.</p>');
+    card.setAttribute('id', 'dbAnomCard');
+    const dateIdx = A.time ? A.dateIdx : -1;
+    const segIdx = A.segDims.length ? A.segDims[0] : -1;
+
+    // Filters: issue type and column.
+    const types = [...new Set(anoms.map(kindOf))];
+    const colsIn = [...new Set(anoms.map(a => a.col))];
+    if (state.anomType && !types.includes(state.anomType)) state.anomType = '';
+    if (state.anomCol != null && state.anomCol >= 0 && !colsIn.includes(state.anomCol)) state.anomCol = -1;
+    const shown = anoms.filter(a => (!state.anomType || kindOf(a) === state.anomType) && (state.anomCol == null || state.anomCol < 0 || a.col === state.anomCol));
+    const limit = state.anomAll ? shown.length : 25;
+
+    let html = `<div class="card-head"><div><h3>Anomalies</h3><span class="sub">${anoms.length ? `${anoms.length} flagged value${anoms.length > 1 ? 's' : ''} in ${new Set(anoms.map(a => a.row)).size} record(s)` : 'No flagged records'}${periodAnoms.length ? ` · ${periodAnoms.length} unusual ${state.gran}${periodAnoms.length > 1 ? 's' : ''}` : ''} in the current view</span></div>
+      <span class="sub">Click a row to see the full record</span></div>`;
+
+    if (!anoms.length && !periodAnoms.length) {
+      card.innerHTML = html + '<p class="muted">✓ Nothing unusual in the current selection.</p>';
+      return;
+    }
+
+    if (anoms.length) {
+      html += `<div class="anom-filters"><div class="chips" role="group" aria-label="Filter by issue">
+          <button type="button" class="chip${!state.anomType ? ' active' : ''}" data-type="">All <b>${anoms.length}</b></button>
+          ${types.map(t => `<button type="button" class="chip${state.anomType === t ? ' active' : ''}" data-type="${t}"><span class="dot ${KIND[t].cls}"></span>${KIND[t].label} <b>${anoms.filter(a => kindOf(a) === t).length}</b></button>`).join('')}
+        </div>
+        ${colsIn.length > 1 ? `<select id="anomCol" aria-label="Filter by column"><option value="-1">All columns</option>${colsIn.map(ci => `<option value="${ci}"${state.anomCol === ci ? ' selected' : ''}>${esc(ds.columns[ci].name)}</option>`).join('')}</select>` : ''}
+      </div>
+      <div class="table-wrap anom-wrap"><table class="anom-table"><thead><tr><th class="n">Line</th>${dateIdx >= 0 ? `<th>${esc(ds.columns[dateIdx].name)}</th>` : ''}${segIdx >= 0 ? `<th>${esc(ds.columns[segIdx].name)}</th>` : ''}<th>Column</th><th class="n">Value</th><th class="n">Typical</th><th>Issue</th><th></th></tr></thead><tbody>
+      ${shown.slice(0, limit).map((a, k) => {
+        const r = ds.rows[a.row], c = ds.columns[a.col], t = kindOf(a);
+        const flagCols = new Set(A.anomalies.items.filter(b => b.row === a.row).map(b => b.col));
+        const nCols = 6 + (dateIdx >= 0) + (segIdx >= 0);
+        return `<tr class="anom-row" tabindex="0" data-k="${k}" aria-expanded="false">
+            <td class="n muted">${ds.sourceRows[a.row]}</td>
+            ${dateIdx >= 0 ? `<td>${esc(V().fmtDate(r[dateIdx]))}</td>` : ''}${segIdx >= 0 ? `<td>${esc(r[segIdx] == null ? '—' : r[segIdx])}</td>` : ''}
+            <td>${esc(c.name)}</td><td class="n"><b>${esc(F().value(a.value, c))}</b></td><td class="n muted">${a.typical == null ? '—' : esc(F().value(a.typical, c))}</td>
+            <td><span class="badge ${KIND[t].cls}">${KIND[t].label}</span></td><td class="n"><span class="chev">▸</span></td></tr>
+          <tr class="anom-detail hidden" data-k="${k}"><td colspan="${nCols}">
+            <p class="why"><b>Why it's flagged:</b> ${esc(explain(a))}</p>
+            <div class="small muted" style="margin:6px 0 4px">Full record (line ${ds.sourceRows[a.row]} of the original file) — flagged value${flagCols.size > 1 ? 's' : ''} highlighted:</div>
+            ${recordTable(a.row, flagCols)}
+            <div class="detail-actions"><button type="button" class="btn small-btn" data-goto="${a.row}" data-col="${a.col}">Show in data table →</button>
+            <span class="small muted">Check this record at its source before relying on totals and trends.</span></div>
+          </td></tr>`;
+      }).join('')}</tbody></table></div>
+      ${shown.length > limit ? `<div class="pager"><span class="small muted">Showing ${limit} of ${shown.length}</span><button type="button" class="btn" id="anomAll">Show all ${shown.length}</button></div>` : ''}`;
+    }
+
+    if (periodAnoms.length) {
+      html += `<h4 class="anom-sub">Unusual ${state.gran}s for ${esc(colName(m))}</h4>
+        <div class="table-wrap"><table><thead><tr><th>Period</th><th class="n">Actual</th><th class="n">Expected (trend)</th><th>Issue</th></tr></thead><tbody>
+        ${periodAnoms.map(p => `<tr><td>${esc(p.label)}</td><td class="n"><b>${esc(fmt(p.value))}</b></td><td class="n muted">${esc(fmt(p.expected))}</td><td><span class="badge bad">${p.z > 0 ? 'Much higher than expected' : 'Much lower than expected'}</span></td></tr>`).join('')}
+        </tbody></table></div><p class="small muted">These are the circled points on the trend chart. They are often caused by the individual records listed above.</p>`;
+    }
+    card.innerHTML = html;
+
+    // Interactions
+    card.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => { state.anomType = b.dataset.type; state.anomAll = false; renderAnomalies(anoms, periodAnoms, m, fmt); }));
+    const cs = card.querySelector('#anomCol');
+    if (cs) cs.addEventListener('change', () => { state.anomCol = +cs.value; state.anomAll = false; renderAnomalies(anoms, periodAnoms, m, fmt); });
+    const all = card.querySelector('#anomAll');
+    if (all) all.addEventListener('click', () => { state.anomAll = true; renderAnomalies(anoms, periodAnoms, m, fmt); });
+    const toggle = tr => {
+      const d = card.querySelector(`.anom-detail[data-k="${tr.dataset.k}"]`);
+      const open = d.classList.toggle('hidden') === false;
+      tr.setAttribute('aria-expanded', open);
+      tr.classList.toggle('open', open);
+    };
+    card.querySelectorAll('.anom-row').forEach(tr => {
+      tr.addEventListener('click', () => toggle(tr));
+      tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(tr); } });
+    });
+    card.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); DL.app.showRow(+b.dataset.goto, +b.dataset.col); }));
   }
 
   let rt;

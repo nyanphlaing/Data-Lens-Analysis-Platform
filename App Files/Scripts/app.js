@@ -266,9 +266,9 @@
       const pages = Math.max(1, Math.ceil(idx.length / st.size));
       st.page = Math.min(st.page, pages - 1);
       const slice = idx.slice(st.page * st.size, (st.page + 1) * st.size);
-      $('#dTable').innerHTML = `<table><thead><tr><th class="n">Line</th>${ds.columns.map(c => `<th${c.type === 'number' ? ' class="n"' : ''}>${esc(c.name)}${typeBadge(c)}</th>`).join('')}</tr></thead><tbody>${slice.map(i => `<tr><td class="n muted">${ds.sourceRows[i]}</td>${ds.rows[i].map((v, ci) => {
+      $('#dTable').innerHTML = `<table><thead><tr><th class="n">Line</th>${ds.columns.map(c => `<th${c.type === 'number' ? ' class="n"' : ''}>${esc(c.name)}${typeBadge(c)}</th>`).join('')}</tr></thead><tbody>${slice.map(i => `<tr data-row="${i}"><td class="n muted">${ds.sourceRows[i]}</td>${ds.rows[i].map((v, ci) => {
         const c = ds.columns[ci], f = flagged.has(i + ':' + ci);
-        return `<td class="${c.type === 'number' ? 'n' : ''}${v == null ? ' null' : ''}"${f ? ' style="background:var(--bad-soft);font-weight:600" title="Flagged as anomaly"' : ''}>${v == null ? 'empty' : esc(c.type === 'number' ? (c.role === 'id' ? String(v) : v.toLocaleString(undefined, { maximumFractionDigits: 6 }) + (c.percent ? '%' : '')) : F.value(v, c))}</td>`;
+        return `<td data-col="${ci}" class="${c.type === 'number' ? 'n' : ''}${v == null ? ' null' : ''}"${f ? ' style="background:var(--bad-soft);font-weight:600" title="Flagged as anomaly"' : ''}>${v == null ? 'empty' : esc(c.type === 'number' ? (c.role === 'id' ? String(v) : v.toLocaleString(undefined, { maximumFractionDigits: 6 }) + (c.percent ? '%' : '')) : F.value(v, c))}</td>`;
       }).join('')}</tr>`).join('')}</tbody></table>`;
       $('#dInfo').textContent = `${idx.length.toLocaleString()} row(s)${q ? ' matching' : ''} · page ${st.page + 1} of ${pages} · anomalies highlighted in red`;
       $('#dPrev').disabled = st.page === 0; $('#dNext').disabled = st.page >= pages - 1;
@@ -279,7 +279,29 @@
     $('#dNext').addEventListener('click', () => { st.page++; draw(); });
     $('#dDl').addEventListener('click', downloadCSV);
     draw();
+
+    // Jump to one record (used by the dashboard's Anomalies section).
+    jumpToRow = (rowIdx, colIdx) => {
+      st.q = ''; $('#dSearch').value = '';
+      st.page = Math.floor(rowIdx / st.size);
+      draw();
+      const tr = $(`#dTable tr[data-row="${rowIdx}"]`);
+      if (!tr) return;
+      $('#dTable').scrollIntoView({ block: 'start' });
+      tr.scrollIntoView({ block: 'center' });
+      const cell = colIdx != null ? tr.querySelector(`td[data-col="${colIdx}"]`) : null;
+      if (cell) cell.scrollIntoView({ block: 'nearest', inline: 'center' });
+      tr.classList.remove('flash-row'); void tr.offsetWidth; tr.classList.add('flash-row');
+      $('#dInfo').textContent = `Showing line ${ds.sourceRows[rowIdx]} of the original file (highlighted) · flagged values in red`;
+    };
   }
+  let jumpToRow = null;
+  DL.app = {
+    showRow(rowIdx, colIdx) {
+      selectTab('data');
+      if (jumpToRow) jumpToRow(rowIdx, colIdx);
+    }
+  };
 
   // ---------- validation & cleaning tab ----------
   function renderQuality() {
