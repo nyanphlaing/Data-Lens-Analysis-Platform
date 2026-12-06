@@ -30,6 +30,8 @@ window.DL = window.DL || {};
     const note = (step, detail, count) => { if (count === undefined || count > 0) log.push({ step, detail, count }); };
     // opts.lineMap: for merged data, maps each raw row index to its line in its own source file.
     const lineMap = opts.lineMap || null;
+    // opts.overrides: manual corrections per column (keyed by header), see cleanBody step 11.
+    const overrides = opts.overrides || {};
 
     const t = extractTable(rawRows, note);
     if (t.empty) return { columns: [], rows: [], sourceRows: [], log, rawCount: rawRows.length, headerDetected: false, malformed: 0 };
@@ -44,7 +46,7 @@ window.DL = window.DL || {};
       return true;
     });
     note('Removed total / subtotal rows', 'Summary rows would double-count figures', totals);
-    return cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawRows.length, lineMap);
+    return cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawRows.length, lineMap, overrides);
   }
 
   /**
@@ -120,7 +122,8 @@ window.DL = window.DL || {};
   }
 
   /** Steps 8+: values, types, labels, duplicates, ordering. */
-  function cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawCount, lineMap) {
+  /** Manual corrections: { use: 'auto'|'measure'|'date'|'category'|'text'|'id'|'exclude', dateOrder: 'auto'|'dmy'|'mdy', rename }. */
+  function cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawCount, lineMap, overrides = {}) {
     // 8. Trim + null tokens.
     let trimmed = 0, nulled = 0;
     rows.forEach(r => {
@@ -146,6 +149,16 @@ window.DL = window.DL || {};
     headers = headers.filter((_, i) => keep[i]);
     rows.forEach(r => { r.cells = r.cells.filter((_, i) => keep[i]); });
 
+    // 9b. Columns the user chose to exclude.
+    const ovOf = h => overrides[h] || {};
+    const excluded = headers.filter(h => ovOf(h).use === 'exclude');
+    if (excluded.length) {
+      keep = headers.map(h => ovOf(h).use !== 'exclude');
+      headers = headers.filter((_, i) => keep[i]);
+      rows.forEach(r => { r.cells = r.cells.filter((_, i) => keep[i]); });
+      note('Excluded columns (your correction)', excluded.join(', '), excluded.length);
+    }
+
     // 10. Exact duplicate rows.
     const seenRows = new Set();
     let dups = 0;
@@ -161,7 +174,10 @@ window.DL = window.DL || {};
     const columns = headers.map((name, ci) => {
       const raw = rows.map(r => r.cells[ci]);
       const present = raw.filter(v => v != null);
-      const col = { name, index: ci, type: 'text', role: 'text', percent: false, missing: 0, coerced: 0, unique: 0, merged: 0 };
+      const col = { name, origName: name, index: ci, type: 'text', role: 'text', percent: false, missing: 0, coerced: 0, unique: 0, merged: 0 };
+      const ov = ovOf(name);
+      const use = ov.use && ov.use !== 'auto' ? ov.use : null;
+      if (use || (ov.dateOrder && ov.dateOrder !== 'auto') || (ov.rename && ov.rename.trim())) col.corrected = true;
       if (!present.length) { col.type = 'text'; return { col, values: raw }; }
 
       const sample = present.length > 3000 ? present.filter((_, i) => i % Math.ceil(present.length / 3000) === 0) : present;
@@ -171,20 +187,39 @@ window.DL = window.DL || {};
       const numShare = numParsed.filter(Boolean).length / sample.length;
       const boolShare = sample.filter(v => V.parseBool(v) != null).length / sample.length;
 
+      const dOrder = ov.dateOrder === 'dmy' || ov.dateOrder === 'mdy' ? ov.dateOrder : order;
+      const kind = use === 'measure' ? 'number' : use === 'date' ? 'date' : (use === 'category' || use === 'text') ? 'text'
+        : dateShare >= 0.8 ? 'date' : numShare >= 0.8 ? 'number' : boolShare >= 0.9 ? 'boolean' : 'text';
+
       let values;
-      if (dateShare >= 0.8) {
-        col.type = 'date'; col.role = 'time'; col.dateOrder = order;
-        values = raw.map(v => { if (v == null) return null; const t = V.parseDate(v, order); if (t == null) col.coerced++; return t; });
-      } else if (numShare >= 0.8) {
+      if (kind === 'date') {
+        col.type = 'date'; col.role = 'time'; col.dateOrder = dOrder;
+        values = raw.map(v => { if (v == null) return null; const t = V.parseDate(v, dOrder); if (t == null) col.coerced++; return t; });
+      } else if (kind === 'number') {
         col.type = 'number';
         col.percent = numParsed.filter(p => p && p.percent).length / sample.length > 0.5;
-        // Remember the currency symbol when most values carry one ("$1,200" → 1200, shown as $1,200).
-        const sym = {};
-        sample.forEach(v => { const m = String(v).match(/[$€£¥₹₩₽₺฿₫]/); if (m) sym[m[0]] = (sym[m[0]] || 0) + 1; });
-        const topSym = Object.entries(sym).sort((a, b) => b[1] - a[1])[0];
-        if (topSym && topSym[1] / sample.length >= 0.3 && !col.percent) col.currency = topSym[0];
+        // Currency: remember which currency every value is marked with ("£12" → GBP), so mixed currencies can be
+        // caught and converted later. A code in the header ("Revenue (USD)") covers values without a mark.
+        if (!col.percent) {
+          const rowCur = raw.map(v => (v == null ? null : V.detectCurrency(v)));
+          const counts = {};
+          rowCur.forEach(c => { if (c) counts[c] = (counts[c] || 0) + 1; });
+          const codes = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+          const marked = codes.reduce((s, c) => s + counts[c], 0);
+          const hdr = V.detectCurrency(name);
+          if (hdr || codes.length > 1 || (codes.length && marked / present.length >= 0.3)) {
+            const main = hdr && !codes.length ? hdr : codes[0];
+            col.currencyCode = main;
+            col.currency = V.currencySymbol(main);
+            col.currencyCounts = counts;
+            col.unmarked = present.length - marked;
+            col.unmarkedAs = hdr || main;          // values with no mark are assumed to be in this currency
+            col.mixedCurrency = codes.length > 1 || (!!hdr && codes.some(c => c !== hdr));
+            col.rowCur = rowCur;
+          }
+        }
         values = raw.map(v => { if (v == null) return null; const p = V.parseNumber(v); if (!p) { col.coerced++; return null; } return p.value; });
-      } else if (boolShare >= 0.9) {
+      } else if (kind === 'boolean') {
         col.type = 'boolean'; col.role = 'dimension';
         values = raw.map(v => { if (v == null) return null; const b = V.parseBool(v); if (b == null) col.coerced++; return b; });
       } else {
@@ -210,7 +245,7 @@ window.DL = window.DL || {};
         values = raw.map(v => (v == null ? null : canon.get(v.toLowerCase().replace(/[\s_-]+/g, ' ').trim())));
         const uniq = groups.size;
         const avgLen = present.reduce((s, v) => s + v.length, 0) / present.length;
-        col.type = (uniq <= Math.max(25, n * 0.5) && avgLen < 60) ? 'category' : 'text';
+        col.type = use === 'category' ? 'category' : use === 'text' ? 'text' : (uniq <= Math.max(25, n * 0.5) && avgLen < 60) ? 'category' : 'text';
         col.role = col.type === 'category' ? 'dimension' : 'text';
       }
       col.missing = values.filter(v => v == null).length;
@@ -218,7 +253,10 @@ window.DL = window.DL || {};
 
       // Identifier detection — IDs are organised but never summed or charted as metrics.
       const nonNull = values.filter(v => v != null);
-      if (col.type === 'number') {
+      if (use) {
+        if (use === 'id') col.role = 'id';
+        else if (use === 'measure') col.role = 'measure';
+      } else if (col.type === 'number') {
         const allInt = nonNull.every(v => Number.isInteger(v));
         const allUnique = col.unique === nonNull.length && nonNull.length > 5;
         let sequential = false;
@@ -235,6 +273,16 @@ window.DL = window.DL || {};
       return { col, values };
     });
 
+    // Renames (your correction), kept unique.
+    columns.forEach(({ col }) => {
+      const r = (ovOf(col.origName).rename || '').trim();
+      if (!r || r === col.name) return;
+      let nm = r, k = 2;
+      while (columns.some(o => o.col !== col && o.col.name.toLowerCase() === nm.toLowerCase())) nm = `${r} (${k++})`;
+      col.name = nm;
+    });
+    const corrected = columns.filter(c => c.col.corrected).map(c => c.col);
+    note('Applied your corrections', corrected.map(c => c.origName + (c.name !== c.origName ? ` → "${c.name}"` : '') + ` (${c.role === 'id' ? 'ID' : c.type}${c.dateOrder && ovOf(c.origName).dateOrder && ovOf(c.origName).dateOrder !== 'auto' ? (c.dateOrder === 'dmy' ? ', day-first' : ', month-first') : ''})`).join('; '), corrected.length);
     const typed = columns.map(c => c.values);
     const outRows = rows.map((_, ri) => typed.map(vals => vals[ri]));
     const cols = columns.map(c => c.col);
@@ -260,6 +308,8 @@ window.DL = window.DL || {};
       });
       if (order.some((v, i) => v !== i)) note('Sorted chronologically', `Rows ordered by "${cols[timeIdx].name}"`, 1);
     }
+
+    cols.forEach(c => { if (c.rowCur) c.rowCur = order.map(i => c.rowCur[i]); });   // keep per-row currencies aligned
 
     return {
       columns: cols,

@@ -30,6 +30,7 @@ window.DL = window.DL || {};
       <div class="kpis" id="dbKpis"></div>
       <div class="card"><div class="card-head"><h3>Metric tracker</h3><span class="sub">Every measure in the file — click one to track it</span></div><div class="tracker" id="dbTracker"></div></div>
       <div class="card" id="dbTrendCard"></div>
+      <div class="card" id="dbHeatCard"></div>
       <div class="grid-2">
         <div class="card" id="dbSegCard"></div>
         <div class="card" id="dbDistCard"></div>
@@ -39,6 +40,7 @@ window.DL = window.DL || {};
     update();
   }
 
+  function metricColor(i) { return DL.charts.metricColor(ctx.A, i); }
   function colName(i) { return i < 0 ? 'Record count' : ctx.ds.columns[i].name; }
   function metricFmt(i) { const c = i < 0 ? null : ctx.ds.columns[i]; return v => (c ? F().value(v, c) : F().num(v, { compact: false })); }
 
@@ -145,6 +147,7 @@ window.DL = window.DL || {};
     k.push(kpi('Records', rows.length.toLocaleString(), rows.length === ds.rows.length ? 'all rows' : `of ${ds.rows.length.toLocaleString()} total (filtered)`));
     const periodAnoms = g ? AN().seriesAnomalies(series, { slope: g.slope, intercept: g.intercept }) : [];
     const anomTotal = anoms.length + periodAnoms.length;
+    ctx.root.style.setProperty('--series-1', metricColor(m));
     k.push(anomTotal
       ? `<button type="button" class="kpi kpi-link" id="kpiAnom" title="Show the records causing the problem"><div class="k-label">Anomalies</div><div class="k-value">${anomTotal.toLocaleString()}</div><div class="k-sub"><span class="delta down">needs review</span> · <span class="kpi-cta">see details →</span></div></button>`
       : kpi('Anomalies', '0', 'none flagged'));
@@ -154,6 +157,7 @@ window.DL = window.DL || {};
 
     renderTracker(rows, win);
     renderTrend(series, g, m, fmt);
+    renderHeatmap(rows, win, series, m, fmt);
     renderSegments(rows, m, fmt);
     renderDistribution(rows, m, fmt);
     renderAnomalies(anoms, periodAnoms, m, fmt);
@@ -198,7 +202,7 @@ window.DL = window.DL || {};
         gHTML = g ? deltaHTML(g.trendChange) : '';
         spark = sparkline(ser.map(p => p.value));
       }
-      return `<button class="track${mi === state.metric ? ' active' : ''}" data-m="${mi}" title="Track ${esc(colName(mi))}">
+      return `<button class="track${mi === state.metric ? ' active' : ''}" data-m="${mi}" style="--m:${metricColor(mi)}" title="Track ${esc(colName(mi))}">
         <div class="t-name">${kind === 'mean' ? 'Avg ' : ''}${esc(colName(mi))}</div>
         <div class="t-row"><span class="t-val">${compact(head, mi)}</span><span class="small">${gHTML}</span></div>${spark}</button>`;
     }).join('');
@@ -240,6 +244,24 @@ window.DL = window.DL || {};
       DL.charts.line(body, { points: series, name, fmt, trend: g ? { slope: g.slope, intercept: g.intercept } : null, anomalies: anomIdx, height: 300 });
     }
     card.querySelector('#tglTable').addEventListener('click', () => { state.showTable = !state.showTable; renderTrend(series, g, m, fmt); });
+  }
+
+  // Metric by group × period on a continuous (Cividis) scale: shows where and when values run high or low.
+  function renderHeatmap(rows, win, series, m, fmt) {
+    const { ds, A, state } = ctx;
+    const card = ctx.root.querySelector('#dbHeatCard');
+    if (!A.time || state.segDim < 0 || series.length < 2) { card.classList.add('hidden'); card.innerHTML = ''; return; }
+    card.classList.remove('hidden');
+    const MAXP = 24, MAXG = 10;
+    const ht = AN().segmentTime(ds, A.dateIdx, state.segDim, m, state.gran, rows, win, MAXP, MAXG);
+    const mean = m >= 0 && AN().aggKind(ds.columns[m]) === 'mean';
+    const notes = [];
+    if (ht.periods > MAXP) notes.push(`latest ${MAXP} of ${ht.periods} ${state.gran}s`);
+    if (ht.groups > MAXG) notes.push(`top ${MAXG} of ${ht.groups} groups`);
+    card.innerHTML = `<div class="card-head"><div><h3>${esc(colName(m))} by ${esc(ds.columns[state.segDim].name)} and ${state.gran}</h3>
+      <span class="sub">${mean ? 'Average' : 'Total'} per cell, from low to high on the scale below${notes.length ? ' · ' + notes.join(' · ') : ''}</span></div></div>
+      <div class="heat-wrap" id="heatBody"></div>`;
+    DL.charts.heatmap(card.querySelector('#heatBody'), { rows: ht.rows, cols: ht.cols, name: colName(m), fmt });
   }
 
   function renderSegments(rows, m, fmt) {

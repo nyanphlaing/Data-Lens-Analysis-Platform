@@ -82,7 +82,39 @@ window.DL = window.DL || {};
 
   // ---------- Value parsing ----------
 
-  const CURRENCY_RE = /[$€£¥₹₩₽₺฿₫]|\b(usd|eur|gbp|jpy|inr|aud|cad|mmk|sgd)\b/gi;
+  // ---------- Currencies ----------
+  // ISO code → [display prefix, name]. A bare symbol maps to the most common currency using it ($ → USD, ¥ → JPY).
+  const CURRENCIES = {
+    USD: ['$', 'US dollar'], EUR: ['€', 'Euro'], GBP: ['£', 'British pound'], JPY: ['¥', 'Japanese yen'], CNY: ['CN¥', 'Chinese yuan'],
+    INR: ['₹', 'Indian rupee'], AUD: ['A$', 'Australian dollar'], CAD: ['C$', 'Canadian dollar'], NZD: ['NZ$', 'New Zealand dollar'],
+    SGD: ['S$', 'Singapore dollar'], HKD: ['HK$', 'Hong Kong dollar'], CHF: ['CHF ', 'Swiss franc'], MMK: ['MMK ', 'Myanmar kyat'],
+    THB: ['฿', 'Thai baht'], KRW: ['₩', 'South Korean won'], RUB: ['₽', 'Russian ruble'], TRY: ['₺', 'Turkish lira'],
+    VND: ['₫', 'Vietnamese dong'], MYR: ['RM ', 'Malaysian ringgit'], PHP: ['₱', 'Philippine peso'], IDR: ['Rp ', 'Indonesian rupiah'],
+    ZAR: ['R ', 'South African rand'], BRL: ['R$', 'Brazilian real'], MXN: ['MX$', 'Mexican peso'], AED: ['AED ', 'UAE dirham'],
+    SEK: ['SEK ', 'Swedish krona'], NOK: ['NOK ', 'Norwegian krone'], DKK: ['DKK ', 'Danish krone']
+  };
+  const CODES = Object.keys(CURRENCIES).concat('RMB').join('|');
+  const CODE_RE = new RegExp(`(?:^|[^A-Za-z])(${CODES})(?![A-Za-z])`, 'i');
+  // Multi-character symbols first so "HK$" isn't read as "$".
+  const SYMBOLS = [['US$', 'USD'], ['AU$', 'AUD'], ['A$', 'AUD'], ['CA$', 'CAD'], ['C$', 'CAD'], ['NZ$', 'NZD'], ['S$', 'SGD'], ['HK$', 'HKD'],
+    ['R$', 'BRL'], ['MX$', 'MXN'], ['CN¥', 'CNY'], ['$', 'USD'], ['€', 'EUR'], ['£', 'GBP'], ['¥', 'JPY'], ['₹', 'INR'], ['₩', 'KRW'],
+    ['₽', 'RUB'], ['₺', 'TRY'], ['฿', 'THB'], ['₫', 'VND'], ['₱', 'PHP']];
+
+  /** "£12.50" → "GBP", "120 EUR" → "EUR", "Revenue (USD)" → "USD", "12.5" → null. */
+  function detectCurrency(raw) {
+    if (raw == null) return null;
+    const s = String(raw);
+    const m = s.match(CODE_RE);
+    if (m) { const c = m[1].toUpperCase(); return c === 'RMB' ? 'CNY' : c; }
+    if (/^\s*RM\s?[\d.,]/.test(s)) return 'MYR';
+    for (const [sym, code] of SYMBOLS) if (s.includes(sym)) return code;
+    return null;
+  }
+  const currencySymbol = code => (CURRENCIES[code] ? CURRENCIES[code][0] : code + ' ');
+  const currencyName = code => (CURRENCIES[code] ? CURRENCIES[code][1] : code);
+
+  // Strips any currency marking before a number is parsed.
+  const CURRENCY_RE = new RegExp(`US\\$|AU\\$|A\\$|CA\\$|C\\$|NZ\\$|S\\$|HK\\$|R\\$|MX\\$|CN¥|[$€£¥₹₩₽₺฿₫₱]|^RM|\\b(${CODES})\\b`, 'gi');
 
   /** Parse a messy number: "$1,234.50", "(300)", "12%", "1.2k", "1.234,56". Returns {value, percent} or null. */
   function parseNumber(raw) {
@@ -90,6 +122,7 @@ window.DL = window.DL || {};
     let s = String(raw).trim();
     if (!s) return null;
     let negative = false, percent = false, mult = 1;
+    s = s.replace(CURRENCY_RE, '').trim();          // "USD (300)", "$(300)" and "(£300)" all → -300
     if (/^\(.*\)$/.test(s)) { negative = true; s = s.slice(1, -1).trim(); }
     s = s.replace(CURRENCY_RE, '').replace(/\s+/g, '');
     if (s.endsWith('%')) { percent = true; s = s.slice(0, -1); }
@@ -106,7 +139,7 @@ window.DL = window.DL || {};
       else s = s.replace(/,/g, '');                                         // 1,234.56
     } else if (lastComma > -1) {
       // "1,234" / "12,345,678" = thousands; "3,5" = decimal comma
-      if (/^\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, '');
+      if (/^\d{1,3}(,\d{3})+$/.test(s) || /^\d{1,2}(,\d{2})+,\d{3}$/.test(s)) s = s.replace(/,/g, ''); // incl. Indian 1,00,000
       else if (/^\d+,\d+$/.test(s)) s = s.replace(',', '.');
       else return null;
     } else if ((s.match(/\./g) || []).length > 1) {
@@ -198,5 +231,5 @@ window.DL = window.DL || {};
   const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   DL.parser = { detectDelimiter, parseCSV, binaryRatio, isNullToken };
-  DL.values = { parseNumber, parseDate, detectDateOrder, parseBool, fmtDate, MONTH_NAMES };
+  DL.values = { parseNumber, parseDate, detectDateOrder, parseBool, fmtDate, MONTH_NAMES, detectCurrency, currencySymbol, currencyName, CURRENCIES };
 })(window.DL);

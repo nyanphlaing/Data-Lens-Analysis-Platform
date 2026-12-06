@@ -1,0 +1,81 @@
+Order Date,Customer,Product,Units,Amount
+2025-01-05,Client 1,Monitor Arm,6,£361.14
+2025-01-05,Client 2,Notebook Pack,7,$87.64
+2025-01-06,Client 3,Monitor Arm,4,$306.12
+2025-01-06,Client 4,Notebook Pack,2,$24.08
+2025-01-07,Client 5,Headset,4,$384.68
+2025-01-08,Client 6,Office Chair,5,$864.30
+2025-01-09,Client 7,Monitor Arm,1,$73.69
+2025-01-10,Client 8,Office Chair,2,£283.34
+2025-01-10,Client 9,Office Chair,7,"$1,268.40"
+2025-01-12,Client 10,Headset,4,$376.88
+2025-01-16,Client 11,Headset,4,$372.24
+2025-01-18,Client 12,Monitor Arm,5,$388.85
+2025-01-20,Client 13,Desk Lamp,3,USD 108.06
+2025-01-22,Client 14,Headset,3,USD 287.67
+2025-01-22,Client 15,Monitor Arm,7,€486.09
+2025-01-22,Client 16,Monitor Arm,8,£469.96
+2025-01-23,Client 17,Desk Lamp,2,$67.30
+2025-01-24,Client 1,Headset,1,USD 95.69
+2025-01-25,Client 2,Headset,2,$183.62
+2025-01-26,Client 3,Headset,8,USD 741.84
+2025-01-28,Client 4,Notebook Pack,7,USD 86.38
+2025-01-28,Client 5,Office Chair,8,"$1,397.36"
+2025-01-28,Client 6,Office Chair,8,"$1,491.84"
+2025-01-30,Client 7,Headset,2,£151.44
+2025-01-30,Client 8,Office Chair,6,"USD 1,100.76"
+2025-01-31,Client 9,Desk Lamp,5,$173.15
+2025-01-31,Client 10,Headset,4,USD 381.24
+2025-01-31,Client 11,Headset,5,$488.60
+2025-01-31,Client 12,Office Chair,5,$871.30
+2025-01-31,Client 13,Office Chair,6,"$1,040.82"
+2025-02-01,Client 14,Desk Lamp,3,USD 103.74
+2025-02-01,Client 15,Headset,8,$722.08
+2025-02-03,Client 16,Notebook Pack,7,$84.00
+2025-02-05,Client 17,Monitor Arm,3,€210.45
+2025-02-05,Client 1,Notebook Pack,2,$22.92
+2025-02-05,Client 2,Notebook Pack,3,€34.39
+2025-02-08,Client 3,Office Chair,2,€327.65
+2025-02-09,Client 4,Headset,3,$271.65
+2025-02-09,Client 5,Office Chair,1,€168.08
+2025-02-10,Client 6,Desk Lamp,5,€153.46
+2025-02-10,Client 7,Monitor Arm,7,$500.99
+2025-02-15,Client 8,Desk Lamp,4,$137.44
+2025-02-17,Client 9,Headset,5,€449.70
+2025-02-18,Client 10,Notebook Pack,2,USD 24.86
+2025-02-19,Client 11,Desk Lamp,1,$36.74
+2025-02-19,Client 12,Headset,8,$752.80
+2025-02-19,Client 13,Office Chair,8,"$1,397.44"
+2025-02-20,Client 14,Notebook Pack,8,€91.12
+2025-02-24,Client 15,Desk Lamp,5,$175.65
+2025-02-26,Client 16,Desk Lamp,7,€219.41
+2025-02-27,Client 17,Office Chair,5,$883.25
+2025-03-01,Client 1,Notebook Pack,1,$11.78
+2025-03-02,Client 2,Headset,8,USD 779.76
+2025-03-02,Client 3,Monitor Arm,6,USD 449.94
+2025-03-05,Client 4,Headset,5,$487.60
+2025-03-05,Client 5,Notebook Pack,1,£9.89
+2025-03-07,Client 6,Notebook Pack,1,$11.63
+2025-03-08,Client 7,Monitor Arm,5,USD 379.55
+2025-03-08,Client 8,Monitor Arm,5,$385.15
+2025-03-08,Client 9,Office Chair,3,€508.94
+2025-03-09,Client 10,Desk Lamp,1,$34.09
+2025-03-10,Client 11,Desk Lamp,3,€92.96
+2025-03-12,Client 12,Notebook Pack,6,£55.46
+2025-03-12,Client 13,Office Chair,3,$528.06
+2025-03-14,Client 14,Office Chair,5,USD 901.10
+2025-03-16,Client 15,Desk Lamp,8,£230.43
+2025-03-16,Client 16,Monitor Arm,8,$602.64
+2025-03-16,Client 17,Office Chair,1,USD 173.89
+2025-03-17,Client 1,Desk Lamp,6,$211.44
+2025-03-18,Client 2,Office Chair,8,"€1,350.04"
+2025-03-18,Client 3,Office Chair,8,"$1,476.80"
+2025-03-19,Client 4,Monitor Arm,3,$227.43
+2025-03-20,Client 5,Office Chair,6,"$1,059.36"
+2025-03-23,Client 6,Headset,5,€437.23
+2025-03-24,Client 7,Desk Lamp,3,$100.41
+2025-03-28,Client 8,Notebook Pack,8,$100.72
+2025-03-30,Client 9,Notebook Pack,7,€77.09
+2025-03-30,Client 10,Office Chair,4,€648.86
+2025-03-30,Client 11,Office Chair,5,£684.02
+2025-03-31,Client 12,Notebook Pack,1,$11.61

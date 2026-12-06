@@ -1,0 +1,50 @@
+CURRENCY TESTING
+================
+These files test how Data Lens handles amounts in different currencies.
+Open each test from Data Lens (Choose files). For a test folder, open ALL the files inside it together (Ctrl+A).
+
+If Data Lens is already open in your browser, press Ctrl+F5 first so it loads the latest version.
+
+
+1 - One Column, Mixed Symbols.csv
+   One "Amount" column mixing $, €, £ and "USD 120".
+   Expect: the "Different currencies found" prompt. Pick a currency, check the rates, click Convert.
+
+2 - Three Stores in Different Currencies (Open Together)
+   UK store (£), US store ($) and EU store (€, Excel). The UK file only says "£" in its heading "Sales (£)".
+   Expect: the prompt, with each file's currency listed under "Files". After converting, all three stores
+   are compared in one currency.
+
+3 - Currency Codes (USD, EUR, MMK).csv
+   Amounts written with codes instead of symbols: "USD 1,200", "1,200 USD", "850 EUR", "MMK 2,520,000".
+   Expect: the prompt listing US dollar, Euro and Myanmar kyat.
+
+4 - Asia-Pacific Orders (Yen, Rupee, S$, A$, HK$).xlsx
+   Five currencies in one column, including look-alike dollar signs (S$, A$, HK$).
+   Expect: the prompt listing all five, each recognised as its own currency (not as US dollars).
+
+5 - All in Pounds (No Prompt Expected).csv
+   Every amount is in pounds.
+   Expect: NO prompt. Then click "💱 Currency" on the results page and choose another currency
+   (for example US dollar) to see the dashboard and reports in that currency.
+
+6 - Currency Only in Headings (Open Together)
+   Plain numbers with no symbols. The currency is only in the headings: "Sales (THB)" and "Sales (USD)".
+   Expect: the prompt (Thai baht vs US dollar), even though no value carries a symbol.
+
+
+Also worth trying
+   - "Keep amounts as they are" on any prompt: results show a red "Mixed currencies" badge and a warning.
+   - Pressing Esc on the prompt: it stays open, because a choice is needed.
+   - Entering 0 or leaving a rate empty: Convert is blocked with a message.
+   - Opening a test a second time: the rates you typed last time are filled in.
+   - Report tab: the "About the data" section says which rates were used.
+
+   - "Get today's rates" (needs internet): fills every rate with the latest daily rate, tagged "today".
+     Change the target currency afterwards and the rates follow. Type over one rate and it is tagged "yours".
+   - With the internet switched off, "Get today's rates" shows a message and leaves the rates unchanged.
+   - "Get today's rates automatically": tick it once and the next window fills itself in.
+
+Note: Data Lens only goes online when you click "Get today's rates" (or tick the automatic option), and only
+the currency code is sent - never your data. Without it, the boxes hold your own rates from last time or rough
+built-in figures tagged "approximate".

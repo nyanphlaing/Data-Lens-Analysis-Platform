@@ -6,7 +6,7 @@
   const F = DL.fmt, V = DL.values, AN = DL.analyzer;
   const tick = () => new Promise(r => setTimeout(r, 60));
 
-  const STEPS = ['Reading file', 'Checking file', 'Reading table structure', 'Cleaning & organising data', 'Validating data viability', 'Analysing trends, segments & anomalies', 'Building report & dashboard'];
+  const STEPS = ['Reading file', 'Checking file', 'Reading table structure', 'Cleaning & organising data', 'Checking currencies', 'Validating data viability', 'Analysing trends, segments & anomalies', 'Building report & dashboard'];
   let current = null; // { ds, A, meta }
 
   // ---------- storage helpers (best effort; never required) ----------
@@ -44,9 +44,63 @@
   document.addEventListener('drop', e => { e.preventDefault(); if (!$('#view-upload').classList.contains('hidden')) return; if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); });
 
   const sampleFile = (text, name) => new File([text], name, { type: 'text/csv' });
-  $('#sampleBtn').addEventListener('click', () => run(sampleFile(DL.samples.messySales(), 'Sales Data (Messy).csv')));
-  $('#badSampleBtn').addEventListener('click', () => run(sampleFile(DL.samples.invalidSample(), 'Invalid - Too Few Rows.csv')));
-  $('#errSampleBtn').addEventListener('click', () => run(sampleFile(DL.samples.messySales(), 'Sales Data (Messy).csv')));
+  $('#sampleBtn').addEventListener('click', () => { resetCorrections(); run(sampleFile(DL.samples.messySales(), 'Sales Data (Messy).csv')); });
+  $('#badSampleBtn').addEventListener('click', () => { resetCorrections(); run(sampleFile(DL.samples.invalidSample(), 'Invalid - Too Few Rows.csv')); });
+  $('#errSampleBtn').addEventListener('click', () => { resetCorrections(); run(sampleFile(DL.samples.messySales(), 'Sales Data (Messy).csv')); });
+
+  // ---------- manual corrections (Adjust columns) ----------
+  // Kept while the same files are re-analysed (Apply, Add files); cleared when new files are opened.
+  let corrections = { columns: {}, mapping: {} };
+  let adjustCtx = null;   // { ds, merge } from the latest run, even a failed one, so the user can fix a misread column
+  function resetCorrections() { corrections = { columns: {}, mapping: {} }; }
+  const correctionsCopy = () => (DL.adjust.isEmpty(corrections) && !corrections.currency ? null : JSON.parse(JSON.stringify(corrections)));
+
+  // ---------- currencies ----------
+  // Mixed currencies stop the pipeline until the user decides: convert (at rates they confirm) or keep as is.
+  async function currencyStep(ds) {
+    const info = DL.currency.analyse(ds);
+    if (info.mixed && !corrections.currency) {
+      $('#progressTitle').textContent = 'Different currencies found — waiting for your choice…';
+      corrections.currency = (await DL.currency.prompt({ ds, mode: 'mixed' })) || { convert: false };
+      $('#progressTitle').textContent = 'Analysing your data…';
+    }
+    const s = corrections.currency;
+    const res = s && s.convert ? DL.currency.apply(ds, s) : null;
+    return { info, s, res };
+  }
+  const currencyMeta = cur => ({ main: cur.info.main, mixed: cur.info.mixed, converted: !!(cur.s && cur.s.convert), target: cur.s && cur.s.convert ? cur.s.target : null, rates: cur.res ? cur.res.ratesText : '', source: cur.res ? cur.res.rateSource : '', live: !!(cur.res && cur.res.liveUsed) });
+  $('#currencyBtn').addEventListener('click', async () => {
+    if (!current) return;
+    const r = await DL.currency.prompt({ ds: current.ds, mode: 'display', current: corrections.currency });
+    if (r) { corrections.currency = r; rerun(); }
+  });
+  function currencyChecks(val, cur) {
+    const converted = !!(cur.s && cur.s.convert);
+    const mixedCols = cur.info.money.filter(m => m.mixed);
+    let detail;
+    if (converted) detail = `Amounts shown in ${cur.s.target}, converted using ${cur.s.rateSource || 'exchange rates you confirmed'}`;
+    else if (mixedCols.length) detail = `${mixedCols.map(m => m.name).join(', ')} mix${mixedCols.length === 1 ? 'es' : ''} currencies`;
+    else if (cur.info.mixed) detail = 'The files use different currencies';
+    else detail = cur.info.main ? `All amounts in ${cur.info.main}` : 'No currency symbols or codes found';
+    val.checks.push({ label: 'Consistent currency', ok: converted || !cur.info.mixed, level: 'warn', detail });
+    if (cur.info.mixed && !converted) {
+      val.warnings.unshift(`${mixedCols.length ? mixedCols.map(m => `"${m.name}" mixes ${Object.keys(m.counts).join(' and ')}`).join('; ') : 'The files use different currencies'} — amounts were added together as they are, so totals may be wrong. Use the Currency button to convert them.`);
+      val.score = Math.max(0, val.score - 10);
+    }
+    if (cur.res && cur.res.missingRate) val.warnings.unshift(`${cur.res.missingRate} amount(s) had no exchange rate and were left blank.`);
+  }
+  function rerun() {
+    if (currentFiles.length > 1) return runMany(currentFiles);
+    const f = currentFiles[0];
+    return run(f, book && book.file === f ? book.index : undefined);
+  }
+  function openAdjust() {
+    if (!adjustCtx) return;
+    DL.adjust.open({ ds: adjustCtx.ds, merge: adjustCtx.merge, corrections, onApply: c => { corrections = Object.assign(c, { currency: corrections.currency }); rerun(); } });
+  }
+  $('#adjustBtn').addEventListener('click', openAdjust);
+  $('#adjustErrBtn').addEventListener('click', openAdjust);
+  $('#undoErrBtn').addEventListener('click', () => { resetCorrections(); rerun(); });
   $('#retryBtn').addEventListener('click', () => { show('upload'); renderHistory(); });
   $('#newBtn').addEventListener('click', () => { show('upload'); renderHistory(); });
 
@@ -86,11 +140,12 @@
   }
   function bindSheetPicker() {
     const sel = $('#sheetSel');
-    if (sel) sel.addEventListener('change', () => run(book.file, +sel.value));
+    if (sel) sel.addEventListener('change', () => { resetCorrections(); run(book.file, +sel.value); });
   }
 
   async function run(file, sheetIndex) {
     currentFiles = [file];
+    adjustCtx = null;
     show('progress');
     $('#progressTitle').textContent = 'Analysing your data…';
     $('#progressFile').textContent = `${file.name} · ${(file.size / 1024).toFixed(1)} KB`;
@@ -143,18 +198,23 @@
       }
       await next();
 
-      const ds = DL.cleaner.clean(raw);
+      const ds = DL.cleaner.clean(raw, { overrides: corrections.columns });
+      adjustCtx = { ds, merge: null };
+      await next();
+
+      const cur = await currencyStep(ds);
       await next();
 
       const val = DL.validator.validateDataset(ds, raw);
       if (!val.viable) return fail(val.errors, val.checks, { rows: ds.rows.length, cols: ds.columns.length });
+      currencyChecks(val, cur);
       await next();
 
       const A = AN.analyze(ds, val);
       ds._analysis = A;
       await next();
 
-      const meta = { fileName: sourceName, size: file.size, rawLines: raw.length, rawCols: raw.reduce((m, r) => Math.max(m, r.length), 0), delimiter: delim };
+      const meta = { fileName: sourceName, size: file.size, rawLines: raw.length, rawCols: raw.reduce((m, r) => Math.max(m, r.length), 0), delimiter: delim, corrections: correctionsCopy(), currency: currencyMeta(cur) };
       current = { ds, A, meta };
       saveHistory(ds, A, meta);
       setStep(step, 'done');
@@ -171,6 +231,7 @@
   const fileKey = f => `${f.name}|${f.size}|${f.lastModified}`;
 
   function handleFiles(list, append) {
+    if (!append) resetCorrections();
     let files = [...list];
     if (append) {
       const have = new Set(currentFiles.map(fileKey));
@@ -180,11 +241,12 @@
     return runMany(files);
   }
 
-  const MERGE_STEPS = ['Reading files', 'Checking each file', 'Matching columns & merging files', 'Cleaning & organising data', 'Validating data viability', 'Analysing trends, segments & anomalies', 'Building report & dashboard'];
+  const MERGE_STEPS = ['Reading files', 'Checking each file', 'Matching columns & merging files', 'Cleaning & organising data', 'Checking currencies', 'Validating data viability', 'Analysing trends, segments & anomalies', 'Building report & dashboard'];
 
   async function runMany(files) {
     currentFiles = files;
     book = null;
+    adjustCtx = null;
     show('progress');
     const total = files.reduce((s, f) => s + f.size, 0);
     const label = { name: `${files.length} files: ${files.map(f => f.name).join(', ')}` };
@@ -230,7 +292,8 @@
       }
       await next();
 
-      const m = DL.merger.merge(sources);
+      const m = DL.merger.merge(sources, { mapping: corrections.mapping });
+      adjustCtx = { ds: { columns: [], rows: [] }, merge: m.report };
       skipped.forEach(s => {
         m.report.files.push({ label: s.name, name: s.name, sheet: null, rows: 0, cols: 0, included: false, reason: s.reason, matches: [], added: [], mergedRows: 0 });
         m.report.warnings.push(`${s.name} was not merged: ${s.reason}.`);
@@ -242,14 +305,19 @@
       if (used.length < 2) m.report.warnings.unshift(`Only ${used[0].label} could be used — the other file(s) did not fit its layout, so nothing was merged.`);
       await next();
 
-      const ds = DL.cleaner.clean(m.raw, { lineMap: m.lineMap });
-      const srcCol = ds.columns.find(c => c.name === m.report.sourceColumn);
+      const ds = DL.cleaner.clean(m.raw, { lineMap: m.lineMap, overrides: corrections.columns });
+      const srcCol = ds.columns.find(c => c.origName === m.report.sourceColumn);
       if (srcCol) { srcCol.source = true; srcCol.type = 'category'; srcCol.role = 'dimension'; }
+      adjustCtx = { ds, merge: m.report };
+      await next();
+
+      const cur = await currencyStep(ds);
       await next();
 
       const val = DL.validator.validateDataset(ds, m.raw);
       if (!val.viable) return fail(val.errors, val.checks, { rows: ds.rows.length, cols: ds.columns.length });
       val.warnings.unshift(...m.report.warnings);
+      currencyChecks(val, cur);
       await next();
 
       const A = AN.analyze(ds, val);
@@ -260,7 +328,7 @@
         fileName: used.length === 1 ? used[0].label : `Merged data (${used.length} files)`,
         size: total, rawLines: m.raw.length, rawCols: m.raw[0].length,
         delimiter: `Merged from ${used.length} of ${files.length} files`,
-        files: m.report.files.map(f => f.label), merge: m.report
+        files: m.report.files.map(f => f.label), merge: m.report, corrections: correctionsCopy(), currency: currencyMeta(cur)
       };
       current = { ds, A, meta };
       saveHistory(ds, A, meta);
@@ -279,6 +347,16 @@
     bindSheetPicker();
     $('#errorList').innerHTML = errors.map(e => `<div class="err-item"><b>${esc(e.title)}</b><div>${esc(e.message)}</div><div class="fix">${esc(e.fix)}</div></div>`).join('');
     $('#errorChecks').innerHTML = checks ? `<h3 style="margin:20px 0 8px;font-size:14px">All validation checks</h3>${checksHTML(checks)}` : '';
+    // Offer manual corrections when the data was read but may have been misinterpreted.
+    const canAdjust = !!adjustCtx && (adjustCtx.ds.columns.length > 0 || !!(adjustCtx.merge && adjustCtx.merge.files.some(f => f.headers)));
+    const n = DL.adjust.count(corrections);
+    $('#adjustErrBtn').classList.toggle('hidden', !canAdjust);
+    $('#undoErrBtn').classList.toggle('hidden', !n);
+    $('#adjustHint').classList.toggle('hidden', !canAdjust);
+    $('#retryBtn').classList.toggle('primary', !canAdjust);
+    $('#adjustHint').textContent = n
+      ? `${n} correction${n > 1 ? 's' : ''} of yours ${n > 1 ? 'are' : 'is'} applied — they may be the cause. Adjust them, or undo them to go back to automatic detection.`
+      : 'If a column was read wrongly (for example numbers treated as text, or the wrong files matched), use Adjust columns to correct it.';
   }
 
   function checksHTML(checks) {
@@ -303,6 +381,12 @@
       const inc = meta.merge.files.filter(f => f.included);
       badges.unshift(`<span class="badge" title="${esc(inc.map(f => f.label).join(', '))}">⧉ ${inc.length} file${inc.length === 1 ? '' : 's'} merged${inc.length < meta.merge.files.length ? ` · ${meta.merge.files.length - inc.length} skipped` : ''}</span>`);
     }
+    const mc = meta.currency || {};
+    $('#currencyBtn').textContent = `💱 Currency${mc.target || mc.main ? ': ' + (mc.target || mc.main) : ''}`;
+    if (mc.converted) badges.push(`<span class="badge" title="${esc(mc.rates || '')}">💱 Amounts in ${esc(DL.currency.label(mc.target))}</span>`);
+    else if (mc.mixed) badges.push(`<span class="badge bad" title="Totals add different currencies together — use the Currency button to convert">Mixed currencies</span>`);
+    const nc = DL.adjust.count(meta.corrections);
+    if (nc) badges.push(`<span class="badge warn" title="Columns adjusted by you — see Validation &amp; cleaning">✎ ${nc} correction${nc > 1 ? 's' : ''}</span>`);
     $('#resMeta').innerHTML = sheetPicker() + badges.join('');
     bindSheetPicker();
     const w = A.validation.warnings;
@@ -471,7 +555,7 @@
   function downloadJSON() {
     const { ds, A, meta } = current;
     const out = {
-      file: meta.fileName, sourceFiles: meta.files, merge: meta.merge, generated: new Date().toISOString(), records: A.n,
+      file: meta.fileName, sourceFiles: meta.files, merge: meta.merge, corrections: meta.corrections, currency: meta.currency, generated: new Date().toISOString(), records: A.n,
       validation: { viable: A.validation.viable, score: A.validation.score, warnings: A.validation.warnings, checks: A.validation.checks },
       cleaning: ds.log,
       columns: ds.columns.map((c, i) => ({ name: c.name, type: c.type, role: c.role, missing: c.missing, unique: c.unique, stats: A.profiles[i].stats })),

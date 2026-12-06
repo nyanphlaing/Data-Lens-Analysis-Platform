@@ -80,8 +80,11 @@ window.DL = window.DL || {};
    * sources: [{ name, sheet?, raw: [[cells]] }]
    * Returns { raw, lineMap, report } where raw is a single table (header row first) and
    * lineMap[i] is the line number of raw row i inside its own file.
+   * opts.mapping: manual column matching, { [file label]: { [file column]: target column name | '__new' | '__ignore' } }.
+   * A file with any manual mapping is always merged (the user has decided how it fits).
    */
-  function merge(sources) {
+  function merge(sources, opts = {}) {
+    const mapping = opts.mapping || {};
     orderVotes = { dmy: 0, mdy: 0 };
     const report = { files: [], columns: [], duplicatesAcross: 0, conflicts: [], warnings: [], sourceColumn: SOURCE_COL };
     const unified = [];            // [{ name, key, group }]
@@ -107,10 +110,24 @@ window.DL = window.DL || {};
       if (t.empty || !t.rows.length) { info.reason = 'No data rows found'; return; }
 
       const headers = t.headers;
-      const map = new Array(headers.length).fill(-1);   // file column → unified column
+      info.headers = headers.slice();
+      const map = new Array(headers.length).fill(-1);   // file column → unified column (-2 = ignored by the user)
       const used = new Set();
+      const man = mapping[label] || {};
+      const manual = Object.keys(man).some(h => headers.includes(h) && man[h]);
+      // Manual choices first, so the automatic passes work around them.
+      headers.forEach((h, i) => {
+        const tgt = man[h];
+        if (!tgt || tgt === '__new') return;
+        if (tgt === '__ignore') { map[i] = -2; info.matches.push({ from: h, to: '—', how: 'ignored by you' }); return; }
+        let ui = unified.findIndex(u => u.name.toLowerCase() === tgt.toLowerCase());
+        if (ui < 0) { const k = normKey(tgt); unified.push({ name: tgt, key: k, group: SYN.has(k) ? SYN.get(k) : -1 }); ui = unified.length - 1; }
+        if (used.has(ui)) return;
+        map[i] = ui; used.add(ui);
+        info.matches.push({ from: h, to: unified[ui].name, how: 'set by you' });
+      });
 
-      if (!t.headerDetected) {
+      if (!t.headerDetected && !manual) {
         // No header: only usable if the shape matches the schema exactly (positional match).
         if (unified.length && headers.length === unified.length) {
           headers.forEach((_, i) => { map[i] = i; used.add(i); info.matches.push({ from: `Column ${i + 1}`, to: unified[i].name, how: 'position' }); });
@@ -129,8 +146,8 @@ window.DL = window.DL || {};
         const how = ['same name', 'synonym', 'similar name'];
         passes.forEach((test, pi) => {
           keys.forEach((k, i) => {
-            if (map[i] >= 0) return;
-            const ui = unified.findIndex((u, j) => !used.has(j) && test(k, u));
+            if (map[i] !== -1 || man[headers[i]] === '__new') return;
+            const ui = unified.findIndex((u, j) => !used.has(j) && !u.locked && test(k, u));   // locked = kept separate by the user
             if (ui >= 0) {
               map[i] = ui; used.add(ui);
               info.matches.push({ from: headers[i], to: unified[ui].name, how: pi === 0 && headers[i] === unified[ui].name ? 'same name' : how[pi] });
@@ -139,7 +156,7 @@ window.DL = window.DL || {};
         });
 
         const matched = map.filter(x => x >= 0).length;
-        if (unified.length) {
+        if (unified.length && !manual) {
           const overlap = matched / Math.min(headers.length, unified.length);
           if (matched < 2 || overlap < 0.5) {
             info.reason = `Different layout: only ${matched} of ${headers.length} columns match the other files`;
@@ -149,11 +166,12 @@ window.DL = window.DL || {};
         }
         // Columns new to the schema are added (blank for files that don't have them).
         headers.forEach((h, i) => {
-          if (map[i] >= 0) return;
+          if (map[i] !== -1) return;
           let name = h, n = 2;
           while (unified.some(u => u.name.toLowerCase() === name.toLowerCase())) name = `${h} (${n++})`;
-          unified.push({ name, key: keys[i], group: SYN.has(keys[i]) ? SYN.get(keys[i]) : -1 });
+          unified.push({ name, key: keys[i], group: SYN.has(keys[i]) ? SYN.get(keys[i]) : -1, locked: man[h] === '__new' });
           map[i] = unified.length - 1;
+          if (man[h] === '__new') info.matches.push({ from: h, to: name, how: 'kept separate by you' });
           if (tables.length) info.added.push(name);
         });
       }
@@ -170,8 +188,16 @@ window.DL = window.DL || {};
         cells.forEach(r => { const ts = V.parseDate(r[i], order); if (ts != null) r[i] = V.fmtDate(ts); });
       });
 
+      // A currency named only in this file's header ("Sales (£)") is attached to its values, so after merging under
+      // another file's header ("Revenue (USD)") they are still known to be pounds.
+      headers.forEach((h, i) => {
+        const hc = V.detectCurrency(h);
+        if (!hc) return;
+        cells.forEach(r => { const v = r[i]; if (v && String(v).trim() && !V.detectCurrency(v) && V.parseNumber(v)) r[i] = `${hc} ${String(v).trim()}`; });
+      });
+
       info.included = true;
-      tables.push({ si, label, map, cells, lines: t.rows.map(r => r.line) });
+      tables.push({ si, label, map, cells, lines: t.rows.map(r => r.line), info, headers });
     });
 
     if (!tables.length) return { raw: [], lineMap: [], report };
@@ -232,6 +258,7 @@ window.DL = window.DL || {};
       if (distinct.length > 1) report.conflicts.push({ column: u.name, kinds });
       return { name: u.name, presentIn: presence[ui] };
     });
+    tables.forEach(tb => { tb.info.mapping = tb.headers.map((h, i) => ({ from: h, to: tb.map[i] >= 0 ? unified[tb.map[i]].name : tb.map[i] === -2 ? '__ignore' : null })); });
     report.files.forEach(f => { f.mergedRows = 0; });
     raw.slice(1).forEach(r => { const f = report.files.find(x => x.label === r[r.length - 1]); if (f) f.mergedRows++; });
 

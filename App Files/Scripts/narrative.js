@@ -34,10 +34,11 @@ window.DL = window.DL || {};
     let n = 0;
     return (svgHTML, caption) => { n++; return { n, html: `<figure class="fig-block">${svgHTML}<figcaption><b>Figure ${n}.</b> ${esc(caption)}</figcaption></figure>` }; };
   }
-  function draw(fn, opts) {
+  // color: the measure's own colour (same as on the dashboard), applied to the chart's series.
+  function draw(fn, opts, color) {
     const box = document.createElement('div');
-    fn(box, opts);
-    return box.innerHTML;
+    fn(box, Object.assign({ width: 760 }, opts));
+    return color ? `<div style="--series-1:${color}">${box.innerHTML}</div>` : box.innerHTML;
   }
 
   function mergeSentence(r) {
@@ -51,6 +52,7 @@ window.DL = window.DL || {};
     const fig = makeFigures();
     const pc = A.primary >= 0 ? cols[A.primary] : null;
     const pName = pc ? pc.name : 'records';
+    const pColor = DL.charts.metricColor(A, A.primary);
     const fv = v => F().value(v, pc);
     const isMean = pc && AN().aggKind(pc) === 'mean';
     const ps = pc ? A.profiles[A.primary].stats : null;
@@ -108,7 +110,7 @@ window.DL = window.DL || {};
       p.push(`The best ${gran} was ${esc(g.best.label)} (${esc(fv(g.best.value))}) and the weakest was ${esc(g.worst.label)} (${esc(fv(g.worst.value))}).`);
       if (g.r2 < 0.3 && g.direction !== 'flat') p.push(`Results varied a good deal from ${gran} to ${gran}, so the overall trend should be read as a general direction rather than a steady pattern.`);
       out.push(`<p>${p.join(' ')}</p>`);
-      const f1 = fig(draw(DL.charts.line, { points: tm.series, name: pName, fmt: fv, trend: { slope: g.slope, intercept: g.intercept }, anomalies: tm.anomalies.map(a => a.i), height: 270 }),
+      const f1 = fig(draw(DL.charts.line, { points: tm.series, name: pName, fmt: fv, trend: { slope: g.slope, intercept: g.intercept }, anomalies: tm.anomalies.map(a => a.i), height: 270 }, pColor),
         `${cap(isMean ? 'average ' + pName : pName)} by ${gran}. The dashed line shows the overall trend${tm.anomalies.length ? '; circled points are unusual ' + gran + 's' : ''}.`);
       out.push(f1.html);
 
@@ -120,7 +122,7 @@ window.DL = window.DL || {};
           const cgG = AN().growth(cs);
           const best = cs.reduce((a, b) => ((b.value ?? -Infinity) > (a.value ?? -Infinity) ? b : a));
           out.push(`<p>Grouped by ${cg}, ${esc(best.label)} was the strongest ${cg} at ${esc(fv(best.value))}${cgG && cgG.lastChange != null ? `, and the most recent ${cg} (${esc(cs[cs.length - 1].label)}) was ${change(cgG.lastChange)} on the one before it` : ''}.</p>`);
-          out.push(fig(draw(DL.charts.columns, { items: cs.map(p2 => ({ label: p2.label, value: p2.value, count: p2.count })), name: pName, fmt: fv, highlight: cs.indexOf(best) }), `${cap(isMean ? 'average ' + pName : pName)} by ${cg}. The strongest ${cg} is highlighted.`).html);
+          out.push(fig(draw(DL.charts.columns, { items: cs.map(p2 => ({ label: p2.label, value: p2.value, count: p2.count })), name: pName, fmt: fv, highlight: cs.indexOf(best) }, pColor), `${cap(isMean ? 'average ' + pName : pName)} by ${cg}. The strongest ${cg} is highlighted.`).html);
         }
       }
       if (g.direction === 'up') recs.push(`<b>Build on the growth.</b> ${cap(esc(pName))} is trending upward. Look at what drove the strongest ${gran} (${esc(g.best.label)}) and see whether it can be repeated.`);
@@ -157,8 +159,18 @@ window.DL = window.DL || {};
           if (down.change < -0.05) recs.push(`<b>Review ${esc(down.key)}.</b> Its ${esc(pName)} fell ${pctAbs(down.change)} in the second half of the period.`);
         }
         out.push(`<p>${p.join(' ')}</p>`);
-        out.push(fig(draw(DL.charts.bars, { items: s.groups.map(x => ({ label: x.key, value: x.value, share: x.share, count: x.count })), name: pName, fmt: fv, mean: isMean, max: 8 }),
+        out.push(fig(draw(DL.charts.bars, { items: s.groups.map(x => ({ label: x.key, value: x.value, share: x.share, count: x.count })), name: pName, fmt: fv, mean: isMean, max: 8 }, pColor),
           `${cap(isMean ? 'average ' + pName : pName)} by ${s.name.toLowerCase()}${top.share != null ? ', with each group\'s share of the total' : ''}.`).html);
+        // Heatmap: the same split over time, at a grain coarse enough to stay readable (12 periods or fewer).
+        if (si === 0 && T) {
+          let hg = gran;
+          while (hg && AN().timeSeries(ds, T.dateIdx, A.primary, hg, null, T.win).length > 12) hg = coarser[hg];
+          const ht = hg && AN().segmentTime(ds, T.dateIdx, s.dim, A.primary, hg, null, T.win, 12, 8);
+          if (ht && ht.cols.length >= 2 && grp.length >= 2) {
+            out.push(fig(draw(DL.charts.heatmap, { rows: ht.rows, cols: ht.cols, name: pName, fmt: fv }),
+              `${cap(isMean ? 'average ' + pName : pName)} by ${s.name.toLowerCase()} and ${hg}. Each square is one ${s.name.toLowerCase()} in one ${hg}; the scale runs from the lowest to the highest values${ht.groups > 8 ? ` (largest 8 of ${ht.groups} shown)` : ''}.`).html);
+          }
+        }
         if (top.share != null && top.share > 0.4 && grp.length > 2) recs.push(`<b>Reduce reliance on ${esc(top.key)}.</b> It accounts for ${pctAbs(top.share)} of ${esc(pName)}, so a setback there would have a large effect on the overall result.`);
       });
     }
@@ -203,7 +215,7 @@ window.DL = window.DL || {};
 
     // ---------- About the data ----------
     const cleaned = ds.log.filter(l => /Removed|Repaired|Unified|Standardised|blanked/.test(l.step)).map(l => l.step.toLowerCase()).slice(0, 4);
-    out.push(`<h2>About the data</h2><p class="caption">${meta.merge ? mergeSentence(meta.merge) : `The source file contained ${plural(meta.rawLines, 'line')}.`} Before analysis it was checked and cleaned automatically${cleaned.length ? ` (${cleaned.join('; ')})` : ''}, leaving ${plural(A.n, 'record')}. The data quality score is ${A.validation.score}/100. ${isMean ? `${cap(esc(pName))} is reported as an average because it is a rate or price.` : ''} All processing was done on this computer; no data was sent elsewhere.</p>`);
+    out.push(`<h2>About the data</h2><p class="caption">${meta.merge ? mergeSentence(meta.merge) : `The source file contained ${plural(meta.rawLines, 'line')}.`}${meta.currency && meta.currency.converted ? ` All amounts are shown in ${esc(DL.currency.label(meta.currency.target))}${meta.currency.rates ? `, converted using ${esc(meta.currency.source || 'exchange rates confirmed by the user')} (${esc(meta.currency.rates)})` : ''}.` : meta.currency && meta.currency.mixed ? ' <b>Note:</b> the amounts are in more than one currency and were not converted, so totals mix currencies.' : ''} Before analysis it was checked and cleaned automatically${cleaned.length ? ` (${cleaned.join('; ')})` : ''}, leaving ${plural(A.n, 'record')}. The data quality score is ${A.validation.score}/100. ${isMean ? `${cap(esc(pName))} is reported as an average because it is a rate or price.` : ''} All processing was done on this computer; no data was sent elsewhere${meta.currency && meta.currency.live ? ' (only currency codes were sent to look up exchange rates)' : ''}.</p>`);
 
     return out.filter(Boolean).join('\n');
   }

@@ -12,12 +12,14 @@ window.DL = window.DL || {};
     return `<div class="table-wrap"><table><thead><tr>${head.map((h, i) => `<th${numCols.includes(i) ? ' class="n"' : ''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr${r.flag ? ' class="flag"' : ''}>${(r.cells || r).map((c, i) => `<td${numCols.includes(i) ? ' class="n"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
 
-  function chartSVG(fn, opts) {
+  // color: the measure's own colour (same as on the dashboard), applied to the chart's series.
+  function chartSVG(fn, opts, color) {
     const box = document.createElement('div');
     box.style.width = '880px';
-    fn(box, opts);
-    return `<div class="chart-box">${box.innerHTML}</div>`;
+    fn(box, Object.assign({ width: 880 }, opts));
+    return `<div class="chart-box"${color ? ` style="--series-1:${color}"` : ''}>${box.innerHTML}</div>`;
   }
+  const swatch = color => `<i class="sw" style="background:${color}" aria-hidden="true"></i>`;
 
   /** Table of anomalous values with context so each one can be found in the source file. */
   function anomalyTable(ds, items) {
@@ -47,6 +49,7 @@ window.DL = window.DL || {};
     const pc = A.primary >= 0 ? cols[A.primary] : null;
     const parts = [];
     const now = new Date();
+    const colorOf = i => DL.charts.metricColor(A, i);
 
     // ---------- Title ----------
     parts.push(`<h1>Data Analysis Report</h1>
@@ -76,7 +79,7 @@ window.DL = window.DL || {};
 
     // ---------- 3. Cleaning ----------
     parts.push(`<h2>3. Cleaning &amp; organisation</h2>
-      <p>${meta.merge ? `Merged from ${meta.merge.files.filter(f => f.included).length} of ${meta.merge.files.length} files (${esc(meta.merge.files.map(f => f.label + (f.included ? ` – ${f.mergedRows} rows` : ` – skipped: ${f.reason}`)).join('; '))}); ${meta.merge.duplicatesAcross} cross-file duplicate(s) removed. The combined table` : 'The raw file'} contained ${meta.rawLines.toLocaleString()} lines. After cleaning, ${A.n.toLocaleString()} records across ${cols.length} columns remain.</p>
+      <p>${meta.merge ? `Merged from ${meta.merge.files.filter(f => f.included).length} of ${meta.merge.files.length} files (${esc(meta.merge.files.map(f => f.label + (f.included ? ` – ${f.mergedRows} rows` : ` – skipped: ${f.reason}`)).join('; '))}); ${meta.merge.duplicatesAcross} cross-file duplicate(s) removed. The combined table` : 'The raw file'} contained ${meta.rawLines.toLocaleString()} lines. After cleaning, ${A.n.toLocaleString()} records across ${cols.length} columns remain.${meta.currency && meta.currency.converted ? ` Amounts are in ${esc(meta.currency.target)}${meta.currency.rates ? `, converted using ${esc(meta.currency.source || 'user-confirmed rates')}: ${esc(meta.currency.rates)}` : ''}.` : meta.currency && meta.currency.mixed ? ' <b>Amounts mix currencies and were not converted.</b>' : ''}</p>
       ${ds.log.length ? table(['Step', 'Affected', 'Detail'], ds.log.map(l => [esc(l.step), l.count == null ? '' : l.count.toLocaleString(), esc(l.detail)]), [1]) : '<p>No cleaning was required.</p>'}`);
 
     // ---------- 4. Key figures ----------
@@ -84,7 +87,7 @@ window.DL = window.DL || {};
       parts.push(`<h2>4. Key figures</h2>
         ${table(['Measure', 'Count', 'Total', 'Average', 'Median', 'Min', 'Max', 'Std dev'], A.measures.map(i => {
           const s = A.profiles[i].stats, c = cols[i], sum = AN().aggKind(c) === 'sum';
-          return [`<b>${esc(c.name)}</b>`, s.count.toLocaleString(), sum ? esc(F().value(s.sum, c)) : '<span class="muted">n/a</span>', esc(F().value(s.mean, c)), esc(F().value(s.median, c)), esc(F().value(s.min, c)), esc(F().value(s.max, c)), esc(F().value(s.std, c))];
+          return [`${swatch(colorOf(i))}<b>${esc(c.name)}</b>`, s.count.toLocaleString(), sum ? esc(F().value(s.sum, c)) : '<span class="muted">n/a</span>', esc(F().value(s.mean, c)), esc(F().value(s.median, c)), esc(F().value(s.min, c)), esc(F().value(s.max, c)), esc(F().value(s.std, c))];
         }), [1, 2, 3, 4, 5, 6, 7])}
         <p class="caption">"Total" is only shown for additive measures; rates, prices and scores are averaged.</p>`);
     }
@@ -97,14 +100,14 @@ window.DL = window.DL || {};
       parts.push(table(['Metric', 'First period', 'Last period', 'Trend change', '2nd half vs 1st', `Avg ${T.gran} change`, `Best ${T.gran}`, `Worst ${T.gran}`, 'Direction'],
         T.metrics.filter(m => m.growth).map(m => {
           const g = m.growth, c = cols[m.col];
-          return [`<b>${esc((m.agg === 'mean' ? 'Avg ' : '') + m.name)}</b>`, esc(F().value(g.first.value, c)), esc(F().value(g.last.value, c)), F().pct(g.trendChange), F().pct(g.halfChange), F().pct(g.avgChange), `${esc(g.best.label)}<br><span class="muted">${esc(F().value(g.best.value, c))}</span>`, `${esc(g.worst.label)}<br><span class="muted">${esc(F().value(g.worst.value, c))}</span>`, g.direction === 'up' ? '▲ Up' : g.direction === 'down' ? '▼ Down' : '■ Flat'];
+          return [`${swatch(colorOf(m.col))}<b>${esc((m.agg === 'mean' ? 'Avg ' : '') + m.name)}</b>`, esc(F().value(g.first.value, c)), esc(F().value(g.last.value, c)), F().pct(g.trendChange), F().pct(g.halfChange), F().pct(g.avgChange), `${esc(g.best.label)}<br><span class="muted">${esc(F().value(g.best.value, c))}</span>`, `${esc(g.worst.label)}<br><span class="muted">${esc(F().value(g.worst.value, c))}</span>`, g.direction === 'up' ? '▲ Up' : g.direction === 'down' ? '▼ Down' : '■ Flat'];
         }), [1, 2, 3, 4, 5]));
       T.metrics.slice(0, 3).forEach(m => {
         if (!m.growth) return;
         const c = cols[m.col];
         const an = m.anomalies.map(a => a.i);
         parts.push(`<h3>${esc((m.agg === 'mean' ? 'Average ' : '') + m.name)} by ${T.gran}</h3>`);
-        parts.push(chartSVG(DL.charts.line, { points: m.series, name: m.name, fmt: v => F().value(v, c), trend: { slope: m.growth.slope, intercept: m.growth.intercept }, anomalies: an, height: 260 }));
+        parts.push(chartSVG(DL.charts.line, { points: m.series, name: m.name, fmt: v => F().value(v, c), trend: { slope: m.growth.slope, intercept: m.growth.intercept }, anomalies: an, height: 260 }, colorOf(m.col)));
         parts.push(`<p class="caption">Solid line: ${esc(m.name)}. Dashed line: linear trend (R² ${m.growth.r2.toFixed(2)}).${an.length ? ' Red rings mark unusual periods.' : ''}</p>`);
       });
     }
@@ -112,10 +115,17 @@ window.DL = window.DL || {};
     // ---------- Segments ----------
     if (A.segments.length && pc) {
       parts.push(`<h2>${sec++}. Segment analysis</h2><p>How ${esc(pc.name)} splits across the main categories in the data.</p>`);
-      A.segments.slice(0, 3).forEach(s => {
+      A.segments.slice(0, 3).forEach((s, si) => {
         const mean = AN().aggKind(pc) === 'mean';
         parts.push(`<h3>${esc(pc.name)} by ${esc(s.name)}</h3>`);
-        parts.push(chartSVG(DL.charts.bars, { items: s.groups.map(g => ({ label: g.key, value: g.value, share: g.share, count: g.count })), name: pc.name, fmt: v => F().value(v, pc), mean, max: 10 }));
+        parts.push(chartSVG(DL.charts.bars, { items: s.groups.map(g => ({ label: g.key, value: g.value, share: g.share, count: g.count })), name: pc.name, fmt: v => F().value(v, pc), mean, max: 10 }, colorOf(A.primary)));
+        if (si === 0 && A.time) {
+          const T = A.time, ht = AN().segmentTime(ds, T.dateIdx, s.dim, A.primary, T.gran, null, T.win, 24, 10);
+          if (ht.cols.length >= 2 && ht.rows.length >= 2) {
+            parts.push(chartSVG(DL.charts.heatmap, { rows: ht.rows, cols: ht.cols, name: pc.name, fmt: v => F().value(v, pc) }));
+            parts.push(`<p class="caption">${mean ? 'Average' : 'Total'} ${esc(pc.name)} by ${esc(s.name)} and ${T.gran}, on a continuous scale from low (first step) to high (last step); "–" means no records.${ht.periods > 24 ? ` Latest 24 of ${ht.periods} ${T.gran}s.` : ''}${ht.groups > 10 ? ` Top 10 of ${ht.groups} groups.` : ''}</p>`);
+          }
+        }
         parts.push(table([s.name, mean ? `Avg ${pc.name}` : pc.name, 'Share', 'Records'], s.groups.slice(0, 15).map(g => [esc(g.key), esc(F().value(g.value, pc)), g.share == null ? '—' : F().share(g.share), g.count.toLocaleString()]), [1, 2, 3]));
       });
     }
@@ -162,7 +172,7 @@ window.DL = window.DL || {};
   }
 
   const EXPORT_CSS = `
-  :root{--text:#191919;--text-2:#5c6370;--text-3:#8a909a;--border:#e2e5ea;--surface:#fff;--surface-2:#f4f5f8;--series-1:#257de0;--series-area:rgba(37,125,224,.1);--grid:#eceef2;--good:#0a8a1f;--bad:#c62f30;--warn:#b37400;--critical:#dc3c3d;--bad-soft:#fdecec;--font:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+  :root{--text:#1a1d23;--text-2:#545c69;--text-3:#7f8794;--border:#dde2e9;--surface:#fff;--surface-2:#eef1f5;--series-1:#1067a6;--cat-1:#1067a6;--cat-2:#c65d26;--cat-3:#3d97c1;--cat-4:#a4932e;--cat-5:#ab5b8a;--cat-6:#c48019;--cat-7:#008967;--seq-0:#f4f1e1;--seq-1:#e2d9a6;--seq-2:#c3b369;--seq-3:#a59c74;--seq-4:#8a8678;--seq-5:#707173;--seq-6:#575d6d;--seq-7:#3b496c;--seq-8:#00224e;--heat-ink-a:#1a1d23;--heat-ink-b:#fff;--accent-ink:#0d568c;--cat-other:#8a919c;--grid:#e9edf2;--good:#2f7d43;--bad:#b23a48;--warn:#9c6a00;--critical:#c42f45;--bad-soft:#f9e8ea;--font:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
   body{font:14px/1.55 var(--font);color:var(--text);background:#fff;margin:0}
   .report{max-width:960px;margin:0 auto;padding:40px 32px}
   h1{font-size:26px;margin:0 0 4px}.r-meta{color:var(--text-2);font-size:13px;margin-bottom:24px}
@@ -176,13 +186,20 @@ window.DL = window.DL || {};
   .fig-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}.fig{border:1px solid var(--border);border-radius:10px;padding:10px 12px}
   .fig .l{font-size:12px;color:var(--text-2)}.fig .v{font-size:20px;font-weight:700}
   .chart{display:block;max-width:100%;height:auto}.grid{stroke:var(--grid)}.grid.zero{stroke:var(--border)}.axis-label{fill:var(--text-3);font-size:11px;font-family:var(--font)}
-  .series-line{fill:none;stroke:var(--series-1);stroke-width:2}.series-area{fill:var(--series-area)}.series-dot{fill:var(--series-1);stroke:#fff;stroke-width:1.5}
+  .series-line{fill:none;stroke:var(--series-1);stroke-width:2}.series-area{fill:color-mix(in srgb,var(--series-1) 12%,transparent)}.series-dot{fill:var(--series-1);stroke:#fff;stroke-width:1.5}
   .trend-line{stroke:var(--text-3);stroke-width:1.5;stroke-dasharray:5 4}.anomaly-ring{fill:none;stroke:var(--critical);stroke-width:2}
-  .crosshair,.hover-dot{display:none}.bar{fill:var(--series-1)}.bar.other{fill:var(--text-3)}.bar-label{fill:var(--text);font-size:12px;font-family:var(--font)}.bar-value{fill:var(--text-2);font-size:12px;font-family:var(--font)}
+  .crosshair,.hover-dot{display:none}.bar{fill:var(--series-1)}.bar.other{fill:var(--cat-other)}.bar-label{fill:var(--text);font-size:12px;font-family:var(--font)}.bar-value{fill:var(--text-2);font-size:12px;font-family:var(--font)}
   .bar.muted{opacity:.4}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .heat-cell{stroke:#fff;stroke-width:2}.heat-val{font-size:11px;font-family:var(--font);fill:var(--heat-ink-a)}.heat-val.s5,.heat-val.s6,.heat-val.s7,.heat-val.s8{fill:var(--heat-ink-b)}
+  .heat-empty{fill:var(--surface-2)}.heat-none{fill:var(--text-3);font-size:12px}
+  .heat-cell.s0{fill:var(--seq-0)}.heat-cell.s1{fill:var(--seq-1)}.heat-cell.s2{fill:var(--seq-2)}.heat-cell.s3{fill:var(--seq-3)}.heat-cell.s4{fill:var(--seq-4)}.heat-cell.s5{fill:var(--seq-5)}.heat-cell.s6{fill:var(--seq-6)}.heat-cell.s7{fill:var(--seq-7)}.heat-cell.s8{fill:var(--seq-8)}
+  .heat-legend{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-2);margin-top:8px;flex-wrap:wrap}.heat-legend .ramp{display:inline-flex;gap:2px}.heat-legend .ramp i{width:18px;height:10px;border-radius:2px}
+  .heat-legend .ramp i.s0{background:var(--seq-0);box-shadow:inset 0 0 0 1px var(--border)}.heat-legend .ramp i.s1{background:var(--seq-1)}.heat-legend .ramp i.s2{background:var(--seq-2)}.heat-legend .ramp i.s3{background:var(--seq-3)}.heat-legend .ramp i.s4{background:var(--seq-4)}.heat-legend .ramp i.s5{background:var(--seq-5)}.heat-legend .ramp i.s6{background:var(--seq-6)}.heat-legend .ramp i.s7{background:var(--seq-7)}.heat-legend .ramp i.s8{background:var(--seq-8)}
+  .heat-legend .none{display:inline-grid;place-items:center;width:18px;height:10px;border-radius:2px;background:var(--surface-2);color:var(--text-3);font-size:10px;line-height:1;margin-left:10px}
   .narrative{font-family:Georgia,"Times New Roman",serif;font-size:15.5px;line-height:1.65;max-width:820px}
   .narrative h1,.narrative h2,.narrative h3,.narrative .fig,.narrative figcaption,.narrative .r-meta,.narrative .nr-kicker,.narrative .caption{font-family:var(--font)}
-  .nr-title{border-bottom:3px solid var(--series-1);padding-bottom:14px;margin-bottom:8px}.nr-kicker{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--series-1)}
+  .nr-title{border-bottom:3px solid var(--cat-1);padding-bottom:14px;margin-bottom:8px}.nr-kicker{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
   .narrative h1{font-size:30px}.narrative h2{border-bottom:none;margin-top:30px}.narrative .lead{font-size:17px}
   .fig-block{margin:18px 0 22px;padding:14px 16px 10px;border:1px solid var(--border);border-radius:10px}.fig-block figcaption{font-size:12.5px;color:var(--text-2);margin-top:6px}
   .narrative ul,.narrative ol{padding-left:22px}.narrative li{margin:6px 0}.recs li{margin:10px 0}

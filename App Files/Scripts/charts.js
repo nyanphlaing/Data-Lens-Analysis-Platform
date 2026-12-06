@@ -225,5 +225,94 @@ window.DL = window.DL || {};
     return svg;
   }
 
-  DL.charts = { line, bars, histogram, columns, hideTip };
+  // ---------- colour helpers ----------
+  // Each measure keeps one colour everywhere (dashboard, both reports): its place among the measures picks
+  // --cat-1..7. Later measures and the record count are gray rather than a reused hue.
+  function metricColor(A, i) {
+    const slot = i < 0 ? -1 : A.measures.indexOf(i);
+    return slot >= 0 && slot < 7 ? `var(--cat-${slot + 1})` : 'var(--cat-other)';
+  }
+
+  /**
+   * Heatmap of a measure by group (rows) × period (columns) on the Cividis scale, in 9 steps (--seq-0..8).
+   * Cells carry a step class rather than a fixed colour, so they follow the theme and work in exported reports.
+   * opts: { rows:[{label, cells:[{value, count}]}], cols:[label], name, fmt, width }
+   */
+  function heatmap(container, opts) {
+    container.innerHTML = '';
+    const rows = opts.rows, cols = opts.cols;
+    const rowLabels = rows.map(r => (r.label.length > 20 ? r.label.slice(0, 19) + '…' : r.label));
+    const labelW = Math.min(170, Math.max(80, ...rowLabels.map(l => textWidth(l, 12) + 16)));
+    const avail = (opts.width || width(container)) - labelW - 4;
+    const cellW = Math.max(30, Math.min(84, avail / Math.max(1, cols.length)));
+    // Period labels: one line if they fit the cell, else split over two lines (e.g. "Wk of" / "2025-01-06"),
+    // and if they still don't fit, label every 2nd, 3rd… column so neighbours never touch.
+    const GAP = 10;
+    const oneLine = Math.max(...cols.map(c => textWidth(c, 11))) + GAP;
+    const split = c => { const k = c.lastIndexOf(' '); return k > 0 ? [c.slice(0, k), c.slice(k + 1)] : [c]; };
+    const twoLines = cols.map(split);
+    const twoW = Math.max(...twoLines.map(ls => Math.max(...ls.map(l => textWidth(l, 11))))) + GAP;
+    const useTwo = oneLine > cellW && twoLines.some(ls => ls.length > 1);
+    const every = Math.max(1, Math.ceil((useTwo ? twoW : oneLine) / cellW));
+    const cellH = 30, top = useTwo ? 38 : 24;
+    const W = labelW + cellW * cols.length + 4, H = top + rows.length * cellH + 4;
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': opts.name, class: 'chart heatmap' }, container);
+    const vals = [];
+    rows.forEach(r => r.cells.forEach(c => { if (c.value != null && c.count) vals.push(c.value); }));
+    if (!vals.length) { el('text', { x: W / 2, y: H / 2, 'text-anchor': 'middle', class: 'axis-label' }, svg).textContent = 'No data for this selection'; return svg; }
+    // Scale to the 5th–95th percentile so one extreme cell doesn't wash out the rest; extremes take the end steps.
+    const sorted = [...vals].sort((a, b) => a - b);
+    const q = p => sorted[Math.min(sorted.length - 1, Math.round(p * (sorted.length - 1)))];
+    let lo = sorted[0], hi = sorted[sorted.length - 1];
+    if (sorted.length >= 20 && q(0.95) > q(0.05)) { lo = q(0.05); hi = q(0.95); }
+    const clipLo = sorted[0] < lo, clipHi = sorted[sorted.length - 1] > hi;
+    const step = v => (hi === lo ? 4 : Math.max(0, Math.min(8, Math.round(((v - lo) / (hi - lo)) * 8))));
+    const fmt = opts.fmt || (v => DL.fmt.num(v));
+    const showVals = cellW >= 56;
+    cols.forEach((c, j) => {
+      if (j % every) return;
+      const t = el('text', { x: labelW + j * cellW + cellW / 2, y: useTwo ? 13 : 14, 'text-anchor': 'middle', class: 'axis-label' }, svg);
+      const lines = useTwo ? twoLines[j] : [c];
+      lines.forEach((l, k) => { const sp = el('tspan', { x: labelW + j * cellW + cellW / 2, dy: k ? 13 : 0 }, t); sp.textContent = l; });
+      el('title', {}, t).textContent = c;
+    });
+    rows.forEach((r, i) => {
+      const y = top + i * cellH;
+      const g = el('g', { class: 'heat-row' }, svg);
+      el('text', { x: labelW - 8, y: y + cellH / 2 + 4, 'text-anchor': 'end', class: 'bar-label' }, g).textContent = rowLabels[i];
+      r.cells.forEach((c, j) => {
+        const x = labelW + j * cellW, empty = c.value == null || !c.count;
+        const s = empty ? null : step(c.value);
+        const cell = el('rect', { x, y, width: cellW, height: cellH, rx: 3, class: empty ? 'heat-cell heat-empty' : `heat-cell s${s}` }, g);
+        if (empty) el('text', { x: x + cellW / 2, y: y + cellH / 2 + 4, 'text-anchor': 'middle', class: 'heat-none' }, g).textContent = '–';
+        else if (showVals) el('text', { x: x + cellW / 2, y: y + cellH / 2 + 4, 'text-anchor': 'middle', class: `heat-val s${s}` }, g).textContent = compactNum(c.value);
+        cell.addEventListener('mousemove', e => showTip(e, `<div class="tip-title">${esc(r.label)} · ${esc(cols[j])}</div>` +
+          (empty ? '<div class="tip-row"><span>No records</span></div>' : `<div class="tip-row"><span>${esc(opts.name)}</span><b>${esc(fmt(c.value))}</b></div><div class="tip-row"><span>Records</span><b>${c.count}</b></div>`)));
+        cell.addEventListener('mouseleave', hideTip);
+      });
+    });
+    const legend = document.createElement('div');
+    legend.className = 'heat-legend';
+    legend.innerHTML = `<span>${clipLo ? '≤ ' : ''}${esc(fmt(lo))}</span><span class="ramp" aria-hidden="true">${Array.from({ length: 9 }, (_, k) => `<i class="s${k}"></i>`).join('')}</span><span>${clipHi ? '≥ ' : ''}${esc(fmt(hi))}</span><span class="none" aria-hidden="true">–</span><span>no records</span>`;
+    container.appendChild(legend);
+    return svg;
+  }
+
+  let measureCtx;
+  function textWidth(str, px) {
+    measureCtx = measureCtx || document.createElement('canvas').getContext('2d');
+    measureCtx.font = `${px}px "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif`;
+    return measureCtx.measureText(String(str)).width;
+  }
+
+  function compactNum(v) {
+    const a = Math.abs(v);
+    if (a >= 1e9) return (v / 1e9).toFixed(1).replace(/\.0$/, '') + 'B';
+    if (a >= 1e6) return (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+    if (a >= 1e4) return Math.round(v / 1e3) + 'k';
+    if (a >= 1e3) return (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'k';
+    return a >= 100 ? String(Math.round(v)) : String(+v.toFixed(1));
+  }
+
+  DL.charts = { line, bars, histogram, columns, heatmap, metricColor, hideTip };
 })(window.DL);

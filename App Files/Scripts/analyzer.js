@@ -305,6 +305,29 @@ window.DL = window.DL || {};
       .sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity));
   }
 
+  /**
+   * A measure split by group and period, for heatmaps. Keeps the latest maxP periods and the top maxG groups.
+   * Returns { cols:[label], rows:[{label, cells:[{value,count}]}], periods, groups } (periods/groups = totals before trimming).
+   */
+  function segmentTime(ds, dateIdx, dimIdx, metricIdx, gran, rowIdx, win, maxP = 24, maxG = 10) {
+    const idx = rowIdx || ds.rows.map((_, i) => i);
+    const all = timeSeries(ds, dateIdx, metricIdx, gran, idx, win);
+    const periods = all.slice(-maxP);
+    const groups = segment(ds, dimIdx, metricIdx, idx);
+    const shown = groups.slice(0, maxG);
+    const byKey = new Map(shown.map(g => [g.key, []]));
+    idx.forEach(i => {
+      let k = ds.rows[i][dimIdx];
+      k = k == null ? '(missing)' : typeof k === 'boolean' ? (k ? 'Yes' : 'No') : String(k);
+      const list = byKey.get(k); if (list) list.push(i);
+    });
+    const rows = shown.map(g => {
+      const at = new Map(timeSeries(ds, dateIdx, metricIdx, gran, byKey.get(g.key), win).map(p => [p.t, p]));
+      return { label: g.key, cells: periods.map(p => { const q = at.get(p.t); return q && q.count ? { value: q.value, count: q.count } : { value: null, count: 0 }; }) };
+    });
+    return { cols: periods.map(p => p.label), rows, periods: all.length, groups: groups.length };
+  }
+
   // ---------- full analysis ----------
   function analyze(ds, validation) {
     const cols = ds.columns, n = ds.rows.length;
@@ -436,6 +459,6 @@ window.DL = window.DL || {};
     return out;
   }
 
-  DL.analyzer = { analyze, stats, timeSeries, trendWindow, segment, growth, seriesAnomalies, autoGranularity, aggKind, periodLabel };
+  DL.analyzer = { analyze, stats, timeSeries, trendWindow, segment, segmentTime, growth, seriesAnomalies, autoGranularity, aggKind, periodLabel };
   DL.fmt = { num: fmtNum, pct: fmtPct, share: fmtShare, value: fmtValue };
 })(window.DL);
