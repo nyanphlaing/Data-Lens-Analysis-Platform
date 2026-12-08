@@ -236,6 +236,9 @@ td.null { color: var(--text-3); font-style: italic; }
 tr.flag td { background: var(--bad-soft); }
 tbody tr:hover td { background: var(--surface-2); }
 .pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.pager-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pager-go { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); margin: 0 4px; white-space: nowrap; }
+.pager-go input { width: 5.5em; text-align: center; padding: 4px 6px; }
 
 /* ---------- quality ---------- */
 .score-ring { display: flex; align-items: center; gap: 20px; }

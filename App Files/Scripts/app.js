@@ -507,7 +507,7 @@
     const flagged = new Set(A.anomalies.items.map(a => a.row + ':' + a.col));
     const st = { page: 0, q: '', size: 100 };
     $('#view-data').innerHTML = `<div class="controls"><div class="control grow"><label for="dSearch">Search rows</label><input id="dSearch" type="search" placeholder="Type to filter…"></div><div class="control" style="min-width:auto"><label>&nbsp;</label><button class="btn" id="dDl">Download cleaned CSV</button></div></div>
-      <div class="table-wrap" id="dTable"></div><div class="pager"><span class="muted small" id="dInfo"></span><div><button class="btn" id="dPrev">← Prev</button> <button class="btn" id="dNext">Next →</button></div></div>`;
+      <div class="table-wrap" id="dTable"></div><div class="pager"><span class="muted small" id="dInfo"></span><div class="pager-nav"><button class="btn" id="dFirst" title="First page">« First</button><button class="btn" id="dPrev">← Prev</button><label class="pager-go" for="dPage">Page <input id="dPage" type="number" min="1" step="1" inputmode="numeric" aria-label="Go to page"> of <span id="dPages">1</span></label><button class="btn" id="dNext">Next →</button><button class="btn" id="dLast" title="Last page">Last »</button></div></div>`;
     const typeBadge = c => `<span class="badge ${c.type === 'number' ? 'type-number' : ''}" style="font-size:10px;padding:0 6px;margin-left:4px">${c.role === 'id' ? 'id' : c.type}</span>`;
     const draw = () => {
       const q = st.q.toLowerCase();
@@ -520,13 +520,27 @@
         const c = ds.columns[ci], f = flagged.has(i + ':' + ci);
         return `<td data-col="${ci}" class="${c.type === 'number' ? 'n' : ''}${v == null ? ' null' : ''}"${f ? ' style="background:var(--bad-soft);font-weight:600" title="Flagged as anomaly"' : ''}>${v == null ? 'empty' : esc(c.type === 'number' ? (c.role === 'id' ? String(v) : v.toLocaleString(undefined, { maximumFractionDigits: 6 }) + (c.percent ? '%' : '')) : F.value(v, c))}</td>`;
       }).join('')}</tr>`).join('')}</tbody></table>`;
-      $('#dInfo').textContent = `${idx.length.toLocaleString()} row(s)${q ? ' matching' : ''} · page ${st.page + 1} of ${pages} · anomalies highlighted in red`;
-      $('#dPrev').disabled = st.page === 0; $('#dNext').disabled = st.page >= pages - 1;
+      $('#dInfo').textContent = `${idx.length.toLocaleString()} row(s)${q ? ' matching' : ''} · ${st.size} per page · anomalies highlighted in red`;
+      st.pages = pages;
+      $('#dPrev').disabled = $('#dFirst').disabled = st.page === 0;
+      $('#dNext').disabled = $('#dLast').disabled = st.page >= pages - 1;
+      const pg = $('#dPage'); pg.max = pages; pg.value = st.page + 1; pg.disabled = pages === 1;
+      $('#dPages').textContent = pages.toLocaleString();
+    };
+    // Typed page number: applied on Enter or when the box loses focus; out-of-range numbers are clamped.
+    const goTo = () => {
+      const n = parseInt($('#dPage').value, 10);
+      st.page = Number.isFinite(n) ? Math.min(Math.max(n, 1), st.pages) - 1 : st.page;
+      draw();
     };
     let t;
     $('#dSearch').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { st.q = e.target.value; st.page = 0; draw(); }, 150); });
     $('#dPrev').addEventListener('click', () => { st.page--; draw(); });
     $('#dNext').addEventListener('click', () => { st.page++; draw(); });
+    $('#dFirst').addEventListener('click', () => { st.page = 0; draw(); });
+    $('#dLast').addEventListener('click', () => { st.page = st.pages - 1; draw(); });
+    $('#dPage').addEventListener('change', goTo);
+    $('#dPage').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); goTo(); } });
     $('#dDl').addEventListener('click', downloadCSV);
     draw();
 
