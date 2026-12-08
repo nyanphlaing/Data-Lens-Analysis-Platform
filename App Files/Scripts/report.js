@@ -156,13 +156,30 @@ window.DL = window.DL || {};
       return [`<b>${esc(p.name)}</b>`, p.type, p.role, F().share(1 - p.missingPct), p.unique.toLocaleString(), esc(summary)];
     }), [3, 4]));
 
-    // ---------- Method ----------
-    parts.push(`<h2>${sec++}. Method &amp; notes</h2><ul>
-      <li>All processing happened locally in the browser; no data was uploaded anywhere.</li>
-      <li>Additive measures (sales, revenue, units…) are summed per period; rates, prices and scores are averaged.</li>
-      <li>Trend change is measured on a straight-line fit across all periods, which is less sensitive to a single unusual first or last period than a simple first-vs-last comparison.</li>
-      <li>The most recent period may be incomplete; treat its change versus the previous period with caution.</li>
-      <li>ID-like columns (${esc(cols.filter(c => c.role === 'id').map(c => c.name).join(', ') || 'none')}) were kept but not analysed as measures.</li></ul>`);
+    // ---------- Limitations & caveats (only the points that apply to this dataset) ----------
+    const notes = [];
+    const summed = A.measures.filter(i => AN().aggKind(cols[i]) === 'sum').map(i => cols[i].name);
+    const averaged = A.measures.filter(i => AN().aggKind(cols[i]) === 'mean').map(i => cols[i].name);
+    if (summed.length || averaged.length) notes.push(`<b>How measures are combined.</b> ${summed.length ? `Added up per period and group: ${esc(summed.join(', '))}.` : ''}${averaged.length ? ` Averaged, because adding them up would not be meaningful (rates, prices, scores): ${esc(averaged.join(', '))}.` : ''} If a measure is combined the wrong way, change it with Adjust columns.`);
+    const gappy = A.measures.filter(i => A.profiles[i].missingPct >= 0.05);
+    if (gappy.length) notes.push(`<b>Missing values.</b> ${gappy.map(i => `${esc(cols[i].name)} is empty in ${F().share(A.profiles[i].missingPct, 0)} of records`).join('; ')}. Totals and averages use only the filled values, so ${gappy.length > 1 ? 'these totals' : 'this total'} may be understated.`);
+    if (A.time) {
+      const T = A.time, cs = T.count.series;
+      if (T.win.excluded) notes.push(`<b>Records left out of trends.</b> ${T.win.excluded.toLocaleString()} record(s) with a future or outlying date are excluded from the trend lines and period tables, but are still counted in the key figures.`);
+      if (cs.length >= 3) {
+        const prev = cs.slice(0, -1).map(p => p.count).sort((x, y) => x - y), med = prev[Math.floor(prev.length / 2)], last = cs[cs.length - 1];
+        if (med && last.count < med * 0.5) notes.push(`<b>The latest ${T.gran} looks incomplete.</b> ${esc(last.label)} has ${last.count.toLocaleString()} record(s) against a typical ${med.toLocaleString()}, so its change versus the previous ${T.gran} probably reflects missing data rather than a real drop.`);
+      }
+      if (cs.length < 4) notes.push(`<b>Short history.</b> The data covers only ${cs.length} ${T.gran}(s), so trend and growth figures are indicative only.`);
+      notes.push(`<b>Trend change</b> is measured on a straight line fitted across all ${T.gran}s, so one unusual first or last ${T.gran} does not distort it. A low R² (below about 0.3) on a trend chart means the data does not follow a clear trend.`);
+    } else notes.push('<b>No date column was found</b>, so trends and growth over time could not be measured.');
+    if (A.n < 30) notes.push(`<b>Small dataset.</b> With ${A.n} records, averages, correlations and outlier flags can change noticeably with a few more rows.`);
+    if (meta.currency && meta.currency.mixed && !meta.currency.converted) notes.push('<b>Mixed currencies.</b> Amounts in different currencies were added together as they are; totals are not meaningful until they are converted.');
+    if (meta.scale && meta.scale.kept.length) notes.push(`<b>Possible unit or scale mismatch</b> left as is in ${esc(meta.scale.kept.join(', '))}; totals that combine these files may be distorted.`);
+    const ids = cols.filter(c => c.role === 'id').map(c => c.name);
+    const texts = cols.filter(c => c.type === 'text' && c.role !== 'id' && !c.source).map(c => c.name);
+    if (ids.length || texts.length) notes.push(`<b>Columns not analysed.</b> ${ids.length ? `Identifiers kept for reference only: ${esc(ids.join(', '))}.` : ''}${texts.length ? ` Free text with too many different values to group by: ${esc(texts.join(', '))}.` : ''}`);
+    parts.push(`<h2>${sec++}. Limitations &amp; caveats</h2><p>Points to keep in mind when using the figures in this report.</p><ul>${notes.map(n => `<li>${n}</li>`).join('')}</ul>`);
 
     return parts.join('\n');
   }

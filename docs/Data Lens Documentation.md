@@ -383,7 +383,7 @@ The same analysis is written up two ways: a **business report** for decision-mak
 | --- | --- | --- |
 | Reader | Managers, stakeholders | Analysts, auditors |
 | Style | Plain-language prose with numbered figures | Sections, tables and exact statistics |
-| Sections | Summary · Performance over time · Where the results come from · Links between measures · Issues needing attention · Conclusions and recommendations · About the data | Executive summary · Data validation · Cleaning & organisation · Key figures · Trends & growth · Segment analysis · Relationships · Anomalies · Column profiles · Method & notes |
+| Sections | Summary · Performance over time · Where the results come from · Links between measures · Issues needing attention · Conclusions and recommendations · About the data | Executive summary · Data validation · Cleaning & organisation · Key figures · Trends & growth · Segment analysis · Relationships · Anomalies · Column profiles · Limitations & caveats |
 | Charts | Trend, a coarser roll-up (such as quarters), breakdown bars, heatmap | A trend chart per main measure, breakdown bars, heatmap |
 | Extra | Recommendations drawn from the data | Every check, cleaning step and statistic |
 
