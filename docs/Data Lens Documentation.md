@@ -165,7 +165,7 @@ Each column is given a **type** and a **role**, which decide how it is analysed:
 - **Measure** — a number to add up or average, such as Revenue or Units. Prices, rates and scores are averaged rather than totalled.
 - **Dimension** — a category to group by, such as Region or Product (2 to 50 distinct values).
 - **Date** — drives trends and growth over time.
-- **ID** — an order number or code. It is kept in the data but never added up. A first column of plain whole numbers is also treated as an ID when it has no header (Column 1) or is named like a key (hostid, No., Number, Store number), even when values repeat, as a foreign key does. Counts such as Units or Qty stay measures.
+- **ID** — an order number or code. It is kept in the data but never added up. A first column of plain whole numbers is also treated as an ID when it has no header (Column 1) or is named like a key (hostid, No., Number, Store number), even when values repeat, as a foreign key does. Counts such as Units or Qty, and amounts such as Paid, stay measures.
 - **Text** — free text such as notes, kept but not analysed.
 
 When a file has no header row, its columns are named Column 1, Column 2… and a hint on the results page offers **✎ Name the columns**, which opens [Adjust columns](#adjust-columns) with those columns highlighted for renaming.

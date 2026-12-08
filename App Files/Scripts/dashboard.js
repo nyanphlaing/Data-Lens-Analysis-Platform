@@ -145,7 +145,13 @@ window.DL = window.DL || {};
       k.push(kpi('Median', fmt(s.median), `middle value`));
       k.push(kpi('Highest', fmt(s.max), `lowest ${fmt(s.min)}`));
     }
-    k.push(kpi('Records', rows.length.toLocaleString(), rows.length === ds.rows.length ? 'all rows' : `of ${ds.rows.length.toLocaleString()} total (filtered)`));
+    // With no filter of the user's own, rows can still be left out by the default date range: records with no date,
+    // or stray dates far from the rest (e.g. a typo in 2031). Say so instead of calling it "filtered".
+    const untouched = state.filterDim < 0 && (!A.time || (state.from === V().fmtDate(A.time.minT) && state.to === V().fmtDate(A.time.maxT)));
+    const left = ds.rows.length - rows.length;
+    k.push(kpi('Records', rows.length.toLocaleString(), !left ? 'all rows'
+      : untouched ? `<span title="Records with no date or a date far outside the main range (see Anomalies) are kept in the data but left out of the dashboard's date range">of ${ds.rows.length.toLocaleString()} · ${left.toLocaleString()} with ${left === 1 ? 'an outlying or missing date' : 'outlying or missing dates'} left out</span>`
+      : `of ${ds.rows.length.toLocaleString()} total (filtered)`));
     const periodAnoms = g ? AN().seriesAnomalies(series, { slope: g.slope, intercept: g.intercept }) : [];
     const anomTotal = anoms.length + periodAnoms.length;
     ctx.root.style.setProperty('--series-1', metricColor(m));
