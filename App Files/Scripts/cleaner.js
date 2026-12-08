@@ -7,7 +7,10 @@ window.DL = window.DL || {};
   const V = DL.values;
 
   const TOTAL_RE = /^(grand\s*)?(sub[\s-]?)?totals?:?$|^sum:?$/i;
-  const ID_NAME_RE = /(^|[\s_\-.])(id|uuid|guid|key|code|sku|zip|postcode|postal|phone|tel|mobile|invoice\s*no|order\s*no|ref)([\s_\-.#]|$)|^(no|#|s\/?n|row)$|_id$|Id$/i;
+  // Extra key-like names, only trusted for the first column: "hostid", "custkey", "No.", "Number", "Host number".
+  // Compound words are matched against known nouns so "Paid" or "Valid" never look like "…id".
+  const KEY_NAME_RE = /^(no|nr|num|number)\.?$|^(host|user|item|row|record|node|site|page|doc|account|acct|cust|customer|client|product|prod|order|entity|object|member|emp|employee|student|patient|store|branch|loc|location|txn|trans|invoice|ticket|case|asset|device|session|event|vendor|supplier)(id|key|no|num|nr|code)$|\b(number|no\.?|nr\.?)$/i;
+  const ID_NAME_RE =/(^|[\s_\-.])(id|uuid|guid|key|code|sku|zip|postcode|postal|phone|tel|mobile|invoice\s*no|order\s*no|ref)([\s_\-.#]|$)|^(no|#|s\/?n|row)$|_id$|Id$/i;
 
   function normHeader(h) {
     return String(h == null ? '' : h).replace(/^﻿/, '').replace(/\s+/g, ' ').trim();
@@ -264,7 +267,12 @@ window.DL = window.DL || {};
           const sorted = [...nonNull].sort((a, b) => a - b);
           sequential = (sorted[sorted.length - 1] - sorted[0]) === sorted.length - 1;
         }
-        col.role = (ID_NAME_RE.test(name) && allInt) || sequential ? 'id' : 'measure';
+        // A leading column of plain whole numbers named like a key, or with no header at all, is an
+        // identifier (e.g. "hostid" in a headerless export) — even when values repeat (a foreign key).
+        const plainInts = allInt && present.every(v => /^\d+$/.test(v));
+        const keyName = ID_NAME_RE.test(name) || KEY_NAME_RE.test(name) || /^Column \d+$/.test(name);   // "Column 1" = generated (no header, also after merging)
+        const leadingKey = ci === 0 && plainInts && keyName;
+        col.role = (ID_NAME_RE.test(name) && allInt) || sequential || leadingKey ? 'id' : 'measure';
       } else if ((col.type === 'text' || col.type === 'category') && ID_NAME_RE.test(name) && col.unique > n * 0.8) {
         col.role = 'id'; col.type = 'text';
       } else if (col.type === 'text' && col.unique === nonNull.length && nonNull.length > 5 && /^[A-Za-z]{0,5}[-_#]?\d+$/.test(String(nonNull[0]))) {

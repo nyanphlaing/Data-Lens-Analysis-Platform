@@ -13,22 +13,70 @@ window.DL = window.DL || {};
     return v == null || NULL_TOKENS.has(String(v).trim().toLowerCase());
   }
 
-  /** Pick the delimiter that gives the most consistent column count across the first lines. */
+  /** Most common field count among the sample lines and the share of lines that have it. */
+  function modeOf(counts) {
+    const freq = {};
+    counts.forEach(c => { freq[c] = (freq[c] || 0) + 1; });
+    const [mode, modeCount] = Object.entries(freq).sort((a, b) => b[1] - a[1])[0];
+    return { mode: +mode, share: modeCount / counts.length, modeCount };
+  }
+
+  const WS_SHARE = 0.9;
+
+  /**
+   * Pick the delimiter that gives the most consistent column count across the first lines.
+   * Standard delimiters (, ; tab |) win whenever one of them is consistent. Only when none is
+   * (fewer than 90% of lines share a field count) do we try runs of spaces, and accept them only
+   * if at least 90% of lines split into the same number (≥2) of fields — so prose and normal CSVs
+   * with spaces inside values are never split on spaces. Returns ' ' for space-separated text.
+   */
   function detectDelimiter(text) {
     const sample = text.split(/\r\n|\n|\r/).filter(l => l.trim()).slice(0, 30);
     const candidates = [',', ';', '\t', '|'];
-    let best = ',', bestScore = -1;
+    let best = ',', bestScore = -1, bestShare = 0;
     for (const d of candidates) {
       const counts = sample.map(l => splitLineQuick(l, d));
       if (!counts.length) continue;
-      const freq = {};
-      counts.forEach(c => { freq[c] = (freq[c] || 0) + 1; });
-      const [mode, modeCount] = Object.entries(freq).sort((a, b) => b[1] - a[1])[0];
-      if (+mode < 2) continue;
-      const score = modeCount * Math.log2(+mode + 1);
-      if (score > bestScore) { bestScore = score; best = d; }
+      const { mode, share, modeCount } = modeOf(counts);
+      if (mode < 2) continue;
+      const score = modeCount * Math.log2(mode + 1);
+      if (score > bestScore) { bestScore = score; best = d; bestShare = share; }
+    }
+    if (sample.length && bestShare < WS_SHARE) {
+      const ws = modeOf(sample.map(countWhitespaceFields));
+      if (ws.mode >= 2 && ws.share >= WS_SHARE) return ' ';
     }
     return best;
+  }
+
+  /**
+   * True when a .txt file reads like documentation (a README, credits, notes) rather than a table:
+   * either no separator splits its lines consistently and few words are numbers, or it splits
+   * consistently but holds no numbers at all (e.g. a bulleted list of names).
+   */
+  function looksLikeDocumentation(text, name) {
+    if (!/\.txt$/i.test(name || '')) return false;
+    const lines = text.split(/\r\n|\n|\r/).filter(l => l.trim()).slice(0, 80);
+    if (lines.length < 3) return false;
+    const d = detectDelimiter(text);
+    const counts = lines.map(l => (d === ' ' ? countWhitespaceFields(l) : splitLineQuick(l, d)));
+    const { mode, share } = modeOf(counts);
+    const tabular = mode >= 2 && share >= WS_SHARE;
+    const tokens = lines.join(' ').split(/[\s,;|]+/).filter(Boolean);
+    const numeric = tokens.filter(t => /^[-+(]?[$€£¥]?\d[\d.,:/%]*\)?$/.test(t)).length / Math.max(1, tokens.length);
+    return tabular ? numeric < 0.02 : numeric < 0.35;
+  }
+
+  /** Field count when runs of spaces/tabs separate fields (quotes respected, ends trimmed). */
+  function countWhitespaceFields(line) {
+    let n = 0, q = false, inField = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (q) { if (c === '"') q = false; continue; }
+      if (c === ' ' || c === '\t') { inField = false; continue; }
+      if (!inField) { n++; inField = true; if (c === '"') q = true; }
+    }
+    return n;
   }
 
   function splitLineQuick(line, d) {
@@ -41,10 +89,15 @@ window.DL = window.DL || {};
     return n;
   }
 
-  /** RFC-4180 style parser: quoted fields, escaped quotes, embedded newlines, CRLF. */
+  /**
+   * RFC-4180 style parser: quoted fields, escaped quotes, embedded newlines, CRLF.
+   * With delimiter ' ' (space-separated text), any run of spaces/tabs is one separator,
+   * leading/trailing whitespace on a line is ignored and quoted fields keep their spaces.
+   */
   function parseCSV(text, delimiter) {
+    const ws = delimiter === ' ';
     const rows = [];
-    let row = [], field = '', i = 0, inQuotes = false;
+    let row = [], field = '', i = 0, inQuotes = false, quoted = false;
     const len = text.length;
     while (i < len) {
       const c = text[i];
@@ -55,10 +108,17 @@ window.DL = window.DL || {};
         }
         field += c; i++; continue;
       }
-      if (c === '"' && field.trim() === '') { inQuotes = true; field = ''; i++; continue; }
+      if (c === '"' && field.trim() === '') { inQuotes = true; quoted = true; field = ''; i++; continue; }
+      if (ws && (c === ' ' || c === '\t')) {
+        while (i < len && (text[i] === ' ' || text[i] === '\t')) i++;
+        const atLineEnd = i >= len || text[i] === '\r' || text[i] === '\n';
+        const atLineStart = !row.length && field === '' && !quoted;
+        if (!atLineStart && !atLineEnd) { row.push(field); field = ''; quoted = false; }
+        continue;
+      }
       if (c === delimiter) { row.push(field); field = ''; i++; continue; }
       if (c === '\r' || c === '\n') {
-        row.push(field); rows.push(row); row = []; field = '';
+        row.push(field); rows.push(row); row = []; field = ''; quoted = false;
         if (c === '\r' && text[i + 1] === '\n') i++;
         i++; continue;
       }
@@ -230,6 +290,6 @@ window.DL = window.DL || {};
   }
   const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  DL.parser = { detectDelimiter, parseCSV, binaryRatio, isNullToken };
+  DL.parser = { detectDelimiter, parseCSV, binaryRatio, isNullToken, looksLikeDocumentation };
   DL.values = { parseNumber, parseDate, detectDateOrder, parseBool, fmtDate, MONTH_NAMES, detectCurrency, currencySymbol, currencyName, CURRENCIES };
 })(window.DL);

@@ -47,7 +47,10 @@ window.DL = window.DL || {};
     // Measures
     const measures = cols.filter(c => c.type === 'number' && c.role === 'measure');
     check('Numeric measures present', measures.length > 0, measures.length ? measures.map(c => c.name).join(', ') : 'No numeric columns (other than IDs) found', 'error');
-    if (!singleCol && n >= MIN_ROWS && !measures.length) errors.push(err('NO_MEASURES', 'No numeric data to analyse', 'None of the columns contain numbers that can be measured (sales, amounts, counts, scores…). ID-like columns are excluded.', 'Make sure numeric columns contain numbers, not text such as "twelve". Remove unit words mixed into values.'));
+    // An ID column plus one text column (e.g. hostid → hostname) is a lookup table, not data to analyse on its own.
+    const lookupLike = cols.length === 2 && cols.some(c => c.role === 'id') && cols.some(c => c.type === 'text' || c.type === 'category');
+    if (!singleCol && n >= MIN_ROWS && !measures.length && lookupLike) errors.push(err('NO_MEASURES', 'This looks like a lookup table', `It holds only an ID column (${cols.find(c => c.role === 'id').name}) and a name or label for each ID (${cols.find(c => c.role !== 'id').name}), so there are no figures to analyse on their own.`, 'Open it together with the data file that uses these IDs (select both files at once). Data Lens will then add the names to that file\'s rows.'));
+    else if (!singleCol && n >= MIN_ROWS && !measures.length) errors.push(err('NO_MEASURES', 'No numeric data to analyse','None of the columns contain numbers that can be measured (sales, amounts, counts, scores…). ID-like columns are excluded.', 'Make sure numeric columns contain numbers, not text such as "twelve". Remove unit words mixed into values.'));
 
     // Completeness
     const cells = n * cols.length;

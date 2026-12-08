@@ -9,6 +9,8 @@
   const STEPS = ['Reading file', 'Checking file', 'Reading table structure', 'Cleaning & organising data', 'Checking currencies', 'Validating data viability', 'Analysing trends, segments & anomalies', 'Building report & dashboard'];
   let current = null; // { ds, A, meta }
 
+  const DOC_ERROR = name => ({ code: 'DOCUMENTATION', title: 'This looks like documentation, not a table', message: `"${name}" reads like a README or notes file: its lines are sentences or lists, not rows of values.`, fix: 'Open the data file itself. If it came with a README, you can select both together and the README will be skipped.' });
+
   // ---------- storage helpers (best effort; never required) ----------
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
@@ -229,8 +231,9 @@
         await next();
         pre = DL.validator.validateFile(file, text);
         if (pre.length) return fail(pre);
+        if (DL.parser.looksLikeDocumentation(text, file.name)) return fail([DOC_ERROR(file.name)]);
         await next();
-        delim = DL.parser.detectDelimiter(text);
+        delim =DL.parser.detectDelimiter(text);
         raw = DL.parser.parseCSV(text, delim);
       }
       await next();
@@ -316,6 +319,7 @@
             const text = await readText(f);
             const pre2 = DL.validator.validateFile(f, text);
             if (pre2.length) { skipped.push({ name: f.name, reason: pre2[0].title }); continue; }
+            if (DL.parser.looksLikeDocumentation(text, f.name)) { skipped.push({ name: f.name, reason: 'looks like documentation, not a table' }); continue; }
             sources.push({ name: f.name, raw: DL.parser.parseCSV(text, DL.parser.detectDelimiter(text)) });
           }
         } catch (e) {
@@ -419,8 +423,8 @@
     if (A.time) badges.push(`<span class="badge">${esc(V.fmtDate(A.time.minT))} → ${esc(V.fmtDate(A.time.maxT))}</span>`);
     if (A.anomalies.total) badges.push(`<span class="badge bad">${A.anomalies.total} anomalies</span>`);
     if (meta.merge) {
-      const inc = meta.merge.files.filter(f => f.included);
-      badges.unshift(`<span class="badge" title="${esc(inc.map(f => f.label).join(', '))}">⧉ ${inc.length} file${inc.length === 1 ? '' : 's'} merged${inc.length < meta.merge.files.length ? ` · ${meta.merge.files.length - inc.length} skipped` : ''}</span>`);
+      const inc = meta.merge.files.filter(f => f.included && !f.lookup), look = meta.merge.files.filter(f => f.lookup).length;
+      badges.unshift(`<span class="badge" title="${esc(meta.merge.files.filter(f => f.included).map(f => f.label).join(', '))}">⧉ ${inc.length} file${inc.length === 1 ? '' : 's'} merged${look ? ` + ${look} lookup` : ''}${meta.merge.files.some(f => !f.included) ? ` · ${meta.merge.files.filter(f => !f.included).length} skipped` : ''}</span>`);
     }
     const mc = meta.currency || {};
     $('#currencyBtn').textContent = `💱 Currency${mc.target || mc.main ? ': ' + (mc.target || mc.main) : ''}`;
@@ -435,7 +439,12 @@
     $('#resMeta').innerHTML = sheetPicker() + badges.join('');
     bindSheetPicker();
     const w = A.validation.warnings;
-    $('#warnBanner').innerHTML = w.length ? `<div class="banner"><span class="ico">⚠</span><div><b>Data is viable, with ${w.length} note${w.length > 1 ? 's' : ''}:</b><ul>${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>` : '';
+    // Columns still carrying generated names ("Column 1"…) because the file had no header row.
+    const unnamed = ds.columns.filter(c => !c.source && /^Column \d+$/.test(c.name));
+    const nameHint = unnamed.length ? `<div class="banner info"><span class="ico">✎</span><div><b>${unnamed.length === ds.columns.filter(c => !c.source).length ? 'This file has no header row' : 'Some columns had no heading'}</b>, so ${unnamed.length === 1 ? 'one column was' : `${unnamed.length} columns were`} named automatically (${esc(unnamed.slice(0, 4).map(c => c.name).join(', '))}${unnamed.length > 4 ? '…' : ''}). Give ${unnamed.length === 1 ? 'it a real name' : 'them real names'} so charts and reports read clearly. <button type="button" class="btn small-btn" id="nameColsBtn">✎ Name the columns</button></div></div>` : '';
+    $('#warnBanner').innerHTML = nameHint + (w.length ? `<div class="banner"><span class="ico">⚠</span><div><b>Data is viable, with ${w.length} note${w.length > 1 ? 's' : ''}:</b><ul>${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>` : '');
+    const ncb = $('#nameColsBtn');
+    if (ncb) ncb.addEventListener('click', openAdjust);
 
     rendered = {};
     Object.keys(reportCache).forEach(k => delete reportCache[k]);
@@ -555,7 +564,7 @@
           <div class="score-ring"><div class="big" style="color:var(--${tone})">${v.score}</div><div><b>Data quality score</b><div class="muted small">Out of 100 · based on completeness, structure, duplicates, type consistency and size</div><div style="margin-top:6px"><span class="badge good">✓ Viable — report generated</span></div></div></div>
           <h4 style="margin:16px 0 4px">Checks</h4>${checksHTML(v.checks)}</div>
         <div class="card"><div class="card-head"><h3>Before → after</h3></div>
-          ${DL.report.table(['', 'Raw file', 'Cleaned'], [['Lines / records', meta.rawLines.toLocaleString(), A.n.toLocaleString()], ['Columns (widest row)', meta.rawCols.toLocaleString(), ds.columns.length.toLocaleString()], ['Source format', esc(meta.delimiter.length > 1 ? meta.delimiter : `CSV, "${meta.delimiter === '\t' ? 'Tab' : meta.delimiter}" separated`), 'CSV, comma separated'], ['Header row', ds.headerDetected ? 'Detected' : 'Missing (generated)', '✓']], [1, 2])}
+          ${DL.report.table(['', 'Raw file', 'Cleaned'], [['Lines / records', meta.rawLines.toLocaleString(), A.n.toLocaleString()], ['Columns (widest row)', meta.rawCols.toLocaleString(), ds.columns.length.toLocaleString()], ['Source format', esc(meta.delimiter.length > 1 ? meta.delimiter : meta.delimiter === ' ' ? 'Text, space separated' : `CSV, "${meta.delimiter === '\t' ? 'Tab' : meta.delimiter}" separated`), 'CSV, comma separated'], ['Header row', ds.headerDetected ? 'Detected' : 'Missing (generated)', '✓']], [1, 2])}
           <h4 style="margin:16px 0 4px">Cleaning steps applied</h4>
           ${ds.log.length ? DL.report.table(['Step', 'Affected', 'Detail'], ds.log.map(l => [esc(l.step), l.count == null ? '' : l.count.toLocaleString(), `<span class="muted small" style="white-space:normal">${esc(l.detail)}</span>`]), [1]) : '<p class="muted">The data was already clean.</p>'}</div>
       </div>
@@ -566,11 +575,11 @@
 
   function mergeCard(r) {
     const files = r.files;
-    const inc = files.filter(f => f.included);
+    const inc = files.filter(f => f.included && !f.lookup);   // lookup tables add a column but no rows
     const fileRows = files.map(f => [
       `<b>${esc(f.label)}</b>`,
-      f.rows.toLocaleString(), f.cols.toLocaleString(), f.included ? f.mergedRows.toLocaleString() : '—',
-      f.included ? '<span class="badge good">Merged</span>' : `<span class="badge bad">Skipped</span> <span class="muted small" style="white-space:normal">${esc(f.reason)}</span>`,
+      f.rows.toLocaleString(), f.cols.toLocaleString(), f.lookup ? `${f.lookup.matched.toLocaleString()} matched` : f.included ? f.mergedRows.toLocaleString() : '—',
+      f.lookup ? `<span class="badge" title="Used as a lookup table">Lookup</span> <span class="muted small" style="white-space:normal">added "${esc(f.lookup.column)}" by ${esc(f.lookup.key)}</span>` : f.included ? '<span class="badge good">Merged</span>' : `<span class="badge bad">Skipped</span> <span class="muted small" style="white-space:normal">${esc(f.reason)}</span>`,
       `<span class="muted small" style="white-space:normal">${esc([
         ...f.matches.filter(x => x.how !== 'same name').map(x => `${x.from} → ${x.to} (${x.how})`),
         ...(f.added.length ? [`new: ${f.added.join(', ')}`] : [])

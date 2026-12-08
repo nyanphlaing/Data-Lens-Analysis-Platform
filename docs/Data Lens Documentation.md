@@ -90,6 +90,8 @@ Data Lens accepts CSV, TSV, TXT, .xlsx and .xlsm files up to 150 MB, and decides
 ### Reading
 
 - **Text files** (CSV, TSV, TXT): the separator is detected automatically from comma, semicolon, tab or pipe, by picking the one that gives the most consistent column count. The text encoding is detected too (UTF-8, UTF-16, or Windows-1252 for older exports).
+- **Space-separated text** (.txt with columns lined up by spaces, such as `4 nonspam 0.000 j6:N,j9:N`): spaces are used as the separator only as a fallback, when none of the usual separators gives a consistent column count **and** at least 90% of lines split into the same number of fields on spaces. Any run of spaces or tabs counts as one separator, and quoted values keep their spaces. Because of the 90% rule, prose and ordinary CSVs with spaces inside values are never split on spaces. The Validation & cleaning tab shows the format as "Text, space separated".
+- **Documentation files**: a .txt that reads like a README, credits or notes (sentences and lists rather than rows of values) is recognised. Opened on its own it gets a clear "looks like documentation" message; selected together with data files it is simply skipped.
 - **Excel workbooks** (.xlsx, .xlsm): read by a built-in reader, with no add-ons. When a workbook has several sheets, the one with the most data is opened first, and a sheet picker on the results page switches to another.
 - **Not accepted**: old .xls, .ods and .numbers spreadsheets, password-protected workbooks, and binary files renamed to .csv. Each gets a clear message saying what to do instead, usually "open it in Excel and save as .xlsx or CSV".
 
@@ -163,8 +165,10 @@ Each column is given a **type** and a **role**, which decide how it is analysed:
 - **Measure** — a number to add up or average, such as Revenue or Units. Prices, rates and scores are averaged rather than totalled.
 - **Dimension** — a category to group by, such as Region or Product (2 to 50 distinct values).
 - **Date** — drives trends and growth over time.
-- **ID** — an order number or code. It is kept in the data but never added up.
+- **ID** — an order number or code. It is kept in the data but never added up. A first column of plain whole numbers is also treated as an ID when it has no header (Column 1) or is named like a key (hostid, No., Number, Store number), even when values repeat, as a foreign key does. Counts such as Units or Qty stay measures.
 - **Text** — free text such as notes, kept but not analysed.
+
+When a file has no header row, its columns are named Column 1, Column 2… and a hint on the results page offers **✎ Name the columns**, which opens [Adjust columns](#adjust-columns) with those columns highlighted for renaming.
 
 Ambiguous dates such as 01/07/2025 are settled by looking at the other dates in the column: if any day is above 12, the order is clear. If a column is still read wrongly, you can override it with [Adjust columns](#adjust-columns).
 
@@ -183,7 +187,17 @@ The file that shares the most columns with the others sets the starting layout, 
 3. **Close spelling**, which catches small typos ("Reveune" → "Revenue").
 4. **Position**, only for a file with no header row whose column count matches exactly.
 
-A column with no match becomes a new column, left blank for the other files.
+A column with no match becomes a new column, left blank for the other files. If the file that sets the layout has no header row itself, its generated names (Column 1, Column 2…) become the layout.
+
+### Lookup files
+
+Some exports come with a separate mapping file, such as `hostnames.txt` that pairs each host ID with its name. A file with exactly two columns, one of unique whole-number IDs and one of text, is treated as a **lookup table** when it is opened together with other files:
+
+- it is not merged as rows;
+- Data Lens finds the column in the other files whose values match its IDs (at least 80% of them, or 50% when the column names match);
+- it adds the text as a new column (named after the lookup's heading, or after the file name, such as "hostname") to every row with a matching ID.
+
+The Merged files card marks the file as **Lookup** and shows how many rows were matched, and both reports say which column was added. Opened on its own, a lookup file can't be analysed (it has no figures), so the error page says it looks like a lookup table and suggests opening it together with the data file.
 
 ### Which files are skipped
 
@@ -191,7 +205,9 @@ A file is left out, with the reason shown on the results page and in the reports
 
 - it has no data rows (an empty export);
 - fewer than 2 of its columns match, or fewer than half of them (a different layout, such as a staff list among sales files);
-- it has no header row and its column count doesn't match the others.
+- it has no header row and its column count doesn't match the others;
+- it is a .txt that reads like documentation (a README or credits file);
+- it looks like a lookup table, but none of the other files has matching IDs.
 
 ### Dates and duplicates across files
 
@@ -385,7 +401,9 @@ Data Lens Analysis Platform/
 ├── Open Data Lens.bat        double-click to open the app
 ├── README.md                 short project overview
 ├── LICENSE                   MIT licence
+├── CLAUDE.md                 project notes for AI-assisted development
 ├── docs/                     this documentation
+├── tests/                    sample-data regression check (developers only)
 ├── App Files/
 │   ├── index.html            the single page of the app
 │   ├── Styles/styles.css     layout, themes and the colour palette
@@ -397,10 +415,10 @@ Each script does one job and adds its part to a shared `DL` object:
 
 | Script | Job |
 | --- | --- |
-| parser.js | Splits text into rows and columns; reads numbers, dates, percentages and currencies |
+| parser.js | Splits text into rows and columns (including space-separated text), spots documentation files; reads numbers, dates, percentages and currencies |
 | xlsx.js | Reads Excel workbooks using the browser's built-in unzip |
 | cleaner.js | Finds the table, cleans values, decides each column's type and role |
-| merge.js | Matches columns across files, merges them, removes cross-file duplicates |
+| merge.js | Matches columns across files, merges them, removes cross-file duplicates, joins lookup files by ID |
 | validator.js | File checks, viability checks and the quality score |
 | currency.js | Detects currencies, the conversion window, exchange rates |
 | scale.js | Detects unit and scale mismatches between files, the fix window |
@@ -412,6 +430,8 @@ Each script does one job and adds its part to a shared `DL` object:
 | report.js | The technical report and the HTML export |
 | sample.js | The built-in sample files |
 | app.js | Runs the pipeline, the screens, buttons, downloads and history |
+
+For developers, `node tests/regression.js` runs every sample file and merge set through the parse, clean and validate steps and compares the results with a saved baseline, so a change to the detection rules can't silently alter how existing files are read.
 
 The app needs a recent Chrome, Edge, Firefox or Safari. Reading Excel files relies on the browser's built-in unzip support, and a few colour effects need versions from 2023 onwards.
 
@@ -445,6 +465,7 @@ The start page also has two built-in samples: a messy sales file and a non-viabl
 - **Formats** — no .xls, .ods, .numbers or password-protected workbooks. Save them as .xlsx or CSV first.
 - **Units within one file** — the units and scale check compares merged files. A single file that changes units partway through is not checked.
 - **Same name, different meaning** — if two files both say "Revenue" but one is before tax and the other after, nothing in the data shows it.
+- **Headerless whole-number first column** — in a file with no header row, a first column of whole numbers is read as an ID. If it is really a count, set it back to a measure with Adjust columns.
 - **Codes vs names** — "N" in one file and "North" in another are treated as different groups. Only spelling variants are merged.
 - **Correlation is not cause** — linked measures are reported as associations only.
 
@@ -463,6 +484,7 @@ The start page also has two built-in samples: a messy sales file and a non-viabl
 | Correlation (r) | How strongly two measures move together, from −1 to +1 |
 | Anomaly | A value or period far enough from the usual pattern to be worth checking |
 | Cleaning log | The list of every automatic change made to the data, with counts |
+| Lookup table | A two-column file (an ID and a name) whose names are added to the matching rows of the other files |
 | Source File | The column added to merged data that names each row's original file |
 | Okabe-Ito | A set of colours designed to stay distinguishable with colour-blindness |
 | Cividis | A colour scale from dark blue to yellow that reads correctly with colour-blindness and in grayscale |

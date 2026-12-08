@@ -42,9 +42,9 @@ window.DL = window.DL || {};
   }
 
   function mergeSentence(r) {
-    const inc = r.files.filter(f => f.included);
-    const skip = r.files.length - inc.length;
-    return `The data was combined from ${plural(inc.length, 'file')} (${inc.map(f => esc(f.label)).join(', ')}), lining up columns with matching or equivalent names${r.duplicatesAcross ? ` and counting ${plural(r.duplicatesAcross, 'record')} that appeared in more than one file only once` : ''}.${skip ? ` ${plural(skip, 'file')} did not match the layout and ${skip === 1 ? 'was' : 'were'} left out.` : ''}`;
+    const inc = r.files.filter(f => f.included && !f.lookup);
+    const look = r.files.filter(f => f.lookup);
+    return `${inc.length === 1 ? `The data came from ${esc(inc[0].label)}` : `The data was combined from ${plural(inc.length, 'file')} (${inc.map(f => esc(f.label)).join(', ')}), lining up columns with matching or equivalent names`}${r.duplicatesAcross ? ` and counting ${plural(r.duplicatesAcross, 'record')} that appeared in more than one file only once` : ''}.${look.map(f => ` ${esc(f.label)} was used as a lookup table, adding "${esc(f.lookup.column)}" to ${f.lookup.matched.toLocaleString()} of ${f.lookup.total.toLocaleString()} records by matching ${esc(f.lookup.key)}.`).join('')}${r.files.filter(f => !f.included).map(f => ` ${esc(f.label)} was left out (${esc(String(f.reason || 'it did not fit').replace(/^./, c => c.toLowerCase()))}).`).join('')}`;
   }
 
   function build(ds, A, meta) {

@@ -9,6 +9,7 @@ window.DL = window.DL || {};
   const esc = DL.util.esc;
   const V = DL.values;
 
+  const GEN_RE = /^Column \d+$/;   // names generated for a file with no header row
   const USES = [
     ['auto', 'Automatic'],
     ['measure', 'Measure — number to total / average'],
@@ -58,7 +59,7 @@ window.DL = window.DL || {};
       const o = cc[r.key] || {};
       const use = o.use || 'auto';
       return `<tr data-i="${i}">
-        <td><b>${esc(r.key)}</b>${r.name !== r.key ? `<div class="muted small">shown as "${esc(r.name)}"</div>` : ''}</td>
+        <td><b>${esc(r.key)}</b>${r.name !== r.key ? `<div class="muted small">shown as "${esc(r.name)}"</div>` : GEN_RE.test(r.key) ? '<div class="muted small">No heading in the file — name it under Rename</div>' : ''}</td>
         <td class="muted small">${esc(r.ex)}</td>
         <td><span class="badge">${esc(r.det)}</span></td>
         <td><select class="adj-use" aria-label="Use ${esc(r.key)} as">${USES.map(([v, l]) => `<option value="${v}"${v === use ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></td>
@@ -66,7 +67,7 @@ window.DL = window.DL || {};
           <option value="auto"${!o.dateOrder || o.dateOrder === 'auto' ? ' selected' : ''}>Auto</option>
           <option value="dmy"${o.dateOrder === 'dmy' ? ' selected' : ''}>Day first (31/12)</option>
           <option value="mdy"${o.dateOrder === 'mdy' ? ' selected' : ''}>Month first (12/31)</option></select></td>
-        <td><input class="adj-rename" type="text" placeholder="${esc(r.key)}" value="${esc(o.rename || '')}" aria-label="New name for ${esc(r.key)}"></td>
+        <td><input class="adj-rename${GEN_RE.test(r.key) && !o.rename ? ' adj-needs-name' : ''}" type="text" placeholder="${GEN_RE.test(r.key) ? 'Type a name, e.g. Host ID' : esc(r.key)}" value="${esc(o.rename || '')}" aria-label="New name for ${esc(r.key)}"></td>
       </tr>`;
     }).join('');
 
@@ -80,7 +81,7 @@ window.DL = window.DL || {};
           const man = (corrections.mapping || {})[f.label] || {};
           const cur = h => { const m = (f.mapping || []).find(x => x.from === h); return m ? (m.to === '__ignore' ? 'ignored' : m.to) : null; };
           return `<details class="adj-file" data-f="${fi}"${!f.included || Object.keys(man).length ? ' open' : ''}>
-            <summary><b>${esc(f.label)}</b> ${f.included ? '<span class="badge good">Merged</span>' : `<span class="badge bad">Skipped</span> <span class="muted small">${esc(f.reason)}</span>`}</summary>
+            <summary><b>${esc(f.label)}</b> ${f.lookup ? '<span class="badge">Lookup</span>' : f.included ? '<span class="badge good">Merged</span>' : `<span class="badge bad">Skipped</span> <span class="muted small">${esc(f.reason)}</span>`}</summary>
             <table class="adj-table"><thead><tr><th>Column in this file</th><th>Goes into</th></tr></thead><tbody>
             ${f.headers.map((h, hi) => {
               const v = man[h] || '';
@@ -100,6 +101,7 @@ window.DL = window.DL || {};
         <button class="btn ghost" value="cancel" aria-label="Close">✕</button></div>
       <div class="adj-body">
         <h3 class="adj-h">Columns</h3>
+        ${rows.some(r => GEN_RE.test(r.key)) ? '<p class="banner info small" style="margin:0 0 10px"><span class="ico">✎</span><span>Columns named <b>Column 1, Column 2…</b> had no heading in the file. Type a real name in the <b>Rename</b> box and it is used everywhere: dashboard, reports and downloads.</span></p>' : ''}
         <div class="table-wrap"><table class="adj-table"><thead><tr><th>Column</th><th>Example values</th><th>Detected as</th><th>Use as</th><th>Date order</th><th>Rename</th></tr></thead><tbody>${colRows}</tbody></table></div>
         ${mergeHTML}
       </div>

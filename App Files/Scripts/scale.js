@@ -55,7 +55,7 @@ window.DL = window.DL || {};
   function analyse(ds, merge, cur) {
     const out = { findings: [], srcIdx: ds.columns.findIndex(c => c.source) };
     if (!merge || out.srcIdx < 0) return out;
-    const files = merge.files.filter(f => f.included);
+    const files = merge.files.filter(f => f.included && !f.lookup);
     if (files.length < 2) return out;
     const skipMoney = cur && cur.info && cur.info.mixed && !(cur.s && cur.s.convert);
     const moneyNames = new Set(skipMoney ? cur.info.money.map(m => m.name) : []);

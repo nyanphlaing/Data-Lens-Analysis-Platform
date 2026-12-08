@@ -1,0 +1,563 @@
+{
+ "files": {
+  "Currency Tests\\1 - One Column, Mixed Symbols.csv": {
+   "delimiter": ",",
+   "rawRows": 81,
+   "rows": 80,
+   "cols": 5,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Order Date:date/time | Customer:category/dimension | Product:category/dimension | Units:number/measure | Amount:number/measure"
+  },
+  "Currency Tests\\2 - Three Stores in Different Currencies (Open Together)\\EU Store Q1 2025.xlsx": {
+   "delimiter": "excel:Sales",
+   "rawRows": 101,
+   "rows": 100,
+   "cols": 5,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Product:category/dimension | Quantity:number/measure | Unit Price (EUR):number/measure | Revenue (EUR):number/measure"
+  },
+  "Currency Tests\\2 - Three Stores in Different Currencies (Open Together)\\UK Store Q1 2025.csv": {
+   "delimiter": ",",
+   "rawRows": 91,
+   "rows": 90,
+   "cols": 5,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Product:category/dimension | Qty:number/measure | Unit Price:number/measure | Sales (£):number/measure"
+  },
+  "Currency Tests\\2 - Three Stores in Different Currencies (Open Together)\\US Store Q1 2025.csv": {
+   "delimiter": ",",
+   "rawRows": 111,
+   "rows": 110,
+   "cols": 5,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Product:category/dimension | Units:number/measure | Unit Price:number/measure | Revenue:number/measure"
+  },
+  "Currency Tests\\3 - Currency Codes (USD, EUR, MMK).csv": {
+   "delimiter": ",",
+   "rawRows": 71,
+   "rows": 70,
+   "cols": 6,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Invoice No:text/id | Invoice Date:date/time | Client:category/dimension | Service:category/dimension | Hours:number/measure | Amount Billed:number/measure"
+  },
+  "Currency Tests\\4 - Asia-Pacific Orders (Yen, Rupee, S$, A$, HK$).xlsx": {
+   "delimiter": "excel:APAC Orders",
+   "rawRows": 121,
+   "rows": 120,
+   "cols": 5,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Order Date:date/time | Country:category/dimension | Product:category/dimension | Units:number/measure | Order Value:number/measure"
+  },
+  "Currency Tests\\5 - All in Pounds (No Prompt Expected).csv": {
+   "delimiter": ",",
+   "rawRows": 91,
+   "rows": 90,
+   "cols": 5,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Shop:category/dimension | Category:category/dimension | Items:number/measure | Takings:number/measure"
+  },
+  "Currency Tests\\6 - Currency Only in Headings (Open Together)\\Bangkok Branch.csv": {
+   "delimiter": ",",
+   "rawRows": 61,
+   "rows": 60,
+   "cols": 4,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Product:category/dimension | Units:number/measure | Sales (THB):number/measure"
+  },
+  "Currency Tests\\6 - Currency Only in Headings (Open Together)\\Chicago Branch.csv": {
+   "delimiter": ",",
+   "rawRows": 61,
+   "rows": 60,
+   "cols": 4,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Product:category/dimension | Units:number/measure | Sales (USD):number/measure"
+  },
+  "Currency Tests\\READ ME - Currency Testing.txt": {
+   "fileError": "DOCUMENTATION"
+  },
+  "Invalid - Mostly Empty.csv": {
+   "delimiter": ",",
+   "rawRows": 31,
+   "rows": 10,
+   "cols": 3,
+   "header": true,
+   "viable": false,
+   "score": 30,
+   "errors": "MEASURES_EMPTY",
+   "columns": "date:date/time | region:category/dimension | sales:number/measure"
+  },
+  "Invalid - No Numbers.csv": {
+   "delimiter": ",",
+   "rawRows": 41,
+   "rows": 40,
+   "cols": 4,
+   "header": true,
+   "viable": false,
+   "score": 30,
+   "errors": "NO_MEASURES",
+   "columns": "name:text/text | city:category/dimension | department:category/dimension | status:category/dimension"
+  },
+  "Invalid - Too Few Rows.csv": {
+   "delimiter": ",",
+   "rawRows": 5,
+   "rows": 3,
+   "cols": 3,
+   "header": true,
+   "viable": false,
+   "score": 30,
+   "errors": "TOO_FEW_ROWS",
+   "columns": "name:category/dimension | comment:category/dimension | status:category/dimension"
+  },
+  "Merge 1 - Sales Jan-Jun 2025.csv": {
+   "delimiter": ",",
+   "rawRows": 161,
+   "rows": 160,
+   "cols": 9,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Order ID:number/id | Order Date:date/time | Region:category/dimension | Product Category:category/dimension | Sales Rep:category/dimension | Units:number/measure | Unit Price:number/measure | Revenue:number/measure | Discount:number/measure"
+  },
+  "Merge 2 - Sales Jul-Sep 2025.csv": {
+   "delimiter": ",",
+   "rawRows": 99,
+   "rows": 96,
+   "cols": 10,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Order No:number/id | Date:date/time | Area:category/dimension | Category:category/dimension | Salesperson:category/dimension | Qty:number/measure | Price:number/measure | Sales ($):number/measure | Discount %:number/measure | Channel:category/dimension"
+  },
+  "Merge 3 - Sales Oct-Dec 2025.xlsx": {
+   "delimiter": "excel:Q4 Orders",
+   "rawRows": 101,
+   "rows": 100,
+   "cols": 8,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Invoice No:number/id | Order Date:date/time | Region:category/dimension | Product Category:category/dimension | Sales Rep:category/dimension | Units Sold:number/measure | Unit Price:number/measure | Revenue:number/measure"
+  },
+  "Merge 4 - Staff List (Different Layout).csv": {
+   "delimiter": ",",
+   "rawRows": 13,
+   "rows": 12,
+   "cols": 5,
+   "header": true,
+   "viable": true,
+   "score": 90,
+   "errors": "",
+   "columns": "Employee:category/dimension | Department:category/dimension | Start Date:date/time | Salary:number/measure | Manager:category/dimension"
+  },
+  "Merge Test Sets\\Set 1 - Coffee Shop Branches\\Airport Kiosk - Mar-Apr 2025.xlsx": {
+   "delimiter": "excel:Sales",
+   "rawRows": 733,
+   "rows": 732,
+   "cols": 9,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Receipt Number:text/text | Date:date/time | Time:text/text | Item Name:category/dimension | Category:category/dimension | Quantity:number/measure | Unit Price:number/measure | Amount:number/measure | Staff:category/dimension"
+  },
+  "Merge Test Sets\\Set 1 - Coffee Shop Branches\\Downtown - April 2025.csv": {
+   "delimiter": ",",
+   "rawRows": 290,
+   "rows": 288,
+   "cols": 9,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Receipt No:text/text | Date:date/time | Time:text/text | Item:category/dimension | Category:category/dimension | Qty:number/measure | Unit Price:number/measure | Total ($):number/measure | Payment:category/dimension"
+  },
+  "Merge Test Sets\\Set 1 - Coffee Shop Branches\\Downtown - March 2025.csv": {
+   "delimiter": ",",
+   "rawRows": 244,
+   "rows": 238,
+   "cols": 9,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Receipt No:text/text | Date:date/time | Time:text/text | Item:category/dimension | Category:category/dimension | Qty:number/measure | Unit Price:number/measure | Total ($):number/measure | Payment:category/dimension"
+  },
+  "Merge Test Sets\\Set 1 - Coffee Shop Branches\\Harbour Branch - Mar-Apr 2025.csv": {
+   "delimiter": ";",
+   "rawRows": 439,
+   "rows": 438,
+   "cols": 9,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Receipt #:text/text | Transaction Date:date/time | Time:text/text | Product:category/dimension | Category:category/dimension | Units:number/measure | Price:number/measure | Sales:number/measure | Payment Method:category/dimension"
+  },
+  "Merge Test Sets\\Set 2 - Online Store Monthly KPIs\\Website KPIs 2024.xlsx": {
+   "delimiter": "excel:KPIs 2024",
+   "rawRows": 49,
+   "rows": 48,
+   "cols": 7,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Month:date/time | Channel:category/dimension | Visitors:number/measure | Sign-ups:number/measure | Orders:number/measure | Revenue (USD):number/measure | Ad Spend (USD):number/measure"
+  },
+  "Merge Test Sets\\Set 2 - Online Store Monthly KPIs\\Website KPIs Jan-Jun 2025.tsv": {
+   "delimiter": "TAB",
+   "rawRows": 25,
+   "rows": 24,
+   "cols": 7,
+   "header": true,
+   "viable": true,
+   "score": 90,
+   "errors": "",
+   "columns": "month:date/time | channel:category/dimension | visitors:number/measure | signups:number/measure | orders:number/measure | revenue:number/measure | ad_spend:number/measure"
+  },
+  "Merge Test Sets\\Set 2 - Online Store Monthly KPIs\\Website KPIs Jul-Dec 2025 (No Header).csv": {
+   "delimiter": ",",
+   "rawRows": 24,
+   "rows": 24,
+   "cols": 7,
+   "header": false,
+   "viable": true,
+   "score": 90,
+   "errors": "",
+   "columns": "Column 1:date/time | Column 2:category/dimension | Column 3:number/measure | Column 4:number/measure | Column 5:number/measure | Column 6:number/measure | Column 7:number/measure"
+  },
+  "Merge Test Sets\\Set 3 - Warehouse Stock (Edge Cases)\\Stock Movements Q1 2025.csv": {
+   "delimiter": ",",
+   "rawRows": 141,
+   "rows": 140,
+   "cols": 7,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Item Code:category/dimension | Product:category/dimension | Warehouse:category/dimension | Movement Date:date/time | Qty In:number/measure | Qty Out:number/measure | Unit Cost:number/measure"
+  },
+  "Merge Test Sets\\Set 3 - Warehouse Stock (Edge Cases)\\Stock Movements Q2 2025.csv": {
+   "delimiter": ",",
+   "rawRows": 154,
+   "rows": 150,
+   "cols": 8,
+   "header": true,
+   "viable": true,
+   "score": 98,
+   "errors": "",
+   "columns": "item_code:category/dimension | Product:category/dimension | Warehouse:category/dimension | Movement Date:date/time | Qty In:number/measure | Qty Out:number/measure | Unit Cost:number/measure | Supplier:category/dimension"
+  },
+  "Merge Test Sets\\Set 3 - Warehouse Stock (Edge Cases)\\Stock Movements Q3 2025.xlsx": {
+   "delimiter": "excel:Movements",
+   "rawRows": 151,
+   "rows": 150,
+   "cols": 8,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Item Code:category/dimension | Product:category/dimension | Warehouse:category/dimension | Movement Date:date/time | Qty In:number/measure | Qty Out:number/measure | Unit Cost:number/measure | Supplier:category/dimension"
+  },
+  "Merge Test Sets\\Set 3 - Warehouse Stock (Edge Cases)\\Stock Movements Q4 2025 (Empty Export).csv": {
+   "delimiter": ",",
+   "rawRows": 1,
+   "rows": 0,
+   "cols": 0,
+   "header": true,
+   "viable": false,
+   "score": 30,
+   "errors": "TOO_FEW_ROWS",
+   "columns": ""
+  },
+  "Merge Test Sets\\Set 3 - Warehouse Stock (Edge Cases)\\Supplier Contacts.csv": {
+   "delimiter": ",",
+   "rawRows": 4,
+   "rows": 3,
+   "cols": 5,
+   "header": true,
+   "viable": false,
+   "score": 30,
+   "errors": "TOO_FEW_ROWS",
+   "columns": "Supplier:category/dimension | Contact Name:category/dimension | Phone:number/id | Email:category/dimension | City:category/dimension"
+  },
+  "Sales Data (Messy).csv": {
+   "delimiter": ",",
+   "rawRows": 650,
+   "rows": 640,
+   "cols": 10,
+   "header": true,
+   "viable": true,
+   "score": 99,
+   "errors": "",
+   "columns": "Order ID:number/id | Order Date:date/time | Region:category/dimension | Product Category:category/dimension | Sales Rep:category/dimension | Units:number/measure | Unit Price:number/measure | Revenue:number/measure | Discount:number/measure | Customer Rating:number/measure"
+  },
+  "Sales Workbook (3 Sheets).xlsx": {
+   "delimiter": "excel:Sales 2024-25",
+   "rawRows": 649,
+   "rows": 640,
+   "cols": 10,
+   "header": true,
+   "viable": true,
+   "score": 99,
+   "errors": "",
+   "columns": "Order ID:number/id | Order Date:date/time | Region:category/dimension | Product Category:category/dimension | Sales Rep:category/dimension | Units:number/measure | Unit Price:number/measure | Revenue:number/measure | Discount:number/measure | Customer Rating:number/measure"
+  },
+  "Unit & Scale Tests\\1 - Weights in kg and lb (Open Together)\\Warehouse North.csv": {
+   "delimiter": ",",
+   "rawRows": 61,
+   "rows": 60,
+   "cols": 4,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Product:category/dimension | Units:number/measure | Shipped Weight (kg):number/measure"
+  },
+  "Unit & Scale Tests\\1 - Weights in kg and lb (Open Together)\\Warehouse South.csv": {
+   "delimiter": ",",
+   "rawRows": 46,
+   "rows": 45,
+   "cols": 4,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Product:category/dimension | Units:number/measure | Shipped Weight (lb):number/measure"
+  },
+  "Unit & Scale Tests\\2 - Sales in Thousands (Open Together)\\Branch East.csv": {
+   "delimiter": ",",
+   "rawRows": 51,
+   "rows": 50,
+   "cols": 3,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Channel:category/dimension | Sales:number/measure"
+  },
+  "Unit & Scale Tests\\2 - Sales in Thousands (Open Together)\\Branch West.csv": {
+   "delimiter": ",",
+   "rawRows": 51,
+   "rows": 50,
+   "cols": 3,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Channel:category/dimension | Sales:number/measure"
+  },
+  "Unit & Scale Tests\\2 - Sales in Thousands (Open Together)\\Head Office.csv": {
+   "delimiter": ",",
+   "rawRows": 41,
+   "rows": 40,
+   "cols": 3,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Channel:category/dimension | Sales ($000s):number/measure"
+  },
+  "Unit & Scale Tests\\3 - One File Typed in Thousands, No Label (Open Together)\\Revenue Q1 2025.csv": {
+   "delimiter": ",",
+   "rawRows": 46,
+   "rows": 45,
+   "cols": 4,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Order Date:date/time | Region:category/dimension | Units:number/measure | Revenue:number/measure"
+  },
+  "Unit & Scale Tests\\3 - One File Typed in Thousands, No Label (Open Together)\\Revenue Q2 2025.csv": {
+   "delimiter": ",",
+   "rawRows": 46,
+   "rows": 45,
+   "cols": 4,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Order Date:date/time | Region:category/dimension | Units:number/measure | Revenue:number/measure"
+  },
+  "Unit & Scale Tests\\3 - One File Typed in Thousands, No Label (Open Together)\\Revenue Q3 2025.csv": {
+   "delimiter": ",",
+   "rawRows": 46,
+   "rows": 45,
+   "cols": 4,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Order Date:date/time | Region:category/dimension | Units:number/measure | Revenue:number/measure"
+  },
+  "Unit & Scale Tests\\4 - Big and Small Stores, Same Units (No Prompt Expected)\\Flagship Store.csv": {
+   "delimiter": ",",
+   "rawRows": 51,
+   "rows": 50,
+   "cols": 3,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Category:category/dimension | Sales:number/measure"
+  },
+  "Unit & Scale Tests\\4 - Big and Small Stores, Same Units (No Prompt Expected)\\Station Kiosk.csv": {
+   "delimiter": ",",
+   "rawRows": 51,
+   "rows": 50,
+   "cols": 3,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Category:category/dimension | Sales:number/measure"
+  },
+  "Unit & Scale Tests\\READ ME - Unit & Scale Testing.txt": {
+   "fileError": "DOCUMENTATION"
+  }
+ },
+ "groups": {
+  "Merge 1-4": {
+   "files": "Merge 1 - Sales Jan-Jun 2025.csv:in | Merge 2 - Sales Jul-Sep 2025.csv:in | Merge 3 - Sales Oct-Dec 2025.xlsx:in | Merge 4 - Staff List (Different Layout).csv:out (Different layout: only 0 of 5 columns match the other files)",
+   "skippedBeforeMerge": "",
+   "mergedRows": 351,
+   "rows": 350,
+   "cols": 11,
+   "viable": true,
+   "score": 93,
+   "errors": "",
+   "columns": "Order ID:number/id | Order Date:date/time | Region:category/dimension | Product Category:category/dimension | Sales Rep:category/dimension | Units:number/measure | Unit Price:number/measure | Revenue:number/measure | Discount:number/measure | Channel:category/dimension | Source File:category/dimension"
+  },
+  "Currency Tests\\2 - Three Stores in Different Currencies (Open Together)": {
+   "files": "EU Store Q1 2025.xlsx:in | UK Store Q1 2025.csv:in | US Store Q1 2025.csv:in",
+   "skippedBeforeMerge": "",
+   "mergedRows": 301,
+   "rows": 300,
+   "cols": 6,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Product:category/dimension | Units:number/measure | Unit Price:number/measure | Revenue:number/measure | Source File:category/dimension"
+  },
+  "Currency Tests\\6 - Currency Only in Headings (Open Together)": {
+   "files": "Bangkok Branch.csv:in | Chicago Branch.csv:in",
+   "skippedBeforeMerge": "",
+   "mergedRows": 121,
+   "rows": 120,
+   "cols": 5,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Product:category/dimension | Units:number/measure | Sales (THB):number/measure | Source File:category/dimension"
+  },
+  "Merge Test Sets\\Set 1 - Coffee Shop Branches": {
+   "files": "Airport Kiosk - Mar-Apr 2025.xlsx:in | Downtown - April 2025.csv:in | Downtown - March 2025.csv:in | Harbour Branch - Mar-Apr 2025.csv:in",
+   "skippedBeforeMerge": "",
+   "mergedRows": 1682,
+   "rows": 1679,
+   "cols": 11,
+   "viable": true,
+   "score": 94,
+   "errors": "",
+   "columns": "Receipt #:text/text | Transaction Date:date/time | Time:category/dimension | Product:category/dimension | Category:category/dimension | Units:number/measure | Price:number/measure | Sales:number/measure | Payment Method:category/dimension | Staff:category/dimension | Source File:category/dimension"
+  },
+  "Merge Test Sets\\Set 2 - Online Store Monthly KPIs": {
+   "files": "Website KPIs 2024.xlsx:in | Website KPIs Jan-Jun 2025.tsv:in | Website KPIs Jul-Dec 2025 (No Header).csv:in",
+   "skippedBeforeMerge": "",
+   "mergedRows": 97,
+   "rows": 96,
+   "cols": 8,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Month:date/time | Channel:category/dimension | Visitors:number/measure | Sign-ups:number/measure | Orders:number/measure | Revenue (USD):number/measure | Ad Spend (USD):number/measure | Source File:category/dimension"
+  },
+  "Merge Test Sets\\Set 3 - Warehouse Stock (Edge Cases)": {
+   "files": "Stock Movements Q1 2025.csv:in | Stock Movements Q2 2025.csv:in | Stock Movements Q3 2025.xlsx:in | Stock Movements Q4 2025 (Empty Export).csv:out (No data rows found) | Supplier Contacts.csv:out (Different layout: only 1 of 5 columns match the other files)",
+   "skippedBeforeMerge": "",
+   "mergedRows": 443,
+   "rows": 440,
+   "cols": 9,
+   "viable": true,
+   "score": 97,
+   "errors": "",
+   "columns": "item_code:category/dimension | Product:category/dimension | Warehouse:category/dimension | Movement Date:date/time | Qty In:number/measure | Qty Out:number/measure | Unit Cost:number/measure | Supplier:category/dimension | Source File:category/dimension"
+  },
+  "Unit & Scale Tests\\1 - Weights in kg and lb (Open Together)": {
+   "files": "Warehouse North.csv:in | Warehouse South.csv:in",
+   "skippedBeforeMerge": "",
+   "mergedRows": 106,
+   "rows": 105,
+   "cols": 5,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Product:category/dimension | Units:number/measure | Shipped Weight (kg):number/measure | Source File:category/dimension"
+  },
+  "Unit & Scale Tests\\2 - Sales in Thousands (Open Together)": {
+   "files": "Branch East.csv:in | Branch West.csv:in | Head Office.csv:in",
+   "skippedBeforeMerge": "",
+   "mergedRows": 141,
+   "rows": 140,
+   "cols": 4,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Channel:category/dimension | Sales:number/measure | Source File:category/dimension"
+  },
+  "Unit & Scale Tests\\3 - One File Typed in Thousands, No Label (Open Together)": {
+   "files": "Revenue Q1 2025.csv:in | Revenue Q2 2025.csv:in | Revenue Q3 2025.csv:in",
+   "skippedBeforeMerge": "",
+   "mergedRows": 136,
+   "rows": 135,
+   "cols": 5,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Order Date:date/time | Region:category/dimension | Units:number/measure | Revenue:number/measure | Source File:category/dimension"
+  },
+  "Unit & Scale Tests\\4 - Big and Small Stores, Same Units (No Prompt Expected)": {
+   "files": "Flagship Store.csv:in | Station Kiosk.csv:in",
+   "skippedBeforeMerge": "",
+   "mergedRows": 101,
+   "rows": 100,
+   "cols": 4,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Date:date/time | Category:category/dimension | Sales:number/measure | Source File:category/dimension"
+  }
+ },
+ "builtIn": {}
+}

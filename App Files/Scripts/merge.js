@@ -93,13 +93,27 @@ window.DL = window.DL || {};
     // Locate each file's table first, then let the file that shares the most columns with the others set the
     // schema, so one unrelated file listed first can't push the real data out.
     const pre = sources.map(src => DL.cleaner.extractTable(src.raw));
+    const labelOf = src => (src.sheet ? `${src.name} › ${src.sheet}` : src.name);
+    // Lookup tables (ID → name) are held back and joined onto the merged rows afterwards — unless every
+    // file looks like one, or the user has mapped the file's columns by hand.
+    const lookups = sources.map((src, i) => {
+      const man = mapping[labelOf(src)] || {};
+      return !Object.values(man).some(Boolean) && lookupShape(pre[i]);
+    });
+    if (lookups.every(Boolean)) lookups.fill(null);
+    const lookupInfo = si => {
+      if (report.files[si]) return report.files[si];
+      const src = sources[si], t = pre[si];
+      return (report.files[si] = { label: labelOf(src), name: src.name, sheet: src.sheet || null, rows: t.rows.length, cols: t.headers.length, headers: t.headers.slice(), included: false, reason: '', matches: [], added: [] });
+    };
+    const data = sources.map((_, i) => i).filter(i => !lookups[i]);
     const keySets = pre.map(t => (t.empty || !t.headerDetected ? [] : t.headers.map(normKey)));
     const canon = k => (SYN.has(k) ? 'g' + SYN.get(k) : k);
     const shared = (a, b) => { const B = new Set(keySets[b].map(canon)); return keySets[a].filter(k => B.has(canon(k))).length; };
-    const score = sources.map((_, a) => sources.reduce((s, __, b) => s + (a === b ? 0 : shared(a, b)), 0));
+    const score = sources.map((_, a) => data.reduce((s, b) => s + (a === b ? 0 : shared(a, b)), 0));
     const rowsOf = i => (pre[i].empty ? 0 : pre[i].rows.length);
-    const anchor = sources.map((_, i) => i).sort((a, b) => (score[b] - score[a]) || (rowsOf(b) - rowsOf(a)) || (a - b))[0];
-    const order = [anchor, ...sources.map((_, i) => i).filter(i => i !== anchor).sort((a, b) => (shared(b, anchor) - shared(a, anchor)) || (a - b))];
+    const anchor = data.slice().sort((a, b) => (score[b] - score[a]) || (rowsOf(b) - rowsOf(a)) || (a - b))[0];
+    const order = [anchor, ...data.filter(i => i !== anchor).sort((a, b) => (shared(b, anchor) - shared(a, anchor)) || (a - b))];
 
     order.forEach(si => {
       const src = sources[si];
@@ -132,6 +146,9 @@ window.DL = window.DL || {};
         if (unified.length && headers.length === unified.length) {
           headers.forEach((_, i) => { map[i] = i; used.add(i); info.matches.push({ from: `Column ${i + 1}`, to: unified[i].name, how: 'position' }); });
           report.warnings.push(`${label} has no header row; its columns were matched by position.`);
+        } else if (!unified.length && si === anchor) {
+          // The first file sets the layout; with no header its generated names ("Column 1"…) are the schema.
+          headers.forEach((h, i) => { unified.push({ name: h, key: normKey(h), group: -1 }); map[i] = i; used.add(i); });
         } else if (!unified.length) {
           info.reason = 'No header row, so its columns could not be identified'; return;
         } else { info.reason = `No header row and ${headers.length} columns instead of ${unified.length}`; return; }
@@ -200,7 +217,10 @@ window.DL = window.DL || {};
       tables.push({ si, label, map, cells, lines: t.rows.map(r => r.line), info, headers });
     });
 
-    if (!tables.length) return { raw: [], lineMap: [], report };
+    if (!tables.length) {
+      sources.forEach((src, si) => { if (lookups[si]) lookupInfo(si).reason = 'Looks like a lookup table, but there is no data file to add it to'; });
+      return { raw: [], lineMap: [], report };
+    }
     let srcName = SOURCE_COL;
     while (unified.some(u => u.name.toLowerCase() === srcName.toLowerCase())) srcName += ' (merged)';
     report.sourceColumn = srcName;
@@ -245,6 +265,52 @@ window.DL = window.DL || {};
       });
     });
 
+    // Lookup tables: add their text column to every row whose ID matches, e.g. hostid → hostname.
+    sources.forEach((src, si) => {
+      if (!lookups[si]) return;
+      const t = pre[si], L = lookups[si], info = lookupInfo(si);
+      const dict = new Map();
+      t.rows.forEach(r => { const k = idKey(r.cells[L.key]); if (k != null && !dict.has(k)) dict.set(k, String(r.cells[L.val] || '').trim()); });
+      const keyHeader = t.headers[L.key];
+      let best = -1, bestCov = 0;
+      unified.forEach((u, ui) => {
+        const seen = new Set();
+        let filled = 0, bad = 0;
+        for (let r = 1; r < raw.length; r++) {
+          const v = raw[r][ui];
+          if (v == null || String(v).trim() === '') continue;
+          filled++;
+          const k = idKey(v);
+          if (k == null) bad++; else seen.add(k);
+        }
+        if (!filled || bad / filled > 0.05 || seen.size < Math.min(5, raw.length - 1)) return;
+        let hits = 0;
+        seen.forEach(k => { if (dict.has(k)) hits++; });
+        const cov = hits / seen.size;
+        const named = t.headerDetected && normKey(keyHeader) === u.key;
+        if ((cov >= 0.8 || (named && cov >= 0.5)) && cov > bestCov) { best = ui; bestCov = cov; }
+      });
+      if (best < 0) { info.reason = 'Looks like a lookup table (ID → name), but none of the other files has matching IDs'; return; }
+      const base = t.headerDetected && !/^Column \d+$/.test(t.headers[L.val]) ? t.headers[L.val] : nameFromFile(src.name);
+      let name = base, n = 2;
+      while (unified.some(u => u.name.toLowerCase() === name.toLowerCase()) || name.toLowerCase() === srcName.toLowerCase()) name = `${base} (${n++})`;
+      unified.push({ name, key: normKey(name), group: -1 });
+      presence.push(sources.map((_, i) => tables.some(tb => tb.si === i)));
+      raw[0].splice(raw[0].length - 1, 0, name);
+      let hit = 0;
+      for (let r = 1; r < raw.length; r++) {
+        const k = idKey(raw[r][best]);
+        const v = k != null && dict.has(k) ? dict.get(k) : '';
+        if (v) hit++;
+        raw[r].splice(raw[r].length - 1, 0, v);
+      }
+      info.included = true;
+      info.lookup = { key: unified[best].name, column: name, matched: hit, total: raw.length - 1 };
+      info.matches = [{ from: keyHeader, to: unified[best].name, how: 'lookup key' }, { from: t.headers[L.val], to: name, how: 'looked up by ID' }];
+      info.mapping = info.matches.map(m => ({ from: m.from, to: m.to }));
+      report.warnings.push(`${info.label} was used as a lookup table: "${name}" was added to ${hit.toLocaleString()} of ${(raw.length - 1).toLocaleString()} rows by matching ${unified[best].name}.`);
+    });
+
     // Schema overview + type conflicts between files.
     report.columns = unified.map((u, ui) => {
       const kinds = {};
@@ -270,5 +336,36 @@ window.DL = window.DL || {};
     return { raw, lineMap, report };
   }
 
-  DL.merger = { merge, normKey, SOURCE_COL };
+  /** A whole-number ID as a comparable key ("007" = "7"), or null if the value isn't one. */
+  function idKey(v) {
+    const s = String(v == null ? '' : v).trim();
+    return /^\d+$/.test(s) ? s.replace(/^0+(?=\d)/, '') : null;
+  }
+
+  /**
+   * Is this table an ID → name lookup (e.g. hostid → hostname)? Exactly two filled columns: one of unique
+   * whole numbers, one of text. Returns { key, val } column indexes, or null.
+   */
+  function lookupShape(t) {
+    if (!t || t.empty || t.rows.length < 5) return null;
+    const filledCols = t.headers.map((_, i) => i).filter(i => t.rows.some(r => String(r.cells[i] || '').trim()));
+    if (filledCols.length !== 2) return null;
+    const stats = filledCols.map(i => {
+      const vals = t.rows.map(r => String(r.cells[i] || '').trim()).filter(Boolean);
+      const ids = vals.filter(v => idKey(v) != null);
+      return { i, n: vals.length, idShare: ids.length / Math.max(1, vals.length), unique: new Set(ids.map(idKey)).size, numShare: vals.filter(v => V.parseNumber(v)).length / Math.max(1, vals.length) };
+    });
+    const key = stats.find(s => s.idShare >= 0.95 && s.unique >= s.n * 0.95);
+    const val = key && stats.find(s => s !== key && s.numShare < 0.5);
+    return key && val ? { key: key.i, val: val.i } : null;
+  }
+
+  /** "WEBSPAM-UK2007-hostnames.txt" → "hostname": a column name for a headerless lookup's values. */
+  function nameFromFile(file) {
+    const words = String(file).replace(/\.[^.]+$/, '').split(/[\s_\-.]+/).filter(w => /[a-z]/i.test(w) && !/\d/.test(w));
+    const w = words.length ? words[words.length - 1] : 'Looked-up value';
+    return w.length > 3 && /[^s]s$/i.test(w) ? w.slice(0, -1) : w;
+  }
+
+  DL.merger = { merge, normKey, lookupShape, SOURCE_COL };
 })(window.DL);

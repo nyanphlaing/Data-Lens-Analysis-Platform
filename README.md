@@ -13,14 +13,21 @@ your data never leaves the computer. (The only optional online feature is fetchi
    page) and they are combined into one dataset. Each file's table is found separately, columns are lined up by
    name, common synonyms (Qty → Units, Sales → Revenue, Date → Order Date…) or close spelling, dates are standardised
    per file, columns missing from some files are left blank, records repeated across files are counted once, and files
-   with an unrelated layout are skipped with a reason. A **Source File** column records where every row came from, and
+   with an unrelated layout are skipped with a reason. A README or notes .txt selected with the data is skipped as
+   documentation. A two-column **lookup file** (an ID and a name, e.g. `hostid → hostname`) is not merged as rows:
+   its names are added as a new column to every row whose ID matches. A **Source File** column records where every row came from, and
    anomalies point to the file and line. The Validation & cleaning tab shows the file-by-file matching and the unified schema.
 3. **Parses** — auto-detects `,` `;` tab `|`, handles quotes, embedded newlines, BOMs, UTF-8/UTF-16/Windows-1252.
+   Space-separated .txt files (columns lined up with spaces, e.g. `4 nonspam 0.000 j6:N,j9:N`) are read too: spaces are
+   only used as the separator when none of the usual ones fits and at least 90% of lines split into the same number of
+   fields, so prose and normal CSVs are never split on spaces.
 4. **Cleans & organises** — skips title lines, finds the header (or generates one), fixes blank/duplicate
    headers, pads/trims ragged rows, removes repeated headers, total rows, blank rows/columns and duplicates,
    standardises placeholders (N/A, null, -, ?), parses currency / thousands separators / % / (negatives) / 1.2k,
    converts mixed date formats to ISO (detects day-first vs month-first), merges label variants
-   ("north", "NORTH " → "North"), flags ID columns, sorts chronologically.
+   ("north", "NORTH " → "North"), flags ID columns (including a leading column of whole numbers named like a key or with
+   no header, such as a host ID), sorts chronologically. When a file has no header row a hint on the results page
+   offers **✎ Name the columns**.
 5. **Checks viability** — at least 5 rows, at least one numeric measure, ≤ 60 % missing, ≤ 30 % misaligned rows.
    If it fails, an error screen explains every problem and how to fix it. Otherwise a 0–100 quality score and warnings are shown.
 6. **Analyses** — key figures, growth & trend lines per period, best/worst periods, streaks, segment breakdowns,
@@ -63,6 +70,9 @@ your data never leaves the computer. (The only optional online feature is fetchi
 Data Lens Analysis Platform/
 ├── Open Data Lens.bat        ← double-click to start
 ├── README.md
+├── CLAUDE.md                 ← notes for AI-assisted development
+├── docs/                     ← full documentation (Markdown + Word)
+├── tests/regression.js       ← sample-data regression check (Node, developer only)
 ├── App Files/                ← the application (keep these together)
 │   ├── index.html
 │   ├── Styles/styles.css
