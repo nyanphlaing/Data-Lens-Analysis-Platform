@@ -5,6 +5,10 @@ your data never leaves the computer. (The only optional online feature is fetchi
 
 📘 **Full guide:** [docs/Data Lens Documentation.md](docs/Data%20Lens%20Documentation.md) explains every step, check and output in plain language.
 
+## Pipeline
+
+![Data Lens pipeline: read, check, parse or merge, clean, currency and units checks, validate, analyse, then dashboard, reports and downloads](docs/Data%20Lens%20Pipeline.svg)
+
 ## What it does
 1. **Validates the file** — accepts .csv / .tsv / .txt and Excel .xlsx / .xlsm (read with a built-in reader, no libraries).
    Rejects other types, old .xls, password-protected or damaged workbooks with a clear error.
@@ -26,7 +30,7 @@ your data never leaves the computer. (The only optional online feature is fetchi
    standardises placeholders (N/A, null, -, ?), parses currency / thousands separators / % / (negatives) / 1.2k,
    converts mixed date formats to ISO (detects day-first vs month-first), merges label variants
    ("north", "NORTH " → "North"), flags ID columns (including a leading column of whole numbers named like a key or with
-   no header, such as a host ID), sorts chronologically. When a file has no header row a hint on the results page
+   no header, such as a host ID; codes with leading zeros like zip `08383` are kept as written), sorts chronologically. When a file has no header row a hint on the results page
    offers **✎ Name the columns**.
 5. **Checks viability** — at least 5 rows, at least one numeric measure, ≤ 60 % missing, ≤ 30 % misaligned rows.
    If it fails, an error screen explains every problem and how to fix it. Otherwise a 0–100 quality score and warnings are shown.
@@ -71,7 +75,7 @@ Data Lens Analysis Platform/
 ├── Open Data Lens.bat        ← double-click to start
 ├── README.md
 ├── CLAUDE.md                 ← notes for AI-assisted development
-├── docs/                     ← full documentation (Markdown + Word)
+├── docs/                     ← full documentation (Markdown, Word, PDF) and the pipeline diagram
 ├── tests/regression.js       ← sample-data regression check (Node, developer only)
 ├── App Files/                ← the application (keep these together)
 │   ├── index.html

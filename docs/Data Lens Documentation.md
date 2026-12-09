@@ -188,7 +188,7 @@ Each column is given a **type** and a **role**, which decide how it is analysed:
 - **Measure** — a number to add up or average, such as Revenue or Units. Prices, rates and scores are averaged rather than totalled.
 - **Dimension** — a category to group by, such as Region or Product (2 to 50 distinct values).
 - **Date** — drives trends and growth over time.
-- **ID** — an order number or code. It is kept in the data but never added up. A first column of plain whole numbers is also treated as an ID when it has no header (Column 1) or is named like a key (hostid, No., Number, Store number), even when values repeat, as a foreign key does. Counts such as Units or Qty, and amounts such as Paid, stay measures.
+- **ID** — an order number or code. It is kept in the data but never added up. A first column of plain whole numbers is also treated as an ID when it has no header (Column 1) or is named like a key (hostid, No., Number, Store number), even when values repeat, as a foreign key does. Counts such as Units or Qty, and amounts such as Paid, stay measures. Codes written with leading zeros, such as zip codes (`08383`) or account numbers (`0012`), are kept exactly as written, so the zeros are never lost.
 - **Text** — free text such as notes, kept but not analysed.
 
 When a file has no header row, its columns are named Column 1, Column 2… and a hint on the results page offers **✎ Name the columns**, which opens [Adjust columns](#adjust-columns) with those columns highlighted for renaming.
@@ -425,7 +425,7 @@ Data Lens Analysis Platform/
 ├── README.md                 short project overview
 ├── LICENSE                   MIT licence
 ├── CLAUDE.md                 project notes for AI-assisted development
-├── docs/                     this documentation (Markdown, Word and PDF)
+├── docs/                     this documentation (Markdown, Word and PDF) and the pipeline diagram
 ├── tests/                    sample-data regression check (developers only)
 ├── App Files/
 │   ├── index.html            the single page of the app
@@ -453,6 +453,10 @@ Each script does one job and adds its part to a shared `DL` object:
 | report.js | The technical report and the HTML export |
 | sample.js | The built-in sample files |
 | app.js | Runs the pipeline, the screens, buttons, downloads and history |
+
+The diagram below shows the same pipeline as the [How it works](#how-it-works) chart, with the script behind each step:
+
+![Data Lens pipeline, with the script behind each step](Data%20Lens%20Pipeline.svg)
 
 For developers, `node tests/regression.js` runs every sample file and merge set through the parse, clean and validate steps and compares the results with a saved baseline, so a change to the detection rules can't silently alter how existing files are read.
 

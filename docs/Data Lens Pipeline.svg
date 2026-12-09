@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1180" width="1000" height="1180" role="img" aria-labelledby="t d" font-family="Segoe UI, system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif">
+  <title id="t">Data Lens pipeline</title>
+  <desc id="d">How Data Lens turns raw files into a cleaned dataset, a dashboard and two reports: read, check each file, parse one file or merge several, clean, check currencies, check units and scale, validate, analyse, then build the dashboard, reports and downloads. File-check or validation failures go to an error page. Mixed currencies or units pause and ask the user. Adjust columns re-runs everything from the original files with the user's corrections.</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6472"/></marker>
+    <marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b23a48"/></marker>
+    <marker id="arD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b5aa6"/></marker>
+    <style>
+      .box{fill:#f3f6fa;stroke:#c3cdd9;stroke-width:1.2}
+      .ask{fill:#fbf1dc;stroke:#c9962e;stroke-width:1.2}
+      .err{fill:#f9e8ea;stroke:#b23a48;stroke-width:1.2}
+      .out{fill:#e4eef7;stroke:#1067a6;stroke-width:1.2}
+      .adj{fill:#f2effa;stroke:#6b5aa6;stroke-width:1.2;stroke-dasharray:6 4}
+      .in{fill:#ffffff;stroke:#1a1d23;stroke-width:1.4}
+      .h{font-size:15px;font-weight:600;fill:#1a1d23}
+      .p{font-size:12.5px;fill:#454c58}
+      .m{font-size:11px;fill:#6b7380;font-family:Cascadia Mono, Consolas, SF Mono, Menlo, monospace}
+      .n{font-size:12px;font-weight:700;fill:#ffffff}
+      .lbl{font-size:12px;fill:#5b6472;font-style:italic}
+      .line{fill:none;stroke:#5b6472;stroke-width:1.5}
+      .rline{fill:none;stroke:#b23a48;stroke-width:1.5}
+      .dline{fill:none;stroke:#6b5aa6;stroke-width:1.5;stroke-dasharray:6 4}
+    </style>
+  </defs>
+
+  <rect width="1000" height="1180" fill="#ffffff"/>
+  <text x="500" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#1a1d23">Data Lens pipeline</text>
+  <text x="500" y="56" text-anchor="middle" class="p">Everything runs in the browser, on your computer. Each step is one script in App Files/Scripts.</text>
+
+  <!-- Input -->
+  <rect class="in" x="300" y="76" width="400" height="52" rx="26"/>
+  <text x="500" y="98" text-anchor="middle" class="h">Your files</text>
+  <text x="500" y="117" text-anchor="middle" class="p">.csv · .tsv · .txt · .xlsx · .xlsm, one or several</text>
+  <path class="line" d="M500,128 V150" marker-end="url(#ar)"/>
+
+  <!-- 1 Read -->
+  <rect class="box" x="260" y="152" width="440" height="74" rx="10"/>
+  <circle cx="284" cy="176" r="12" fill="#1067a6"/><text x="284" y="180" text-anchor="middle" class="n">1</text>
+  <text x="304" y="181" class="h">Read</text>
+  <text x="304" y="200" class="p">Decode text (UTF-8, UTF-16, Windows-1252) or open the workbook</text>
+  <text x="304" y="217" class="m">app.js · xlsx.js</text>
+  <path class="line" d="M500,226 V250" marker-end="url(#ar)"/>
+
+  <!-- 2 Check -->
+  <rect class="box" x="260" y="252" width="440" height="74" rx="10"/>
+  <circle cx="284" cy="276" r="12" fill="#1067a6"/><text x="284" y="280" text-anchor="middle" class="n">2</text>
+  <text x="304" y="281" class="h">Check each file</text>
+  <text x="304" y="300" class="p">File type, size, empty, damaged or password-protected</text>
+  <text x="304" y="317" class="m">validator.validateFile</text>
+
+  <!-- branch -->
+  <path class="line" d="M500,326 V342 H350 V368" marker-end="url(#ar)"/>
+  <path class="line" d="M500,342 H610 V368"  marker-end="url(#ar)"/>
+  <text x="340" y="360" text-anchor="end" class="lbl">one file</text>
+  <text x="620" y="360" class="lbl">several files</text>
+
+  <!-- 3a parse -->
+  <rect class="box" x="200" y="370" width="290" height="112" rx="10"/>
+  <circle cx="224" cy="394" r="12" fill="#1067a6"/><text x="224" y="398" text-anchor="middle" class="n">3</text>
+  <text x="244" y="399" class="h">Find separator &amp; parse</text>
+  <text x="224" y="420" class="p">Comma, semicolon, tab, pipe or spaces;</text>
+  <text x="224" y="437" class="p">quotes and line breaks kept. README-like</text>
+  <text x="224" y="454" class="p">.txt files are turned away.</text>
+  <text x="224" y="472" class="m">parser.js</text>
+
+  <!-- 3b merge -->
+  <rect class="box" x="510" y="370" width="290" height="112" rx="10"/>
+  <circle cx="534" cy="394" r="12" fill="#1067a6"/><text x="534" y="398" text-anchor="middle" class="n">3</text>
+  <text x="554" y="399" class="h">Match &amp; merge</text>
+  <text x="534" y="420" class="p">Line up columns by name, join lookup</text>
+  <text x="534" y="437" class="p">files by ID, remove repeated records, skip</text>
+  <text x="534" y="454" class="p">unrelated and README files.</text>
+  <text x="534" y="472" class="m">parser.js · merge.js</text>
+
+  <!-- join -->
+  <path class="line" d="M345,482 V500 H500 V524" marker-end="url(#ar)"/>
+  <path class="line" d="M655,482 V500 H500"/>
+
+  <!-- 4 Clean -->
+  <rect class="box" x="260" y="526" width="440" height="74" rx="10"/>
+  <circle cx="284" cy="550" r="12" fill="#1067a6"/><text x="284" y="554" text-anchor="middle" class="n">4</text>
+  <text x="304" y="555" class="h">Clean &amp; organise</text>
+  <text x="304" y="574" class="p">Find the header, fix rows, tidy values, set each column's type</text>
+  <text x="304" y="591" class="m">cleaner.js · every change goes in the cleaning log</text>
+  <path class="line" d="M500,600 V624" marker-end="url(#ar)"/>
+
+  <!-- 5 Currency -->
+  <rect class="ask" x="260" y="626" width="440" height="74" rx="10"/>
+  <circle cx="284" cy="650" r="12" fill="#c9962e"/><text x="284" y="654" text-anchor="middle" class="n">5</text>
+  <text x="304" y="655" class="h">Check currencies</text>
+  <text x="304" y="674" class="p">Mixed currencies? Pause and ask: convert or keep as they are</text>
+  <text x="304" y="691" class="m">currency.js</text>
+  <path class="line" d="M500,700 V724" marker-end="url(#ar)"/>
+
+  <!-- 6 Units -->
+  <rect class="ask" x="260" y="726" width="440" height="74" rx="10"/>
+  <circle cx="284" cy="750" r="12" fill="#c9962e"/><text x="284" y="754" text-anchor="middle" class="n">6</text>
+  <text x="304" y="755" class="h">Check units &amp; scale <tspan class="p" font-weight="400">(several files)</tspan></text>
+  <text x="304" y="774" class="p">kg vs lb, or one file in thousands? Pause and suggest a fix</text>
+  <text x="304" y="791" class="m">scale.js</text>
+  <path class="line" d="M500,800 V824" marker-end="url(#ar)"/>
+
+  <!-- 7 Validate -->
+  <rect class="box" x="260" y="826" width="440" height="74" rx="10"/>
+  <circle cx="284" cy="850" r="12" fill="#1067a6"/><text x="284" y="854" text-anchor="middle" class="n">7</text>
+  <text x="304" y="855" class="h">Validate</text>
+  <text x="304" y="874" class="p">Enough rows, a number to analyse, not too empty; score 0–100</text>
+  <text x="304" y="891" class="m">validator.validateDataset</text>
+  <path class="line" d="M500,900 V924" marker-end="url(#ar)"/>
+
+  <!-- 8 Analyse -->
+  <rect class="box" x="260" y="926" width="440" height="74" rx="10"/>
+  <circle cx="284" cy="950" r="12" fill="#1067a6"/><text x="284" y="954" text-anchor="middle" class="n">8</text>
+  <text x="304" y="955" class="h">Analyse</text>
+  <text x="304" y="974" class="p">Key figures, trends, segments, correlations, anomalies</text>
+  <text x="304" y="991" class="m">analyzer.js</text>
+
+  <!-- outputs fan-out -->
+  <path class="line" d="M500,1000 V1014"/>
+  <path class="line" d="M140,1014 H860"/>
+  <path class="line" d="M140,1014 V1034" marker-end="url(#ar)"/>
+  <path class="line" d="M380,1014 V1034" marker-end="url(#ar)"/>
+  <path class="line" d="M620,1014 V1034" marker-end="url(#ar)"/>
+  <path class="line" d="M860,1014 V1034" marker-end="url(#ar)"/>
+
+  <rect class="out" x="40"  y="1036" width="200" height="66" rx="10"/>
+  <text x="140" y="1062" text-anchor="middle" class="h">Dashboard</text>
+  <text x="140" y="1080" text-anchor="middle" class="m">dashboard.js · charts.js</text>
+  <rect class="out" x="280" y="1036" width="200" height="66" rx="10"/>
+  <text x="380" y="1062" text-anchor="middle" class="h">Business report</text>
+  <text x="380" y="1080" text-anchor="middle" class="m">narrative.js</text>
+  <rect class="out" x="520" y="1036" width="200" height="66" rx="10"/>
+  <text x="620" y="1062" text-anchor="middle" class="h">Technical report</text>
+  <text x="620" y="1080" text-anchor="middle" class="m">report.js</text>
+  <rect class="out" x="760" y="1036" width="200" height="66" rx="10"/>
+  <text x="860" y="1062" text-anchor="middle" class="h">Cleaned CSV · JSON</text>
+  <text x="860" y="1080" text-anchor="middle" class="m">app.js</text>
+  <text x="500" y="1124" text-anchor="middle" class="p">Reports download as HTML or print to PDF. Recent analyses are listed on the start page (no data is kept).</text>
+
+  <!-- Error page -->
+  <rect class="err" x="820" y="560" width="160" height="104" rx="10"/>
+  <text x="900" y="586" text-anchor="middle" class="h" fill="#8e2836">Error page</text>
+  <text x="900" y="606" text-anchor="middle" class="p">Says what is wrong</text>
+  <text x="900" y="623" text-anchor="middle" class="p">and how to fix the file</text>
+  <text x="900" y="645" text-anchor="middle" class="m">app.js</text>
+  <path class="rline" d="M700,289 H900 V558" marker-end="url(#arR)"/>
+  <text x="712" y="281" class="lbl" fill="#b23a48">file can't be used</text>
+  <path class="rline" d="M700,863 H900 V666" marker-end="url(#arR)"/>
+  <text x="712" y="855" class="lbl" fill="#b23a48">not viable</text>
+
+  <!-- Adjust columns loop -->
+  <rect class="adj" x="20" y="560" width="200" height="104" rx="10"/>
+  <text x="120" y="586" text-anchor="middle" class="h">✎ Adjust columns</text>
+  <text x="120" y="606" text-anchor="middle" class="p">Your corrections: use as,</text>
+  <text x="120" y="623" text-anchor="middle" class="p">date order, rename, mapping</text>
+  <text x="120" y="645" text-anchor="middle" class="m">adjust.js</text>
+  <path class="dline" d="M40,1036 V1020 H30 V666" marker-end="url(#arD)"/>
+  <text x="48" y="1010" class="lbl" fill="#6b5aa6" transform="rotate(-90 48 1010)">from the results page</text>
+  <path class="dline" d="M120,560 V189 H258" marker-end="url(#arD)"/>
+  <text x="130" y="168" class="lbl" fill="#6b5aa6">re-run from the</text>
+  <text x="130" y="182" class="lbl" fill="#6b5aa6">original files</text>
+
+  <!-- Legend -->
+  <g transform="translate(160,1146)">
+    <rect class="box" x="0" y="0" width="22" height="14" rx="3"/><text x="30" y="12" class="p">automatic step</text>
+    <rect class="ask" x="140" y="0" width="22" height="14" rx="3"/><text x="170" y="12" class="p">pauses and asks you</text>
+    <rect class="err" x="310" y="0" width="22" height="14" rx="3"/><text x="340" y="12" class="p">stops with an explanation</text>
+    <rect class="adj" x="510" y="0" width="22" height="14" rx="3"/><text x="540" y="12" class="p">your manual corrections</text>
+  </g>
+</svg>

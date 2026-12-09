@@ -195,11 +195,24 @@ window.DL = window.DL || {};
       const boolShare = sample.filter(v => V.parseBool(v) != null).length / sample.length;
 
       const dOrder = ov.dateOrder === 'dmy' || ov.dateOrder === 'mdy' ? ov.dateOrder : order;
-      const kind = use === 'measure' ? 'number' : use === 'date' ? 'date' : (use === 'category' || use === 'text') ? 'text'
+      // Codes written with leading zeros (zip codes, account or product numbers such as "08383") are
+      // identifiers, not amounts: keep them exactly as written, or the zeros would be lost.
+      // Only when it really looks like a code: every value the same width ("08383", "12345"), many values
+      // zero-padded, or a code-like name. A stray "05" in a column of quantities stays a number.
+      let zeroCode = false;
+      if ((!use || use === 'id') && numShare >= 0.8 && present.every(v => /^\d+$/.test(v))) {
+        const padded = present.filter(v => /^0\d/.test(v)).length;
+        const width = present[0].length, sameWidth = width >= 2 && present.every(v => v.length === width);
+        zeroCode = padded > 0 && (sameWidth || padded / present.length >= 0.3 || use === 'id' || isIdName(name) || KEY_NAME_RE.test(name));
+      }
+      const kind = zeroCode ? 'code' : use === 'measure' ? 'number' : use === 'date' ? 'date' : (use === 'category' || use === 'text') ? 'text'
         : dateShare >= 0.8 ? 'date' : numShare >= 0.8 ? 'number' : boolShare >= 0.9 ? 'boolean' : 'text';
 
       let values;
-      if (kind === 'date') {
+      if (kind === 'code') {
+        col.type = 'text'; col.role = 'id'; col.leadingZeros = true;
+        values = raw.slice();
+      } else if (kind === 'date') {
         col.type = 'date'; col.role = 'time'; col.dateOrder = dOrder;
         values = raw.map(v => { if (v == null) return null; const t = V.parseDate(v, dOrder); if (t == null) col.coerced++; return t; });
       } else if (kind === 'number') {
