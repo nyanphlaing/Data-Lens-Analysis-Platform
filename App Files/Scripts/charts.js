@@ -90,7 +90,7 @@ window.DL = window.DL || {};
     }
     if (opts.trend) el('line', { x1: x(0), y1: y(opts.trend.intercept), x2: x(pts.length - 1), y2: y(opts.trend.intercept + opts.trend.slope * (pts.length - 1)), class: 'trend-line' }, svg);
     el('path', { d, class: 'series-line' }, svg);
-    if (pts.length <= 40) pts.forEach((p, i) => { if (p.value != null) el('circle', { cx: x(i), cy: y(p.value), r: 3, class: 'series-dot' }, svg); });
+    if (pts.length <= 40) pts.forEach((p, i) => { if (p.value != null) el('circle', { cx: x(i), cy: y(p.value), r: 3, class: 'series-dot', ...(p.partial ? { style: 'fill:var(--surface);stroke:var(--series-1)' } : {}) }, svg); });
     (opts.anomalies || []).forEach(i => { if (pts[i] && pts[i].value != null) el('circle', { cx: x(i), cy: y(pts[i].value), r: 6, class: 'anomaly-ring' }, svg); });
 
     // Crosshair + tooltip
@@ -105,11 +105,12 @@ window.DL = window.DL || {};
       cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
       if (p.value != null) { dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(p.value)); dot.setAttribute('visibility', 'visible'); } else dot.setAttribute('visibility', 'hidden');
       const prev = i > 0 ? pts[i - 1].value : null;
-      const chg = prev && p.value != null ? (p.value - prev) / Math.abs(prev) : null;
+      const chg = prev && p.value != null && !p.partial && !pts[i - 1].partial ? (p.value - prev) / Math.abs(prev) : null;
       const isAnom = (opts.anomalies || []).includes(i);
       showTip(e, `<div class="tip-title">${esc(p.label)}</div><div class="tip-row"><span>${esc(opts.name)}</span><b>${p.value == null ? '—' : esc(fmt(p.value))}</b></div>` +
         (chg != null ? `<div class="tip-row"><span>vs previous</span><b>${DL.fmt.pct(chg)}</b></div>` : '') +
         (p.count != null ? `<div class="tip-row"><span>Records</span><b>${p.count}</b></div>` : '') +
+        (p.partial ? '<div class="tip-row"><span>Not complete: the data covers only part of it</span></div>' : '') +
         (isAnom ? '<div class="tip-flag">⚠ Unusual period</div>' : ''));
     });
     hit.addEventListener('mouseleave', () => { cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); hideTip(); });

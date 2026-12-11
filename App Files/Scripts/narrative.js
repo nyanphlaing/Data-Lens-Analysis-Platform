@@ -79,9 +79,9 @@ window.DL = window.DL || {};
         ds.rows.forEach((r, i) => { const k = r[seg.dim]; if (k != null && String(typeof k === 'boolean' ? (k ? 'Yes' : 'No') : k) === grp.key) rows.push(i); });
         // Same two halves of the calendar for every group; records flagged for checking are left out.
         const clean = S ? rows.filter(i => !S.drop.has(i)) : rows;
-        const ser = tm ? tm.series : [], half = Math.floor(ser.length / 2);
-        if (half < 2) return { key: grp.key, change: null };
-        const h1 = AN().windowValue(ds, T.dateIdx, A.primary, ser[0].t, ser[half].t, clean), h2 = AN().windowValue(ds, T.dateIdx, A.primary, ser[ser.length - half].t, T.maxT + 1, clean);
+        const hv = tm ? AN().halves(tm.series, gran, T.win) : null;
+        if (!hv) return { key: grp.key, change: null };
+        const h1 = AN().windowValue(ds, T.dateIdx, A.primary, hv[0], hv[1], clean), h2 = AN().windowValue(ds, T.dateIdx, A.primary, hv[2], hv[3], clean);
         return { key: grp.key, change: h1.n >= 3 && h2.n >= 3 && h1.value > 0 ? (h2.value - h1.value) / h1.value : null };
       }).filter(x => x.change != null && isFinite(x.change)).sort((a, b) => b.change - a.change);
     }
@@ -124,10 +124,12 @@ window.DL = window.DL || {};
     if (T && tm && g) {
       out.push(`<h2>${sec++}. Performance over time</h2>`);
       const p = [];
+      const cut = g.partial.map(x => esc(x.label));
       p.push(`${cap(esc(isMean ? 'average ' + pName : pName))} started the period at ${esc(fv(g.first.value))} in ${esc(g.first.label)} and ended at ${esc(fv(g.last.value))} in ${esc(g.last.label)}.`);
       if (g.halfChange != null) p.push(`Comparing the two halves of the period, the second half was ${change(g.halfChange)} on the first.`);
       p.push(`The best ${gran} was ${esc(g.best.label)} (${esc(fv(g.best.value))}) and the weakest was ${esc(g.worst.label)} (${esc(fv(g.worst.value))}).${S && S.bestChanged ? ` However, ${esc(g.best.label)} depends on records flagged for checking; without them the best ${gran} would be ${esc(S.best.label)} (${esc(fv(S.best.value))}).` : ''}`);
       if (g.r2 < 0.3 && g.direction !== 'flat') p.push(`Results varied a good deal from ${gran} to ${gran}, so the overall trend should be read as a general direction rather than a steady pattern.`);
+      if (cut.length) p.push(`The data covers only part of ${cut.join(' and ')}, so ${cut.length > 1 ? 'those are' : 'that is'} shown on the chart but left out of these comparisons.`);
       out.push(`<p>${p.join(' ')}</p>`);
       const f1 = fig(draw(DL.charts.line, { points: tm.series, name: pName, fmt: fv, trend: { slope: g.slope, intercept: g.intercept }, anomalies: tm.anomalies.map(a => a.i), height: 270 }, pColor),
         `${cap(isMean ? 'average ' + pName : pName)} by ${gran}. The dashed line shows the overall trend${tm.anomalies.length ? '; circled points are unusual ' + gran + 's' : ''}.`);
@@ -140,7 +142,7 @@ window.DL = window.DL || {};
         if (cs.length >= 2 && cs.length <= 16) {
           const cgG = AN().growth(cs);
           const best = cs.reduce((a, b) => ((b.value ?? -Infinity) > (a.value ?? -Infinity) ? b : a));
-          out.push(`<p>Grouped by ${cg}, ${esc(best.label)} was the strongest ${cg} at ${esc(fv(best.value))}${cgG && cgG.lastChange != null ? `, and the most recent ${cg} (${esc(cs[cs.length - 1].label)}) was ${change(cgG.lastChange)} on the one before it` : ''}.</p>`);
+          out.push(`<p>Grouped by ${cg}, ${esc(best.label)} was the strongest ${cg} at ${esc(fv(best.value))}${cgG && cgG.lastChange != null ? `, and the latest full ${cg} (${esc(cgG.last.label)}) was ${change(cgG.lastChange)} on the one before it` : ''}.</p>`);
           out.push(fig(draw(DL.charts.columns, { items: cs.map(p2 => ({ label: p2.label, value: p2.value, count: p2.count })), name: pName, fmt: fv, highlight: cs.indexOf(best) }, pColor), `${cap(isMean ? 'average ' + pName : pName)} by ${cg}. The strongest ${cg} is highlighted.`).html);
         }
       }
@@ -238,7 +240,8 @@ window.DL = window.DL || {};
     // Data quality → recommendations
     const gaps = cols.filter(c => c.missing / Math.max(1, A.n) > 0.1);
     if (gaps.length) recs.push(`<b>Improve data capture.</b> ${gaps.map(c => esc(c.name)).join(', ')} ${gaps.length === 1 ? 'is' : 'are'} missing in more than 10% of records.`);
-    if (g && g.lastChange != null) recs.push(`<b>Confirm the latest ${gran}.</b> ${esc(g.last.label)} may not be complete yet; recheck it before comparing it with earlier ${gran}s.`);
+    const unfinished = g && tm.series.length && tm.series[tm.series.length - 1].partial ? tm.series[tm.series.length - 1] : null;
+    if (unfinished) recs.push(`<b>Update the figures once ${esc(unfinished.label)} is complete.</b> The data covers only part of it, so it is left out of the trend and growth figures.`);
 
     // ---------- 6. Conclusions ----------
     out.push(`<h2>${sec++}. Conclusions and recommendations</h2>`);

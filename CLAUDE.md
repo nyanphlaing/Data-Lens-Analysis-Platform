@@ -63,6 +63,9 @@ Things worth knowing:
   merged column whose values match ≥ 80% of IDs (≥ 50% if names match). Report entry gets `lookup: {key, column, matched, total}`.
 - One column per period (`cleaner.js` → `periodColumns`/`unpivot`): headings such as Jan 2025, Q1 2025 or 2024 over numbers become
   rows (period + Value); total columns are left out. Merges use `cleaner.extractLong`. `corrections.data.wide = 'keep'` turns it off.
+- Partly covered first/last periods (`analyzer.js` → `partialPeriods`) carry `partial: true` on series points of added-up measures;
+  `growth`, `halves`, `headlineGrowth` and `seriesAnomalies` skip them. Anything new that compares periods must too.
+- `aggKind` decides add up vs average from the column name; `col.agg` (Adjust columns: `use` = `sum` / `mean`) overrides it.
 - Never spread a whole column into `Math.min/max(...)`: it overflows the stack on large files.
 - Unclear values: `cleaner`/`merger` return `questions`; `confirmStep` in `app.js` asks, and keeps answers per file in
   `corrections.answers` (`'skip'` = not sure, shown as "Not confirmed"). Merges ask before cleaning and then re-merge.

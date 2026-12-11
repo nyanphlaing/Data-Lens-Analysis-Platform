@@ -17,7 +17,9 @@ window.DL = window.DL || {};
   const COMPOUND_ID_RE = new RegExp(`^(${KEY_NOUNS})(id|key)$`, 'i');   // "userid", "HOSTID", "custkey"
   const ID_NAME_RE =/(^|[\s_\-.])(id|uuid|guid|key|code|sku|zip|postcode|postal|phone|tel|mobile|invoice\s*no|order\s*no|ref)([\s_\-.#]|$)|^(no|#|s\/?n|row)$|_id$/i;
   // camelCase endings (customerId, CustomerID) are matched case-sensitively, so words like "Paid" or "Valid" never count.
-  const isIdName = name => ID_NAME_RE.test(name) || COMPOUND_ID_RE.test(name) || /[a-z](Id|ID)$/.test(name);
+  // "Account Number", "Employee No", "Serial #": a number that names something.
+  const NUMBER_OF_RE = new RegExp(`(^|[\\s_-])(${KEY_NOUNS}|staff|phone|passport|licen[cs]e|serial|tracking|batch|card|badge|roll|registration|reg|reference|policy|cheque|contract|project|vat|po)[\\s_-]*(number|num|no\\.?|nr\\.?|#)$`, 'i');
+  const isIdName = name => NUMBER_OF_RE.test(name) || ID_NAME_RE.test(name) || COMPOUND_ID_RE.test(name) || /[a-z](Id|ID)$/.test(name);
 
   function normHeader(h) {
     return String(h == null ? '' : h).replace(/^﻿/, '').replace(/\s+/g, ' ').trim();
@@ -376,7 +378,10 @@ window.DL = window.DL || {};
       const present = raw.filter(v => v != null);
       const col = { name, origName: name, index: ci, type: 'text', role: 'text', percent: false, missing: 0, coerced: 0, unique: 0, merged: 0 };
       const ov = ovOf(name);
-      const use = ov.use && ov.use !== 'auto' ? ov.use : null;
+      const picked = ov.use && ov.use !== 'auto' ? ov.use : null;
+      const agg = picked === 'sum' || picked === 'mean' ? picked : null;   // a measure, with how to combine it
+      const use = agg ? 'measure' : picked;
+      if (agg) col.agg = agg;
       if (use || (ov.dateOrder && ov.dateOrder !== 'auto') || (ov.rename && ov.rename.trim())) col.corrected = true;
       if (!present.length) { col.type = 'text'; return { col, values: raw }; }
 

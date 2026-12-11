@@ -659,7 +659,7 @@
       validation: { viable: A.validation.viable, score: A.validation.score, warnings: A.validation.warnings, checks: A.validation.checks },
       cleaning: ds.log,
       columns: ds.columns.map((c, i) => ({ name: c.name, type: c.type, role: c.role, missing: c.missing, unique: c.unique, stats: A.profiles[i].stats })),
-      trends: A.time ? A.time.metrics.map(m => ({ metric: m.name, aggregation: m.agg, granularity: A.time.gran, growth: m.growth && { trendChange: m.growth.trendChange, halfChange: m.growth.halfChange, lastChange: m.growth.lastChange, direction: m.growth.direction, r2: m.growth.r2 }, series: m.series.map(p => ({ period: p.label, value: p.value })) })) : null,
+      trends: A.time ? A.time.metrics.map(m => ({ metric: m.name, aggregation: m.agg, granularity: A.time.gran, growth: m.growth && { trendChange: m.growth.trendChange, halfChange: m.growth.halfChange, lastChange: m.growth.lastChange, direction: m.growth.direction, r2: m.growth.r2 }, series: m.series.map(p => ({ period: p.label, value: p.value, ...(p.partial ? { partial: true } : {}) })) })) : null,
       segments: A.segments.map(s => ({ by: s.name, groups: s.groups })),
       correlations: A.correlations,
       anomalies: A.anomalies.items.map(a => ({ ...(meta.merge ? { file: ds.rows[a.row][ds.columns.findIndex(c => c.source)] } : {}), line: ds.sourceRows[a.row], column: a.column, value: a.value, typical: a.typical, kind: a.kind })),

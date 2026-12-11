@@ -13,6 +13,8 @@ window.DL = window.DL || {};
   const USES = [
     ['auto', 'Automatic'],
     ['measure', 'Measure — number to total / average'],
+    ['sum', 'Measure — always add up (total)'],
+    ['mean', 'Measure — always average'],
     ['date', 'Date'],
     ['category', 'Category — group & filter by it'],
     ['text', 'Text — notes, descriptions'],
@@ -30,7 +32,7 @@ window.DL = window.DL || {};
   function detected(c) {
     if (c.role === 'id') return 'ID';
     if (c.type === 'date') return `Date (${c.dateOrder === 'dmy' ? 'day-first' : 'month-first'})`;
-    if (c.type === 'number') return c.percent ? 'Measure (%)' : c.currency ? `Measure (${c.currency})` : 'Measure';
+    if (c.type === 'number') return `Measure${c.percent ? ' (%)' : c.currency ? ` (${c.currency})` : ''}, ${DL.analyzer.aggKind(c) === 'mean' ? 'averaged' : 'added up'}`;
     if (c.type === 'boolean') return 'Yes / no';
     if (c.type === 'category') return 'Category';
     return 'Text';

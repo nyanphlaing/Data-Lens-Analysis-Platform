@@ -190,7 +190,7 @@ Each column is given a **type** and a **role**, which decide how it is analysed:
 - **Measure** — a number to add up or average, such as Revenue or Units. Prices, rates and scores are averaged rather than totalled.
 - **Dimension** — a category to group by, such as Region or Product (2 to 50 distinct values).
 - **Date** — drives trends and growth over time.
-- **ID** — an order number or code. It is kept in the data but never added up. A first column of plain whole numbers is also treated as an ID when it has no header (Column 1) or is named like a key (hostid, No., Number, Store number), even when values repeat, as a foreign key does. Counts such as Units or Qty, and amounts such as Paid, stay measures. Codes written with leading zeros, such as zip codes (`08383`) or account numbers (`0012`), are kept exactly as written, so the zeros are never lost.
+- **ID** — an order number, account number or code. It is kept in the data but never added up. A first column of plain whole numbers is also treated as an ID when it has no header (Column 1) or is named like a key (hostid, No., Number, Store number), even when values repeat, as a foreign key does. Counts such as Units or Qty, and amounts such as Paid, stay measures. Codes written with leading zeros, such as zip codes (`08383`) or account numbers (`0012`), are kept exactly as written, so the zeros are never lost.
 - **Text** — free text such as notes, kept but not analysed.
 
 When a file has no header row, its columns are named Column 1, Column 2… and a hint on the results page offers **✎ Name the columns**, which opens [Adjust columns](#adjust-columns) with those columns highlighted for renaming.
@@ -289,6 +289,7 @@ The window suggests a fix for that file only, such as "Divide by 2.205 (lb → k
 **✎ Adjust columns** is available on the results page and on the error page. For each column you can:
 
 - set what it is used as: measure, date, category, text, ID, or exclude it;
+- choose whether a measure is added up or averaged;
 - force the date order (day-first or month-first);
 - rename it.
 
@@ -321,7 +322,9 @@ For each measure Data Lens reports:
 - **R²** — how closely the periods follow that line, from 0 to 1. Below 0.3 the trend is called noisy, so it should be read as a general direction only.
 - **Second half vs first half**, **average change per period**, and the **best and worst periods**.
 
-Most measures are added up. Prices, unit costs, rates, ages, headcount, stock levels and balances are averaged instead, because adding them makes no sense, and a Year column is treated as a category.
+**Part-finished periods are left out.** If your data stops on 5 January, those five days aren't compared with whole months: January is drawn as a hollow dot on the chart and counted in the totals, but left out of growth and trends. The dashboard and both reports say so.
+
+Most measures are added up. Prices, unit costs, rates, ages, headcount, stock levels, balances and readings (such as blood pressure, exam marks, speed or humidity) are averaged instead, because adding them makes no sense, and a Year column is treated as a category. If one is combined the wrong way, choose **always add up** or **always average** in [Adjust columns](#adjust-columns).
 
 Future dates, and stray dates far from the rest, are left out of trend lines so one typing error can't stretch the timeline.
 
@@ -558,6 +561,7 @@ In the Report tab, choose the business or technical report and click **Download 
 - **File size** — up to 150 MB per file. Files of up to 500,000 rows have been tested: 150,000 rows took about 4 seconds and 500,000 about 15. Larger ones may be slow, because everything runs in the browser.
 - **Months without a year** — columns headed only January, February… are turned into rows, but with no year (in the heading or in a Year column) they can't be placed on a timeline, so there are no trends.
 - **Formats** — no .xls, .ods, .numbers or password-protected workbooks. Save them as .xlsx or CSV first.
+- **Months differ in length** — with less than a year of data, a month with fewer days (February) or fewer working days can show as a small rise or fall.
 - **Units within one file** — the units and scale check compares merged files. A single file that changes units partway through is not checked.
 - **Same name, different meaning** — if two files both say "Revenue" but one is before tax and the other after, nothing in the data shows it.
 - **Headerless whole-number first column** — in a file with no header row, a first column of whole numbers is read as an ID. If it is really a count, set it back to a measure with Adjust columns.

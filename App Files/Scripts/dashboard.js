@@ -144,7 +144,7 @@ window.DL = window.DL || {};
       const h = growthNow(m, rows, win);
       if (h) k.push(kpi('Growth', deltaHTML(h.change), esc(h.short)));
       else k.push(kpi('Growth (trend)', deltaHTML(g.trendChange), `${esc(g.first.label)} → ${esc(g.last.label)}${g.r2 < 0.3 ? ' · noisy' : ''}`));
-      k.push(kpi(`Latest ${state.gran}`, compact(g.last.value, m), `${deltaHTML(g.lastChange, true)} vs previous ${state.gran}`));
+      k.push(kpi(`Latest ${series[series.length - 1].partial ? 'full ' : ''}${state.gran}`, compact(g.last.value, m), `${deltaHTML(g.lastChange, true)} vs previous ${state.gran}`));
       k.push(kpi(`Best ${state.gran}`, compact(g.best.value, m), esc(g.best.label)));
     } else if (s.count) {
       k.push(kpi('Median', fmt(s.median), `middle value`));
@@ -247,11 +247,12 @@ window.DL = window.DL || {};
     card.innerHTML = `<div class="card-head"><div><h3>${esc(name)} by ${state.gran}</h3><span class="sub">${g ? `Trend ${F().pct(g.trendChange)} over the period · R² ${g.r2.toFixed(2)}` : 'Not enough periods for a trend'}</span></div>
       <div class="legend"><span><i></i>${esc(name)}</span><span><i class="dash"></i>Trend line</span>${anomIdx.length ? '<span><i class="ring"></i>Unusual period</span>' : ''}<button class="link-btn" id="tglTable">${state.showTable ? 'Show chart' : 'Show as table'}</button></div></div>
       <div id="trendBody"></div>`;
+    if (g && g.partial.length) card.querySelector('.sub').textContent += ` · ${g.partial.map(p => p.label).join(' and ')} not complete, so left out of the trend`;
     const body = card.querySelector('#trendBody');
     if (state.showTable) {
       body.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Period</th><th class="n">${esc(name)}</th><th class="n">Change</th><th class="n">Records</th></tr></thead><tbody>${series.map((p, i) => {
         const prev = i ? series[i - 1].value : null;
-        return `<tr${anomIdx.includes(i) ? ' class="flag"' : ''}><td>${esc(p.label)}</td><td class="n">${p.value == null ? '—' : esc(fmt(p.value))}</td><td class="n">${prev ? F().pct((p.value - prev) / Math.abs(prev)) : '—'}</td><td class="n">${p.count}</td></tr>`;
+        return `<tr${anomIdx.includes(i) ? ' class="flag"' : ''}><td>${esc(p.label)}${p.partial ? ' <span class="muted small">(part)</span>' : ''}</td><td class="n">${p.value == null ? '—' : esc(fmt(p.value))}</td><td class="n">${prev && !p.partial && !series[i - 1].partial ? F().pct((p.value - prev) / Math.abs(prev)) : '—'}</td><td class="n">${p.count}</td></tr>`;
       }).join('')}</tbody></table></div>`;
     } else {
       DL.charts.line(body, { points: series, name, fmt, trend: g ? { slope: g.slope, intercept: g.intercept } : null, anomalies: anomIdx, height: 300 });

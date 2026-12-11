@@ -86,6 +86,10 @@ window.DL = window.DL || {};
   const MEAN_RE = /\b(prices?|rates?|ratios?|percent(age|ile)?|pct|scores?|ratings?|avg|average|mean|median|ages?|temp|temperature|margins?|satisfaction|nps|conversion|discounts?|per|hourly|unit cost|unit value|latitude|longitude)\b|%/i;
   // Levels, not flows: the same staff, stock or balance is counted again in every period, so adding periods up is wrong.
   const LEVEL_RE = /\b(headcount|head count|fte|employees|(stock|inventory)( level| on hand| balance)?|on hand|(account |closing |opening |current )?balance|capacity|occupancy)\b(?! (sold|movement|in|out|received|adjustment|cost|value))/i;
+  // Readings taken of one thing at a time (health, weather, school, machines): adding them up means nothing.
+  const READING_RE = /\b(humidity|bmi|body mass index|blood pressure|(systolic|diastolic)( bp)?|bp|pressure|heart ?rate|pulse|bpm|cholesterol|glucose|insulin|h(a)?emoglobin|hba1c|spo2|oxygen level|(exam|test|assignment|coursework|final|midterm|quiz|subject|maths?|reading|writing|science|english) (marks?|grades?|results?)|marks?|grades?|gpa|cgpa|iq|percentile|rank|ranking|(body|birth) ?weight|height|bmi|waist|speed|velocity|acceleration|mph|km ?\/ ?h|kmh|m ?\/ ?s|mpg|rpm|horsepower|voltage|density|concentration|ppm|ph|altitude|elevation|depth|diameter|radius|thickness|(sepal|petal) (length|width)|(response|reaction|load|processing|cycle|lead|wait|waiting|delivery|turnaround|resolution|handling) (time|days|hours|minutes)|days to [a-z]+|time to [a-z]+|latency|ping|uptime|utili[sz]ation|(cpu|memory|ram|disk|gpu) (usage|load|use|utili[sz]ation)|dew point|visibility|uv index|aqi|pm ?2 ?5|pm ?10|noise level|decibels?|tenure|years? of experience|experience|life expectancy|unemployment|inflation|index|efficiency|accuracy|confidence|probability|csat|ces|credit limit)\b/i;
+  // …unless the name says it counts or prices something ("Grade A sold", "Pressure washer sales").
+  const FLOW_RE = /\b(sold|sales|revenue|qty|quantity|units|orders?|cost|spend|amount|fees?|fines?|count|number of|no of|washers?)\b/i;
   // "unitPrice", "unit_price" and "Unit-Price" all read as "unit price".
   const words = name => String(name).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_\-.]+/g, ' ');
 
@@ -97,11 +101,13 @@ window.DL = window.DL || {};
   /** How a metric should be rolled up over time / segments. */
   function aggKind(col) {
     if (!col || col.id === '__count') return 'sum';
+    if (col.agg) return col.agg;   // chosen by hand in Adjust columns
     const name = words(col.name);
     if (col.percent || /\b(avg|average|mean)\b/i.test(name)) return 'mean';
     // "Total price", "Discount amount" or a margin in money are amounts, which do add up.
     if (/\btotal\b/i.test(name) || /\b(discount|margin)s?\b.*\b(amount|value|total)\b/i.test(name) || (col.currency && /\b(discount|margin)s?\b/i.test(name))) return 'sum';
     if (MEAN_RE.test(name) || LEVEL_RE.test(name)) return 'mean';
+    if ((READING_RE.test(name) || READING_RE.test(col.name)) && !FLOW_RE.test(name)) return 'mean';
     return 'sum';
   }
 
@@ -175,6 +181,47 @@ window.DL = window.DL || {};
     return { minT: s[lo], maxT: s[hi], excluded: ts.filter(t => t != null && (t < s[lo] || t > s[hi])).length };
   }
 
+  const SLACK = { week: 0, month: 1, quarter: 3, year: 7 };   // days a period may miss at its edge and still count as whole
+  const covers = new WeakMap();
+  /** The sorted distinct days in a date column, and how far apart they normally are. */
+  function dayCover(ds, dateIdx) {
+    let byCol = covers.get(ds.rows);
+    if (!byCol) covers.set(ds.rows, byCol = new Map());
+    let c = byCol.get(dateIdx);
+    if (!c) {
+      const set = new Set();
+      ds.rows.forEach(r => { if (r[dateIdx] != null) set.add(Math.floor(r[dateIdx] / DAY)); });
+      const days = [...set].sort((a, b) => a - b);
+      const gaps = days.slice(1).map((d, i) => d - days[i]).sort((a, b) => a - b);
+      const wd = [0, 0, 0, 0, 0, 0, 0];
+      days.forEach(d => { wd[d % 7 < 0 ? d % 7 + 7 : d % 7]++; });
+      // Daily data: only the weekdays it normally has count as missing (an office closed at weekends). Otherwise go by the usual gap.
+      const daily = gaps.length && quantile(gaps, 0.5) === 1 && quantile(gaps, 0.95) <= 3;
+      byCol.set(dateIdx, c = { days, gap: !gaps.length ? Infinity : daily ? 1 : quantile(gaps, 0.95), open: wd.map(x => !daily || x >= days.length * 0.05) });
+    }
+    return c;
+  }
+  /**
+   * Which of the first and last periods are only partly covered by the data: an export taken on 5 January holds five
+   * days of that month, which must not be compared with whole months. Data with few dates gets more benefit of the doubt.
+   */
+  function partialPeriods(ds, dateIdx, gran, win) {
+    const out = new Set();
+    if (gran === 'day') return out;
+    const { days, gap, open } = dayCover(ds, dateIdx);
+    const lo = win ? Math.floor(win.minT / DAY) : -Infinity, hi = win ? Math.floor(win.maxT / DAY) : Infinity;
+    const first = days.find(d => d >= lo);
+    let last; for (let i = days.length - 1; i >= 0 && last == null; i--) if (days[i] <= hi) last = days[i];
+    if (first == null || last == null || first > last) return out;
+    const slack = Math.max(SLACK[gran], gap - 1);
+    const p0 = periodStart(first * DAY, gran), p1 = periodStart(last * DAY, gran);
+    const missing = (from, to) => { let n = 0; for (let d = from; d < to; d++) if (open[((d % 7) + 7) % 7]) n++; return n; };
+    if (missing(p0 / DAY, first) > slack) out.add(p0);
+    if (missing(last + 1, nextPeriod(p1, gran) / DAY) > slack) out.add(p1);
+    return out;
+  }
+
+  /** Each point: { t, label, value, count, partial } — partial = an added-up figure for a period the data only partly covers. */
   function timeSeries(ds, dateIdx, metricIdx, gran, rowIdx, win) {
     const idx = rowIdx || ds.rows.map((_, i) => i);
     const kind = metricIdx < 0 ? 'sum' : aggKind(ds.columns[metricIdx]);
@@ -191,18 +238,20 @@ window.DL = window.DL || {};
       b.sum += v; b.n++; buckets.set(p, b);
     });
     if (!buckets.size) return [];
+    const cut = kind === 'sum' ? partialPeriods(ds, dateIdx, gran, win) : new Set();
     const out = [];
     let guard = 0;
     for (let t = minT; t <= maxT && guard < 5000; t = nextPeriod(t, gran), guard++) {
       const b = buckets.get(t);
-      out.push({ t, label: periodLabel(t, gran), value: b ? (kind === 'mean' ? b.sum / b.n : b.sum) : (kind === 'mean' ? null : 0), count: b ? b.n : 0 });
+      out.push({ t, label: periodLabel(t, gran), value: b ? (kind === 'mean' ? b.sum / b.n : b.sum) : (kind === 'mean' ? null : 0), count: b ? b.n : 0, partial: cut.has(t) });
     }
     return out;
   }
 
-  /** Growth & trend summary for a period series. */
+  /** Growth & trend summary for a period series. Partly covered periods are left out of every comparison. */
   function growth(series) {
-    const pts = series.filter(p => p.value != null);
+    const usable = p => p.value != null && !p.partial;
+    const pts = series.filter(usable);
     if (pts.length < 2) return null;
     const first = pts[0], last = pts[pts.length - 1];
     const pop = [];
@@ -211,8 +260,9 @@ window.DL = window.DL || {};
       pop.push(prev ? (pts[i].value - prev) / Math.abs(prev) : null);
     }
     const validPop = pop.filter(v => v != null && isFinite(v));
-    const lr = linreg(series.map(p => p.value));
-    const fitStart = lr.intercept, fitEnd = lr.intercept + lr.slope * (series.length - 1);
+    const lr = linreg(series.map(p => (usable(p) ? p.value : null)));
+    const fitAt = p => lr.intercept + lr.slope * series.indexOf(p);
+    const fitStart = fitAt(first), fitEnd = fitAt(last);
     const trendChange = fitStart ? (fitEnd - fitStart) / Math.abs(fitStart) : null;
     const half = Math.floor(pts.length / 2);
     const h1 = pts.slice(0, half).reduce((s, p) => s + p.value, 0), h2 = pts.slice(pts.length - half).reduce((s, p) => s + p.value, 0);
@@ -233,14 +283,14 @@ window.DL = window.DL || {};
       avgChange: validPop.length ? validPop.reduce((s, v) => s + v, 0) / validPop.length : null,
       halfChange: h1 ? (h2 - h1) / Math.abs(h1) : null,
       trendChange, r2: lr.r2, slope: lr.slope, intercept: lr.intercept, direction,
-      best: sorted[0], worst: sorted[sorted.length - 1], streak, streakDir,
+      partial: series.filter(p => p.partial), best: sorted[0], worst: sorted[sorted.length - 1], streak, streakDir,
       volatility: (() => { const s = stats(validPop); return s.count ? s.std : null; })()
     };
   }
 
   /** Periods that break from the trend line (robust z on residuals). */
   function seriesAnomalies(series, lr) {
-    const pts = series.map((p, i) => ({ ...p, i })).filter(p => p.value != null);
+    const pts = series.map((p, i) => ({ ...p, i })).filter(p => p.value != null && !p.partial);
     if (pts.length < 6 || !lr) return [];
     const res = pts.map(p => p.value - (lr.intercept + lr.slope * p.i));
     const med = quantile([...res].sort((a, b) => a - b), 0.5);
@@ -320,6 +370,13 @@ window.DL = window.DL || {};
     return { n, value: !n ? null : aggKind(ds.columns[mi]) === 'mean' ? sum / n : sum };
   }
 
+  /** The two halves of a series as [start, end, start, end), leaving out periods the data only partly covers. */
+  function halves(series, gran, win) {
+    const s = series.filter(p => !p.partial), half = Math.floor(s.length / 2);
+    if (half < 2) return null;
+    return [s[0].t, s[half].t, s[s.length - half].t, Math.min(nextPeriod(s[s.length - 1].t, gran), win.maxT + 1)];
+  }
+
   /**
    * The growth figure reports lead with: the latest 12 complete months against the 12 before them (like for like, so
    * seasons cancel out) or, with under two years of data, the second half of the period against the first.
@@ -359,9 +416,9 @@ window.DL = window.DL || {};
       if (r) return r;
     }
     const ser = timeSeries(ds, dateIdx, mi, gran, idx, win);
-    if (ser.length < 4) return null;
-    const half = Math.floor(ser.length / 2);
-    return make(ser[0].t, ser[half].t, ser[ser.length - half].t, win.maxT + 1, { basis: 'half', now: 'in the second half of the period', then: 'in the first half', short: '2nd half vs 1st half' });
+    const hv = halves(ser, gran, win);
+    if (!hv || ser.filter(p => !p.partial).length < 4) return null;
+    return make(...hv, { basis: 'half', now: 'in the second half of the period', then: 'in the first half', short: '2nd half vs 1st half' });
   }
 
   /**
@@ -519,6 +576,8 @@ window.DL = window.DL || {};
 
   function corrWord(r) { const a = Math.abs(r); return a >= 0.8 ? 'very strong' : a >= 0.65 ? 'strong' : 'moderate'; }
 
+  const cutNote = g => (g.partial.length ? ` ${g.partial.map(p => p.label).join(' and ')} ${g.partial.length > 1 ? 'are' : 'is'} only partly covered by the data, so left out of trends and growth.` : '');
+
   function buildInsights(ds, A) {
     const out = [];
     const cols = ds.columns;
@@ -549,7 +608,7 @@ window.DL = window.DL || {};
         if (m === T.metrics[0]) {
           add('figure', `Peak ${T.gran}`, `The strongest ${T.gran} for ${m.name} was ${g.best.label} (${fmtValue(g.best.value, cols[m.col])}); the weakest was ${g.worst.label} (${fmtValue(g.worst.value, cols[m.col])}).${A.sensitivity && A.sensitivity.bestChanged ? ` Without the flagged record(s) the strongest would be ${A.sensitivity.best.label}.` : ''}`);
           if (g.streak >= 3) add('trend', `${g.streak}-${T.gran} ${g.streakDir > 0 ? 'growth' : 'decline'} streak`, `${m.name} has ${g.streakDir > 0 ? 'increased' : 'decreased'} for ${g.streak} consecutive ${T.gran}s up to ${g.last.label}.`, polarity(m.name) * g.streakDir > 0 ? 'good' : polarity(m.name) ? 'bad' : 'neutral');
-          if (g.lastChange != null) add('trend', `Latest ${T.gran} change`, `${m.name} changed ${fmtPct(g.lastChange)} in ${g.last.label} versus the previous ${T.gran}. Note: the latest period may be incomplete.`, polarity(m.name) * g.lastChange > 0 ? 'good' : polarity(m.name) * g.lastChange < 0 ? 'bad' : 'neutral');
+          if (g.lastChange != null) add('trend', `Latest ${T.gran} change`, `${m.name} changed ${fmtPct(g.lastChange)} in ${g.last.label} versus the previous ${T.gran}.${cutNote(g)}`, polarity(m.name) * g.lastChange > 0 ? 'good' : polarity(m.name) * g.lastChange < 0 ? 'bad' : 'neutral');
         }
         m.anomalies.slice(0, 2).forEach(a => add('anomaly', `Unusual ${T.gran}: ${a.label}`, `${m.name} was ${fmtValue(a.value, cols[m.col])} in ${a.label}, ${a.z > 0 ? 'well above' : 'well below'} the expected ~${fmtValue(a.expected, cols[m.col])}.`, 'warn'));
       });
@@ -584,6 +643,6 @@ window.DL = window.DL || {};
     return out;
   }
 
-  DL.analyzer = { analyze, stats, timeSeries, trendWindow, segment, segmentTime, growth, seriesAnomalies, autoGranularity, aggKind, periodLabel, headlineGrowth, windowValue, polarity };
+  DL.analyzer = { analyze, stats, timeSeries, trendWindow, segment, segmentTime, growth, seriesAnomalies, autoGranularity, aggKind, periodLabel, headlineGrowth, halves, windowValue, polarity };
   DL.fmt = { num: fmtNum, pct: fmtPct, share: fmtShare, value: fmtValue };
 })(window.DL);

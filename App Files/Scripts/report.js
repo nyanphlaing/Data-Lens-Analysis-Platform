@@ -177,10 +177,12 @@ window.DL = window.DL || {};
       if (T.win.excluded) notes.push(`<b>Records left out of trends.</b> ${T.win.excluded.toLocaleString()} record(s) with a future or outlying date are excluded from the trend lines and period tables, but are still counted in the key figures.`);
       if (cs.length >= 3) {
         const prev = cs.slice(0, -1).map(p => p.count).sort((x, y) => x - y), med = prev[Math.floor(prev.length / 2)], last = cs[cs.length - 1];
-        if (med && last.count < med * 0.5) notes.push(`<b>The latest ${T.gran} looks incomplete.</b> ${esc(last.label)} has ${last.count.toLocaleString()} record(s) against a typical ${med.toLocaleString()}, so its change versus the previous ${T.gran} probably reflects missing data rather than a real drop.`);
+        const cut = cs.filter(p => p.partial).map(p => esc(p.label));
+        if (cut.length) notes.push(`<b>Partly covered ${T.gran}${cut.length > 1 ? 's' : ''}.</b> The data covers only part of ${cut.join(' and ')}, so ${cut.length > 1 ? 'they are' : 'it is'} shown on charts and counted in totals but left out of trend and growth figures.`);
+        if (!last.partial && med && last.count < med * 0.5) notes.push(`<b>The latest ${T.gran} looks incomplete.</b> ${esc(last.label)} has ${last.count.toLocaleString()} record(s) against a typical ${med.toLocaleString()}, so its change versus the previous ${T.gran} probably reflects missing data rather than a real drop.`);
       }
       if (cs.length < 4) notes.push(`<b>Short history.</b> The data covers only ${cs.length} ${T.gran}(s), so trend and growth figures are indicative only.`);
-      notes.push(`<b>Trend change</b> is measured on a straight line fitted across all ${T.gran}s, so one unusual first or last ${T.gran} does not distort it. A low R² (below about 0.3) on a trend chart means the data does not follow a clear trend.`);
+      notes.push(`<b>Trend change</b> is measured on a straight line fitted across all full ${T.gran}s, so one unusual first or last ${T.gran} does not distort it. A low R² (below about 0.3) on a trend chart means the data does not follow a clear trend.`);
     } else notes.push('<b>No date column was found</b>, so trends and growth over time could not be measured.');
     if (A.n < 30) notes.push(`<b>Small dataset.</b> With ${A.n} records, averages, correlations and outlier flags can change noticeably with a few more rows.`);
     if (meta.currency && meta.currency.mixed && !meta.currency.converted) notes.push('<b>Mixed currencies.</b> Amounts in different currencies were added together as they are; totals are not meaningful until they are converted.');
