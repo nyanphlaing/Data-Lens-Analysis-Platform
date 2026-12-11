@@ -118,6 +118,9 @@ window.DL = window.DL || {};
     return w;
   }
 
+  /** The same like-for-like growth figure the reports lead with, for the rows currently shown. */
+  const growthNow = (m, rows, win) => AN().headlineGrowth(ctx.ds, ctx.A.dateIdx, m, ctx.A.time.gran, win, rows) || AN().headlineGrowth(ctx.ds, ctx.A.dateIdx, m, ctx.state.gran, win, rows);
+
   function update() {
     DL.charts.hideTip();
     const { ds, A, state } = ctx;
@@ -138,7 +141,9 @@ window.DL = window.DL || {};
     const headline = m < 0 ? rows.length : kind === 'mean' ? s.mean : s.sum;
     k.push(kpi(kind === 'mean' ? `Average ${colName(m)}` : `Total ${colName(m)}`, m < 0 ? rows.length.toLocaleString() : compact(headline, m), kind === 'mean' ? `median ${fmt(s.median)}` : `avg ${fmt(s.mean)} per record`));
     if (g) {
-      k.push(kpi('Growth (trend)', deltaHTML(g.trendChange), `${esc(g.first.label)} → ${esc(g.last.label)}${g.r2 < 0.3 ? ' · noisy' : ''}`));
+      const h = growthNow(m, rows, win);
+      if (h) k.push(kpi('Growth', deltaHTML(h.change), esc(h.short)));
+      else k.push(kpi('Growth (trend)', deltaHTML(g.trendChange), `${esc(g.first.label)} → ${esc(g.last.label)}${g.r2 < 0.3 ? ' · noisy' : ''}`));
       k.push(kpi(`Latest ${state.gran}`, compact(g.last.value, m), `${deltaHTML(g.lastChange, true)} vs previous ${state.gran}`));
       k.push(kpi(`Best ${state.gran}`, compact(g.best.value, m), esc(g.best.label)));
     } else if (s.count) {
@@ -206,7 +211,8 @@ window.DL = window.DL || {};
       if (A.time) {
         const ser = AN().timeSeries(ds, A.dateIdx, mi, state.gran, rows, win);
         const g = ser.length > 1 ? AN().growth(ser) : null;
-        gHTML = g ? deltaHTML(g.trendChange) : '';
+        const h = g ? growthNow(mi, rows, win) : null;
+        gHTML = h ? deltaHTML(h.change) : g ? deltaHTML(g.trendChange) : '';
         spark = sparkline(ser.map(p => p.value));
       }
       return `<button class="track${mi === state.metric ? ' active' : ''}" data-m="${mi}" style="--m:${metricColor(mi)}" title="Track ${esc(colName(mi))}">

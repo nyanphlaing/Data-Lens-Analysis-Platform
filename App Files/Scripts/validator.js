@@ -81,12 +81,18 @@ window.DL = window.DL || {};
     check('Duplicate records', dupShare < 0.1, `${ds.duplicates || 0} duplicate row(s) removed`, 'warn');
     if (dupShare >= 0.1) warnings.push(`${Math.round(dupShare * 100)}% of records were exact duplicates — check how the data was exported.`);
 
+    // Points where the file itself was unclear (see cleaner.js)
+    if (ds.warnings && ds.warnings.length) warnings.unshift(...ds.warnings);
+    if (ds.repeats) check('Repeated rows', false, `${ds.repeats} identical row(s) kept, as they may be genuine`, 'warn');
+    if (ds.unsure) check('Numbers and dates are clear', false, `${ds.unsure} column(s) could be read in more than one way`, 'warn');
+
     // Quality score (0–100)
     let score = 100;
     score -= Math.min(35, missRatio * 70);
     score -= Math.min(15, malformedShare * 50);
     score -= Math.min(15, dupShare * 60);
     score -= Math.min(15, coercedShare * 150);
+    score -= Math.min(20, (ds.unsure || 0) * 10);
     if (!dates.length) score -= 5;
     if (n < 30) score -= 10;
     if (errors.length) score = Math.min(score, 30);

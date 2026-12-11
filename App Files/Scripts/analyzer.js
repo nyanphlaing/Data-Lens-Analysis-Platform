@@ -83,7 +83,11 @@ window.DL = window.DL || {};
     [/order|transaction|purchase/i, 6], [/quantity|qty|units|volume|count|sold/i, 6], [/customer|user|subscriber|visitor|lead|signup/i, 6],
     [/cost|expense/i, 5], [/growth|conversion|rate|score|rating/i, 4]
   ];
-  const MEAN_RE = /price|rate|ratio|percent|pct|%|score|rating|avg|average|mean|age|temp|margin|satisfaction|nps|conversion|discount|per\s|_per_|latitude|longitude/i;
+  const MEAN_RE = /\b(prices?|rates?|ratios?|percent(age|ile)?|pct|scores?|ratings?|avg|average|mean|median|ages?|temp|temperature|margins?|satisfaction|nps|conversion|discounts?|per|hourly|unit cost|unit value|latitude|longitude)\b|%/i;
+  // Levels, not flows: the same staff, stock or balance is counted again in every period, so adding periods up is wrong.
+  const LEVEL_RE = /\b(headcount|head count|fte|employees|(stock|inventory)( level| on hand| balance)?|on hand|(account |closing |opening |current )?balance|capacity|occupancy)\b(?! (sold|movement|in|out|received|adjustment|cost|value))/i;
+  // "unitPrice", "unit_price" and "Unit-Price" all read as "unit price".
+  const words = name => String(name).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_\-.]+/g, ' ');
 
   function metricScore(col) {
     let s = 0;
@@ -93,7 +97,11 @@ window.DL = window.DL || {};
   /** How a metric should be rolled up over time / segments. */
   function aggKind(col) {
     if (!col || col.id === '__count') return 'sum';
-    if (col.percent || MEAN_RE.test(col.name)) return 'mean';
+    const name = words(col.name);
+    if (col.percent || /\b(avg|average|mean)\b/i.test(name)) return 'mean';
+    // "Total price", "Discount amount" or a margin in money are amounts, which do add up.
+    if (/\btotal\b/i.test(name) || /\b(discount|margin)s?\b.*\b(amount|value|total)\b/i.test(name) || (col.currency && /\b(discount|margin)s?\b/i.test(name))) return 'sum';
+    if (MEAN_RE.test(name) || LEVEL_RE.test(name)) return 'mean';
     return 'sum';
   }
 
@@ -282,7 +290,88 @@ window.DL = window.DL || {};
       ds.rows.forEach((r, ri) => { if (r[ci] != null && r[ci] > now) out.push({ kind: 'future-date', row: ri, col: ci, column: c.name, value: r[ci], z: 4, typical: null, direction: 'high' }); });
     });
     out.sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
-    return { items: out.slice(0, limit), total: out.length };
+    return { items: out.slice(0, limit), total: out.length, all: out };
+  }
+
+  // ---------- growth headline ----------
+  /** Is a rise good (+1), bad (−1) or neither (0) for a measure with this name? */
+  const BAD_UP_RE = /cost|expense|spend|refund|\breturns?\b(?!\s+on)|complaint|churn|defect|error|fault|downtime|delay|overdue|debt|loss|absen|waste|scrap|injur|incident|cancel|lead.?time|wait/i;
+  const GOOD_UP_RE = /revenue|sales|turnover|profit|income|margin|earnings|gmv|billed|order|sold|customer|subscriber|visitor|sign-?up|conversion|rating|score|satisfaction|nps/i;
+  const polarity = name => (BAD_UP_RE.test(name) ? -1 : GOOD_UP_RE.test(name) ? 1 : 0);
+
+  /** Total (or average) of a metric over rows dated from `from` up to, not including, `to`. */
+  function windowValue(ds, dateIdx, mi, from, to, idx) {
+    let sum = 0, n = 0;
+    idx.forEach(i => { const t = ds.rows[i][dateIdx], v = mi < 0 ? 1 : ds.rows[i][mi]; if (t != null && v != null && t >= from && t < to) { sum += v; n++; } });
+    return { n, value: !n ? null : aggKind(ds.columns[mi]) === 'mean' ? sum / n : sum };
+  }
+
+  /**
+   * The growth figure reports lead with: the latest 12 complete months against the 12 before them (like for like, so
+   * seasons cancel out) or, with under two years of data, the second half of the period against the first.
+   * Unlike the trend line it compares real totals, so it stays meaningful when results jump around.
+   */
+  function headlineGrowth(ds, dateIdx, mi, gran, win, rowIdx) {
+    const idx = rowIdx || ds.rows.map((_, i) => i);
+    const make = (a, b, c, d, words) => {
+      const base = windowValue(ds, dateIdx, mi, a, b, idx), now = windowValue(ds, dateIdx, mi, c, d, idx);
+      if (!base.n || !now.n || !(base.value > 0)) return null;
+      const change = (now.value - base.value) / base.value;
+      return { change, direction: change > 0.05 ? 'up' : change < -0.05 ? 'down' : 'flat', ...words };
+    };
+    const inWin = idx.map(i => ds.rows[i][dateIdx]).filter(t => t != null && t >= win.minT && t <= win.maxT);
+    if (!inWin.length) return null;
+    // Whole months only: a first or last month that is only partly covered is left out. Data stamped with one date a
+    // month (e.g. always the 1st) counts as covering that month.
+    const days = new Map();
+    inWin.forEach(t => { const p = periodStart(t, 'month'); if (!days.has(p)) days.set(p, new Set()); days.get(p).add(t); });
+    const stamped = [...days.values()].every(s => s.size === 1);
+    let start = periodStart(win.minT, 'month'), end = nextPeriod(periodStart(win.maxT, 'month'), 'month');
+    if (!stamped && win.minT - start > 7 * DAY) start = nextPeriod(start, 'month');
+    if (!stamped && end - win.maxT > 8 * DAY) end = periodStart(win.maxT, 'month');
+    const e = new Date(end), y = e.getUTCFullYear(), m = e.getUTCMonth();
+    const mid = Date.UTC(y - 1, m, 1), from = Date.UTC(y - 2, m, 1);
+    if (from >= start) {
+      const last = periodLabel(Date.UTC(y, m - 1, 1), 'month');
+      const r = make(from, mid, mid, end, m === 0
+        ? { basis: 'year', now: `in ${y - 1}`, then: `in ${y - 2}`, short: `${y - 1} vs ${y - 2}` }
+        : { basis: 'year', now: `in the 12 months to ${last}`, then: 'in the 12 months before', short: `12 months to ${last} vs 12 before` });
+      if (r) return r;
+    }
+    const ser = timeSeries(ds, dateIdx, mi, gran, idx, win);
+    if (ser.length < 4) return null;
+    const half = Math.floor(ser.length / 2);
+    return make(ser[0].t, ser[half].t, ser[ser.length - half].t, win.maxT + 1, { basis: 'half', now: 'in the second half of the period', then: 'in the first half', short: '2nd half vs 1st half' });
+  }
+
+  /**
+   * How far the main results depend on values flagged for checking: the same figures with and without those rows.
+   * Null when nothing is flagged in the main measure, or so many rows are that they look normal for this data (> 2%).
+   */
+  function sensitivityTo(ds, A) {
+    if (A.primary < 0) return null;
+    const drop = new Set(A.anomalies.all.filter(a => a.col === A.primary && a.kind !== 'future-date').map(a => a.row));
+    if (!drop.size || drop.size > Math.max(3, A.n * 0.02)) return null;
+    const pc = ds.columns[A.primary], mean = aggKind(pc) === 'mean', T = A.time;
+    const keep = ds.rows.map((_, i) => i).filter(i => !drop.has(i));
+    const s0 = A.profiles[A.primary].stats, s1 = stats(keep.map(i => ds.rows[i][A.primary]));
+    const v0 = mean ? s0.mean : s0.sum, v1 = mean ? s1.mean : s1.sum;
+    const rows = [[mean ? `Average ${pc.name}` : `Total ${pc.name}`, fmtValue(v0, pc), fmtValue(v1, pc)]];
+    let material = !!v0 && Math.abs((v0 - v1) / v0) >= 0.05;
+    const out = { drop, keep, count: drop.size };
+    if (T) {
+      const h0 = A.headline, h1 = h0 && headlineGrowth(ds, T.dateIdx, A.primary, T.gran, T.win, keep);
+      if (h0 && h1) { rows.push([`Change, ${h0.short}`, fmtPct(h0.change), fmtPct(h1.change)]); out.directionChanged = h0.direction !== h1.direction; out.change = h1.change; }
+      const g0 = T.metrics[0].growth, g1 = growth(timeSeries(ds, T.dateIdx, A.primary, T.gran, keep, T.win));
+      if (g0 && g1) { rows.push([`Best ${T.gran}`, g0.best.label, g1.best.label]); out.best = g1.best; out.bestChanged = g0.best.label !== g1.best.label; }
+    }
+    const seg = A.segments[0];
+    if (seg) {
+      const top0 = seg.groups.find(g => g.key !== '(missing)'), top1 = segment(ds, seg.dim, A.primary, keep).find(g => g.key !== '(missing)');
+      if (top0 && top1) { rows.push([`Top ${seg.name}`, top0.key, top1.key]); out.topChanged = top0.key !== top1.key; }
+    }
+    if (out.directionChanged || out.bestChanged || out.topChanged) material = true;
+    return Object.assign(out, { rows, material });
   }
 
   /** Group a metric by a dimension. */
@@ -386,13 +475,24 @@ window.DL = window.DL || {};
     const cm = ranked.slice(0, 12);
     for (let a = 0; a < cm.length; a++) for (let b = a + 1; b < cm.length; b++) {
       const r = pearson(colVals(cm[a]), colVals(cm[b]));
-      if (r && Math.abs(r.r) >= 0.5 && Math.abs(r.r) < 0.9999) corr.push({ a: cols[cm[a]].name, b: cols[cm[b]].name, r: r.r, n: r.n });
+      if (r && Math.abs(r.r) >= 0.5 && Math.abs(r.r) < 0.9999) corr.push({ a: cols[cm[a]].name, b: cols[cm[b]].name, r: r.r, n: r.n, ia: cm[a], ib: cm[b] });
     }
     corr.sort((x, y) => Math.abs(y.r) - Math.abs(x.r));
 
     const anomalies = rowAnomalies(ds, measures);
+    // Does each link survive without the values flagged for checking? A couple of extreme rows can fake a strong one.
+    corr.forEach(c => {
+      const bad = new Set(anomalies.all.filter(a => a.kind !== 'future-date' && (a.col === c.ia || a.col === c.ib)).map(a => a.row));
+      const pick = ci => ds.rows.filter((_, i) => !bad.has(i)).map(r => r[ci]);
+      const r = bad.size ? pearson(pick(c.ia), pick(c.ib)) : null;
+      c.rClean = bad.size ? (r ? r.r : 0) : c.r;
+      delete c.ia; delete c.ib;
+    });
 
     const result = { n, measures: ranked, dims, segDims, dateIdx, primary, profiles, time, segments, correlations: corr, anomalies, validation };
+    result.headline = time && primary >= 0 ? headlineGrowth(ds, dateIdx, primary, time.gran, time.win) : null;
+    result.polarity = primary >= 0 ? polarity(cols[primary].name) : 0;
+    result.sensitivity = sensitivityTo(ds, result);
     result.insights = buildInsights(ds, result);
     return result;
   }
@@ -419,12 +519,17 @@ window.DL = window.DL || {};
         const g = m.growth;
         if (!g) return;
         const what = m.agg === 'mean' ? `Average ${m.name}` : m.name;
-        if (g.direction === 'flat') add('trend', `${what} is stable`, `${what} shows no clear trend over the period (trend-line change ${fmtPct(g.trendChange)}).`);
-        else add('trend', `${what} is trending ${g.direction}`, `${what} moved from ${fmtValue(g.first.value, cols[m.col])} (${g.first.label}) to ${fmtValue(g.last.value, cols[m.col])} (${g.last.label}). The trend line implies ${fmtPct(g.trendChange)} over the period; the second half is ${fmtPct(g.halfChange)} vs the first half.${g.r2 < 0.3 ? ' The trend is noisy (R² ' + g.r2.toFixed(2) + ').' : ''}`, g.direction === 'up' ? 'good' : 'bad');
+        const h = m === T.metrics[0] ? A.headline : null;
+        const dir = h ? h.direction : g.direction;
+        const good = polarity(m.name) * (dir === 'up' ? 1 : -1);
+        const tone = good > 0 ? 'good' : good < 0 ? 'bad' : 'neutral';
+        if (h) add('trend', dir === 'flat' ? `${what} is stable` : `${what} is ${dir === 'up' ? 'up' : 'down'}, ${h.short}`, `${what} ${h.now} was ${dir === 'flat' ? 'about the same as' : `${fmtPct(Math.abs(h.change)).replace('+', '')} ${h.change > 0 ? 'higher' : 'lower'} than`} ${h.then}.${A.sensitivity && A.sensitivity.change != null ? ` Without the ${A.sensitivity.count} flagged record(s): ${fmtPct(A.sensitivity.change)}.` : ''} The trend line implies ${fmtPct(g.trendChange)}${g.r2 < 0.3 ? `, but fits poorly (R² ${g.r2.toFixed(2)}) and should not be quoted on its own` : ` (R² ${g.r2.toFixed(2)})`}.`, dir === 'flat' ? 'neutral' : tone);
+        else if (g.direction === 'flat') add('trend', `${what} is stable`, `${what} shows no clear trend over the period (trend-line change ${fmtPct(g.trendChange)}).`);
+        else add('trend', `${what} is trending ${g.direction}`, `${what} moved from ${fmtValue(g.first.value, cols[m.col])} (${g.first.label}) to ${fmtValue(g.last.value, cols[m.col])} (${g.last.label}). The trend line implies ${fmtPct(g.trendChange)} over the period; the second half is ${fmtPct(g.halfChange)} vs the first half.${g.r2 < 0.3 ? ' The trend is noisy (R² ' + g.r2.toFixed(2) + ').' : ''}`, tone);
         if (m === T.metrics[0]) {
-          add('figure', `Peak ${T.gran}`, `The strongest ${T.gran} for ${m.name} was ${g.best.label} (${fmtValue(g.best.value, cols[m.col])}); the weakest was ${g.worst.label} (${fmtValue(g.worst.value, cols[m.col])}).`);
-          if (g.streak >= 3) add('trend', `${g.streak}-${T.gran} ${g.streakDir > 0 ? 'growth' : 'decline'} streak`, `${m.name} has ${g.streakDir > 0 ? 'increased' : 'decreased'} for ${g.streak} consecutive ${T.gran}s up to ${g.last.label}.`, g.streakDir > 0 ? 'good' : 'bad');
-          if (g.lastChange != null) add('trend', `Latest ${T.gran} change`, `${m.name} changed ${fmtPct(g.lastChange)} in ${g.last.label} versus the previous ${T.gran}. Note: the latest period may be incomplete.`, g.lastChange >= 0 ? 'good' : 'bad');
+          add('figure', `Peak ${T.gran}`, `The strongest ${T.gran} for ${m.name} was ${g.best.label} (${fmtValue(g.best.value, cols[m.col])}); the weakest was ${g.worst.label} (${fmtValue(g.worst.value, cols[m.col])}).${A.sensitivity && A.sensitivity.bestChanged ? ` Without the flagged record(s) the strongest would be ${A.sensitivity.best.label}.` : ''}`);
+          if (g.streak >= 3) add('trend', `${g.streak}-${T.gran} ${g.streakDir > 0 ? 'growth' : 'decline'} streak`, `${m.name} has ${g.streakDir > 0 ? 'increased' : 'decreased'} for ${g.streak} consecutive ${T.gran}s up to ${g.last.label}.`, polarity(m.name) * g.streakDir > 0 ? 'good' : polarity(m.name) ? 'bad' : 'neutral');
+          if (g.lastChange != null) add('trend', `Latest ${T.gran} change`, `${m.name} changed ${fmtPct(g.lastChange)} in ${g.last.label} versus the previous ${T.gran}. Note: the latest period may be incomplete.`, polarity(m.name) * g.lastChange > 0 ? 'good' : polarity(m.name) * g.lastChange < 0 ? 'bad' : 'neutral');
         }
         m.anomalies.slice(0, 2).forEach(a => add('anomaly', `Unusual ${T.gran}: ${a.label}`, `${m.name} was ${fmtValue(a.value, cols[m.col])} in ${a.label}, ${a.z > 0 ? 'well above' : 'well below'} the expected ~${fmtValue(a.expected, cols[m.col])}.`, 'warn'));
       });
@@ -442,7 +547,7 @@ window.DL = window.DL || {};
       }
     });
 
-    A.correlations.slice(0, 3).forEach(c => add('relationship', `${c.a} ↔ ${c.b}`, `${c.a} and ${c.b} have a ${corrWord(c.r)} ${c.r > 0 ? 'positive' : 'negative'} relationship (r = ${c.r.toFixed(2)}, ${c.n} rows): when one rises, the other tends to ${c.r > 0 ? 'rise' : 'fall'}. Correlation does not prove cause.`));
+    A.correlations.slice(0, 3).forEach(c => add('relationship', `${c.a} ↔ ${c.b}`, `${c.a} and ${c.b} have a ${corrWord(c.r)} ${c.r > 0 ? 'positive' : 'negative'} relationship (r = ${c.r.toFixed(2)}, ${c.n} rows): when one rises, the other tends to ${c.r > 0 ? 'rise' : 'fall'}. ${Math.abs(c.rClean) < Math.abs(c.r) - 0.15 ? `This rests largely on flagged records: without them r = ${c.rClean.toFixed(2)}. ` : ''}Correlation does not prove cause.`));
 
     if (A.anomalies.total) {
       const byCol = {};
@@ -459,6 +564,6 @@ window.DL = window.DL || {};
     return out;
   }
 
-  DL.analyzer = { analyze, stats, timeSeries, trendWindow, segment, segmentTime, growth, seriesAnomalies, autoGranularity, aggKind, periodLabel };
+  DL.analyzer = { analyze, stats, timeSeries, trendWindow, segment, segmentTime, growth, seriesAnomalies, autoGranularity, aggKind, periodLabel, headlineGrowth, windowValue, polarity };
   DL.fmt = { num: fmtNum, pct: fmtPct, share: fmtShare, value: fmtValue };
 })(window.DL);

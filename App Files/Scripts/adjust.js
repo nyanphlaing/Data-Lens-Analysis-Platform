@@ -20,6 +20,12 @@ window.DL = window.DL || {};
     ['exclude', 'Exclude this column']
   ];
 
+  const DATA_OPTS = [
+    ['numbers', 'Number style', 'How thousands and decimals are written in the file', [['us', '1,250.50 (comma = thousands)'], ['eu', '1.250,50 (dot = thousands)']]],
+    ['repeats', 'Identical rows', 'Automatic removes them only when an ID or time shows they are copies', [['keep', 'Keep them all'], ['remove', 'Remove copies']]],
+    ['totals', 'Rows labelled "Total"', 'Automatic removes only rows that look like summaries', [['keep', 'Keep them all'], ['remove', 'Remove them all']]]
+  ];
+
   function detected(c) {
     if (c.role === 'id') return 'ID';
     if (c.type === 'date') return `Date (${c.dateOrder === 'dmy' ? 'day-first' : 'month-first'})`;
@@ -104,6 +110,8 @@ window.DL = window.DL || {};
         ${rows.some(r => GEN_RE.test(r.key)) ? '<p class="banner info small" style="margin:0 0 10px"><span class="ico">✎</span><span>Columns named <b>Column 1, Column 2…</b> had no heading in the file. Type a real name in the <b>Rename</b> box and it is used everywhere: dashboard, reports and downloads.</span></p>' : ''}
         <div class="table-wrap"><table class="adj-table"><thead><tr><th>Column</th><th>Example values</th><th>Detected as</th><th>Use as</th><th>Date order</th><th>Rename</th></tr></thead><tbody>${colRows}</tbody></table></div>
         ${mergeHTML}
+        <h3 class="adj-h">Reading the data</h3>
+        <table class="adj-table adj-data"><tbody>${DATA_OPTS.map(([k, l, hint, opts]) => `<tr><td><b>${l}</b><div class="muted small">${hint}</div></td><td><select data-k="${k}" aria-label="${l}"><option value="">Automatic</option>${opts.map(([v, t]) => `<option value="${v}"${(corrections.data || {})[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>
       </div>
       <div class="adj-foot">
         <button type="button" class="btn ghost" id="adjReset">Undo all corrections</button>
@@ -144,14 +152,17 @@ window.DL = window.DL || {};
           (out.mapping[f.label] = out.mapping[f.label] || {})[f.headers[+tr.dataset.h]] = v;
         });
       });
+      const data = {};
+      dlg.querySelectorAll('.adj-data select').forEach(s => { if (s.value) data[s.dataset.k] = s.value; });
+      if (Object.keys(data).length) out.data = data;
       dlg.close();
       onApply(out);
     });
     dlg.showModal();
   }
 
-  const isEmpty = c => !c || (!Object.keys(c.columns || {}).length && !Object.keys(c.mapping || {}).length);
-  const count = c => (isEmpty(c) ? 0 : Object.keys(c.columns || {}).length + Object.values(c.mapping || {}).reduce((s, m) => s + Object.keys(m).length, 0));
+  const isEmpty = c => !c || (!Object.keys(c.columns || {}).length && !Object.keys(c.mapping || {}).length && !Object.keys(c.data || {}).length);
+  const count = c => (isEmpty(c) ? 0 : Object.keys(c.columns || {}).length + Object.keys(c.data || {}).length + Object.values(c.mapping || {}).reduce((s, m) => s + Object.keys(m).length, 0));
 
   DL.adjust = { open, isEmpty, count };
 })(window.DL);

@@ -270,6 +270,86 @@ window.DL = window.DL || {};
     return dmy > mdy ? 'dmy' : 'mdy';
   }
 
+  /**
+   * Day-first or month-first, and how sure we are. A day above 12 settles it; otherwise look for clues: dots ("01.02.2025"
+   * is written day-first), one part that never changes (monthly data stamped with the 1st), or rows already in date
+   * order under one reading only. `sure` is false when the dates really could be read either way.
+   */
+  function dateOrderInfo(values) {
+    const parts = [];
+    let dmy = 0, mdy = 0, dots = 0;
+    for (const v of values) {
+      const m = String(v == null ? '' : v).trim().match(/^(\d{1,2})([-/.])(\d{1,2})[-/.](\d{2,4})/);
+      if (!m) continue;
+      parts.push([+m[1], +m[3], +m[4]]);
+      if (m[2] === '.') dots++;
+      if (+m[1] > 12) dmy++;
+      if (+m[3] > 12) mdy++;
+    }
+    const n = parts.length, res = (order, sure) => ({ order, sure, n });
+    if (!n) return res('mdy', true);
+    if (dmy || mdy) return res(dmy > mdy ? 'dmy' : 'mdy', true);
+    if (parts.every(p => p[0] === p[1])) return res('mdy', true);       // 05/05/2025 is the same day either way
+    if (dots === n) return res('dmy', true);
+    const a = new Set(parts.map(p => p[0])), b = new Set(parts.map(p => p[1]));
+    if (n >= 3 && a.size === 1 && b.size > 1) return res('dmy', a.has(1));
+    if (n >= 3 && b.size === 1 && a.size > 1) return res('mdy', b.has(1));
+    const breaks = mi => { let k = 0; for (let i = 1; i < n; i++) { const x = parts[i - 1], y = parts[i]; if (y[2] * 400 + y[mi] * 32 + y[1 - mi] < x[2] * 400 + x[mi] * 32 + x[1 - mi]) k++; } return k; };
+    if (n >= 8) { const m = breaks(0), d = breaks(1); if (!m !== !d) return res(m ? 'dmy' : 'mdy', true); }
+    return res('mdy', false);
+  }
+
+  // ---------- number style: 1,234.56 (UK/US) or 1.234,56 (European) ----------
+  const bareNumber = v => String(v).replace(CURRENCY_RE, '').replace(/[()%+\-\s]/g, '').replace(/[kmb]$/i, '');
+  const EU_RE = /^\d{1,3}(\.\d{3})+,\d+$|^\d+,(\d{1,2}|\d{4,})$|^\d{1,3}(\.\d{3}){2,}$|^0,\d+$/;
+  const US_RE = /^\d{1,3}(,\d{2,3})+\.\d+$|^\d+\.(\d{1,2}|\d{4,})$|^0\.\d+$|^\d{4,}\.\d+$|^\d{1,3}(,\d{2,3}){2,}$/;
+  /**
+   * Rewrites European-style numbers in a table's rows, in place, so that "1.250" meaning 1,250 isn't read as 1.25.
+   * A column is European when its own values show it ("12,5", "1.250,50"); when its values only look like "1.250", the
+   * rest of the file decides (other columns, or fields separated by ";"). opts: { delimiter, numbers: 'us' | 'eu' (the
+   * user's choice) }. Returns the column indexes { converted, unsure }; unsure ones are left as they were.
+   */
+  function unifyNumbers(rows, width, opts = {}) {
+    const res = { converted: [], unsure: [] };
+    if (opts.numbers === 'us') return res;
+    const cols = [];
+    for (let ci = 0; ci < width; ci++) {
+      const vals = rows.map(r => r[ci]).filter(v => v != null && String(v).trim() !== '');
+      let num = 0, eu = 0, us = 0, dot3 = 0, comma3 = 0, bigInt = 0;
+      vals.forEach(v => {
+        if (!parseNumber(v)) return;
+        num++;
+        const b = bareNumber(v);
+        if (EU_RE.test(b)) eu++;
+        else if (US_RE.test(b)) us++;
+        else if (/^[1-9]\d{0,2}\.\d{3}$/.test(b)) dot3++;
+        else if (/^[1-9]\d{0,2},\d{3}$/.test(b)) comma3++;
+        else if (/^\d{4,}$/.test(b)) bigInt++;
+      });
+      if (vals.length && num / vals.length >= 0.8) cols.push({ ci, eu, us, dot3, comma3, bigInt });
+    }
+    // A column is settled by its clear majority, so one odd value ("3,5" among "1,250.00") doesn't flip it.
+    cols.forEach(c => { c.own = c.eu > c.us * 5 ? 'eu' : c.us ? 'us' : null; });
+    const anyEU = cols.some(c => c.own === 'eu'), anyUS = cols.some(c => c.own === 'us');
+    cols.forEach(c => {
+      let eu = c.own === 'eu';
+      if (opts.numbers === 'eu') eu = c.own !== 'us';
+      else if (!c.own && c.dot3) {
+        if (anyUS) eu = false;
+        else if (!c.comma3 && !c.bigInt && (anyEU || opts.delimiter === ';')) eu = true;
+        else if (!c.comma3 && !opts.excel) res.unsure.push(c.ci);
+      } else if (!c.own && c.comma3 && anyEU && !anyUS) res.unsure.push(c.ci);
+      if (!eu || !(c.eu || c.dot3 || c.comma3)) return;
+      res.converted.push(c.ci);
+      rows.forEach(r => {
+        const v = r[c.ci];
+        if (v == null || !/[.,]/.test(v) || !parseNumber(v)) return;
+        r[c.ci] = String(v).replace(/(\d)\s+(?=\d)/g, '$1').replace(/\d[\d.,]*/, m => m.replace(/\./g, '').replace(',', '.'));
+      });
+    });
+    return res;
+  }
+
   const BOOL_TRUE = new Set(['true', 'yes', 'y', 't']);
   const BOOL_FALSE = new Set(['false', 'no', 'n', 'f']);
   function parseBool(raw) {
@@ -291,5 +371,5 @@ window.DL = window.DL || {};
   const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   DL.parser = { detectDelimiter, parseCSV, binaryRatio, isNullToken, looksLikeDocumentation };
-  DL.values = { parseNumber, parseDate, detectDateOrder, parseBool, fmtDate, MONTH_NAMES, detectCurrency, currencySymbol, currencyName, CURRENCIES };
+  DL.values = { parseNumber, parseDate, detectDateOrder, dateOrderInfo, unifyNumbers, parseBool, fmtDate, MONTH_NAMES, detectCurrency, currencySymbol, currencyName, CURRENCIES };
 })(window.DL);

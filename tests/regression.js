@@ -74,7 +74,7 @@ const roles = ds => ds.columns.map(c => `${c.name}:${c.type}/${c.role}`).join(' 
 async function runFile(file) {
   const r = await load(file);
   if (r.error) return { fileError: r.error };
-  const ds = DL.cleaner.clean(r.raw, {});
+  const ds = DL.cleaner.clean(r.raw, { delimiter: r.delimiter, excel: /^excel:/.test(r.delimiter) });
   const val = DL.validator.validateDataset(ds, r.raw);
   return {
     delimiter: r.delimiter === '\t' ? 'TAB' : r.delimiter,
@@ -89,7 +89,7 @@ async function runGroup(files) {
   for (const f of files) {
     const r = await load(f);
     if (r.error) { skipped.push(`${path.basename(f)}:${r.error}`); continue; }
-    sources.push({ name: path.basename(f), raw: r.raw, text: r.text });
+    sources.push({ name: path.basename(f), raw: r.raw, text: r.text, delimiter: r.delimiter, excel: /^excel:/.test(r.delimiter) });
   }
   const m = DL.merger.merge(sources, {});
   const out = {
@@ -97,7 +97,7 @@ async function runGroup(files) {
     skippedBeforeMerge: skipped.join(' | '), mergedRows: m.raw.length
   };
   if (m.raw.length < 2) return Object.assign(out, { viable: false, errors: 'MERGE_FAILED' });
-  const ds = DL.cleaner.clean(m.raw, { lineMap: m.lineMap });
+  const ds = DL.cleaner.clean(m.raw, { lineMap: m.lineMap, excel: true, data: { numbers: 'us' } });
   const srcCol = ds.columns.find(c => c.origName === m.report.sourceColumn);
   if (srcCol) { srcCol.source = true; srcCol.type = 'category'; srcCol.role = 'dimension'; }
   const val = DL.validator.validateDataset(ds, m.raw);

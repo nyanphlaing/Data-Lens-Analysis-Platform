@@ -26,7 +26,8 @@ your data never leaves the computer. (The only optional online feature is fetchi
    only used as the separator when none of the usual ones fits and at least 90% of lines split into the same number of
    fields, so prose and normal CSVs are never split on spaces.
 4. **Cleans & organises** — skips title lines, finds the header (or generates one), fixes blank/duplicate
-   headers, pads/trims ragged rows, removes repeated headers, total rows, blank rows/columns and duplicates,
+   headers, pads/trims ragged rows, removes repeated headers, total rows, blank rows/columns and proven duplicates
+   (repeats with no ID to prove they are copies are kept, with a warning),
    standardises placeholders (N/A, null, -, ?), parses currency / thousands separators / % / (negatives) / 1.2k,
    converts mixed date formats to ISO (detects day-first vs month-first), merges label variants
    ("north", "NORTH " → "North"), flags ID columns (including a leading column of whole numbers named like a key or with

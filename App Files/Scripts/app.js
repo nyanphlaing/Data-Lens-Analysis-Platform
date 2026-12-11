@@ -238,7 +238,7 @@
       }
       await next();
 
-      const ds = DL.cleaner.clean(raw, { overrides: corrections.columns });
+      const ds = DL.cleaner.clean(raw, { overrides: corrections.columns, data: corrections.data, delimiter: delim, excel: /^Excel sheet/.test(delim) });
       adjustCtx = { ds, merge: null };
       await next();
 
@@ -314,13 +314,14 @@
             const sheet = wb.sheets[pickSheet(wb.sheets)];
             if (!sheet || !sheet.filled) { skipped.push({ name: f.name, reason: 'Every sheet is empty' }); continue; }
             const maxW = sheet.rows.reduce((m, r) => Math.max(m, r.length), 0);
-            sources.push({ name: f.name, sheet: wb.sheets.length > 1 ? sheet.name : null, raw: sheet.rows.map(r => (r.length < maxW ? r.concat(new Array(maxW - r.length).fill('')) : r)) });
+            sources.push({ name: f.name, sheet: wb.sheets.length > 1 ? sheet.name : null, excel: true, raw: sheet.rows.map(r => (r.length < maxW ? r.concat(new Array(maxW - r.length).fill('')) : r)) });
           } else {
             const text = await readText(f);
             const pre2 = DL.validator.validateFile(f, text);
             if (pre2.length) { skipped.push({ name: f.name, reason: pre2[0].title }); continue; }
             if (DL.parser.looksLikeDocumentation(text, f.name)) { skipped.push({ name: f.name, reason: 'looks like documentation, not a table' }); continue; }
-            sources.push({ name: f.name, raw: DL.parser.parseCSV(text, DL.parser.detectDelimiter(text)) });
+            const delimiter = DL.parser.detectDelimiter(text);
+            sources.push({ name: f.name, delimiter, raw: DL.parser.parseCSV(text, delimiter) });
           }
         } catch (e) {
           skipped.push({ name: f.name, reason: e.message || String(e) });
@@ -333,7 +334,7 @@
       }
       await next();
 
-      const m = DL.merger.merge(sources, { mapping: corrections.mapping });
+      const m = DL.merger.merge(sources, { mapping: corrections.mapping, overrides: corrections.columns, numbers: (corrections.data || {}).numbers });
       adjustCtx = { ds: { columns: [], rows: [] }, merge: m.report };
       skipped.forEach(s => {
         m.report.files.push({ label: s.name, name: s.name, sheet: null, rows: 0, cols: 0, included: false, reason: s.reason, matches: [], added: [], mergedRows: 0 });
@@ -346,7 +347,10 @@
       if (used.length < 2) m.report.warnings.unshift(`Only ${used[0].label} could be used — the other file(s) did not fit its layout, so nothing was merged.`);
       await next();
 
-      const ds = DL.cleaner.clean(m.raw, { lineMap: m.lineMap, overrides: corrections.columns });
+      const ds = DL.cleaner.clean(m.raw, { lineMap: m.lineMap, overrides: corrections.columns, excel: true, data: Object.assign({}, corrections.data, { numbers: 'us' }) });
+      // Points where a file itself was unclear, found while merging.
+      ds.warnings.unshift(...m.report.checks);
+      ds.unsure += m.report.checks.length;
       const srcCol = ds.columns.find(c => c.origName === m.report.sourceColumn);
       if (srcCol) { srcCol.source = true; srcCol.type = 'category'; srcCol.role = 'dimension'; }
       adjustCtx = { ds, merge: m.report };
@@ -442,7 +446,9 @@
     // Columns still carrying generated names ("Column 1"…) because the file had no header row.
     const unnamed = ds.columns.filter(c => !c.source && /^Column \d+$/.test(c.name));
     const nameHint = unnamed.length ? `<div class="banner info"><span class="ico">✎</span><div><b>${unnamed.length === ds.columns.filter(c => !c.source).length ? 'This file has no header row' : 'Some columns had no heading'}</b>, so ${unnamed.length === 1 ? 'one column was' : `${unnamed.length} columns were`} named automatically (${esc(unnamed.slice(0, 4).map(c => c.name).join(', '))}${unnamed.length > 4 ? '…' : ''}). Give ${unnamed.length === 1 ? 'it a real name' : 'them real names'} so charts and reports read clearly. <button type="button" class="btn small-btn" id="nameColsBtn">✎ Name the columns</button></div></div>` : '';
-    $('#warnBanner').innerHTML = nameHint + (w.length ? `<div class="banner"><span class="ico">⚠</span><div><b>Data is viable, with ${w.length} note${w.length > 1 ? 's' : ''}:</b><ul>${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>` : '');
+    $('#warnBanner').innerHTML = nameHint + (w.length ? `<div class="banner"><span class="ico">⚠</span><div><b>Data is viable, with ${w.length} note${w.length > 1 ? 's' : ''}:</b><ul>${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${w.some(x => /under Adjust columns/.test(x)) ? '<button type="button" class="btn small-btn" id="warnAdjustBtn">✎ Adjust columns</button>' : ''}</div></div>` : '');
+    const wab = $('#warnAdjustBtn');
+    if (wab) wab.addEventListener('click', () => openAdjust());
     const ncb = $('#nameColsBtn');
     if (ncb) ncb.addEventListener('click', openAdjust);
 
@@ -647,7 +653,7 @@
     const s = pc ? A.profiles[A.primary].stats : null;
     const g = A.time && A.time.metrics[0] ? A.time.metrics[0].growth : null;
     const h = store.get('datalens.history', []);
-    h.unshift({ file: meta.files ? `${meta.fileName}: ${meta.files.join(', ')}` : meta.fileName, at: Date.now(), rows: A.n, cols: ds.columns.length, score: A.validation.score, metric: pc ? pc.name : '', value: pc ? (AN.aggKind(pc) === 'mean' ? s.mean : s.sum) : null, agg: pc ? AN.aggKind(pc) : '', growth: g ? g.trendChange : null, anomalies: A.anomalies.total });
+    h.unshift({ file: meta.files ? `${meta.fileName}: ${meta.files.join(', ')}` : meta.fileName, at: Date.now(), rows: A.n, cols: ds.columns.length, score: A.validation.score, metric: pc ? pc.name : '', value: pc ? (AN.aggKind(pc) === 'mean' ? s.mean : s.sum) : null, agg: pc ? AN.aggKind(pc) : '', growth: A.headline ? A.headline.change : g ? g.trendChange : null, anomalies: A.anomalies.total });
     store.set('datalens.history', h.slice(0, 15));
   }
   function renderHistory() {

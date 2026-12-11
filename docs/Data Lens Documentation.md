@@ -99,7 +99,7 @@ To see the steps in action, here is what happens to `Sales Data (Messy).csv`, th
 | Tidy the values | Trimmed stray spaces in 163 cells, turned 21 placeholders such as N/A and ? into blanks, and removed 3 duplicate rows. |
 | Understand the columns | Order ID became an ID column. Order Date became a date column, with mixed formats such as `Jul 3, 2024` and `13/04/2025` read day-first. Region, Product Category and Sales Rep became categories, with 4 spelling variants merged (such as `West ` and `NORTH`). Units, Unit Price, Revenue, Discount and Customer Rating became measures, with `$` and `%` stripped. |
 | Check | Viable, with a quality score of 99/100 and one note about the repaired row. |
-| Analyse | Picked Revenue as the main measure ($656,464 in total), grouped it by month from January 2024 to December 2025, and found a rising but noisy trend (+92.6%, R² 0.13). Flagged 6 anomalies, including an order dated 2031 and a negative revenue. |
+| Analyse | Picked Revenue as the main measure ($656,464 in total), grouped it by month from January 2024 to December 2025, and found a rising but noisy trend (+92.6%, R² 0.13). Because that trend line fits poorly, the reports lead with the direct comparison instead: 2025 was 57% higher than 2024. Flagged 6 anomalies, including an order dated 2031 and a negative revenue. |
 | Present | Built the dashboard, both reports, a cleaned CSV of 640 records and a JSON summary. The 2031 order stays in the data but is left out of the trend lines, so the Records tile reads "639 of 640 · 1 with an outlying or missing date left out". |
 
 Nothing in the original file was changed, and every step above is listed with its count in the cleaning log on the Validation & cleaning tab.
@@ -165,7 +165,7 @@ Data Lens cleans the data automatically in a fixed order, and records every chan
 | Fix column names | Renames blank or duplicate headers | Two columns called "Amount" can't be told apart |
 | Repair row lengths | Pads short rows with blanks, trims fields beyond the header | Keeps every value under the right heading |
 | Remove repeated headers | Drops header lines that reappear inside the data | Common when files were pasted together |
-| Remove total rows | Drops rows labelled Total, Subtotal, Grand total and similar | They would double-count every figure |
+| Remove total rows | Drops summary rows: Subtotal and Grand total always, and Total when the row looks like a sum (a blank label, or figures that add up). A brand called Total is kept, with a warning | They would double-count every figure |
 
 ### Tidying the values
 
@@ -174,10 +174,12 @@ Data Lens cleans the data automatically in a fixed order, and records every chan
 | Trim spaces | Removes leading, trailing and double spaces |
 | Standardise missing values | Turns N/A, null, "-", "?" and similar placeholders into empty cells |
 | Remove empty rows and columns | Drops rows and columns with no real content |
-| Remove duplicate rows | Drops exact repeats (ignoring letter case) |
+| Remove duplicate rows | Drops exact repeats only when an ID, receipt number or time shows they are copies. Otherwise they are kept, with a warning, because two identical sales can both be real |
 | Convert numbers | Reads `$1,200`, `12%`, `(300)` as −300, `1.234,56` (European) and `1,00,000` (Indian) as numbers |
+| Read European numbers | Uses the file's own clues (comma decimals, `;` separators) to read `1.250` as 1,250. If there are none, it is read as 1.25 and a warning asks you to check |
+| Align percentages | Reads 0.08 as 8% when the rest of the column is written as percentages |
 | Standardise dates | Converts mixed formats (03/05/2025, 5 March 2025, 2025-03-05) to one format, YYYY-MM-DD |
-| Unify category labels | Merges spelling variants such as "north", "North " and "NORTH" |
+| Unify category labels | Merges spelling variants such as "north", "North " and "NORTH". Codes containing digits, such as WH-1002, keep their capitals |
 | Blank invalid values | Empties a value that doesn't fit its column, such as "abc" in a number column, and counts it |
 | Sort by date | Orders rows chronologically when there is a date column |
 
@@ -193,7 +195,7 @@ Each column is given a **type** and a **role**, which decide how it is analysed:
 
 When a file has no header row, its columns are named Column 1, Column 2… and a hint on the results page offers **✎ Name the columns**, which opens [Adjust columns](#adjust-columns) with those columns highlighted for renaming.
 
-Ambiguous dates such as 01/07/2025 are settled by looking at the other dates in the column: if any day is above 12, the order is clear. If a column is still read wrongly, you can override it with [Adjust columns](#adjust-columns).
+Ambiguous dates such as 01/07/2025 are settled by looking at the other dates in the column: if any day is above 12, the order is clear. Failing that, Data Lens looks at another date column, the order of the rows, and dots (01.07.2025 is day-first). If nothing settles it, dates are read month-first and a warning asks you to check. You can override it with [Adjust columns](#adjust-columns).
 
 ---
 
@@ -280,6 +282,8 @@ The window suggests a fix for that file only, such as "Divide by 2.205 (lb → k
 - force the date order (day-first or month-first);
 - rename it.
 
+Under **Reading the data** you can also choose the number style (1,250.50 or 1.250,50), whether identical rows are kept or removed, and whether rows labelled Total are kept or removed.
+
 For merged data you can also choose where each file's columns go, keep a column separate, ignore one, or pull a skipped file back in. Corrections are kept while you re-analyse the same files, listed in the cleaning log, and can be undone with one click.
 
 ---
@@ -302,6 +306,8 @@ When there is a date column, values are grouped into periods. The period length 
 
 For each measure Data Lens reports:
 
+- **Growth in the reports** — the latest 12 complete months against the 12 before (for example 2025 vs 2024). With less than two years of data, the second half of the period against the first.
+- **Averaged, not added** — prices, unit costs, rates, ages, headcount, stock levels and balances. A Year column becomes a category.
 - **Trend change** — the overall rise or fall along a straight best-fit line, as a percentage. Above +5% reads as up, below −5% as down, otherwise flat.
 - **R²** — how closely the periods follow that line, from 0 to 1. Below 0.3 the trend is called noisy, so it should be read as a general direction only.
 - **Second half vs first half**, **average change per period**, and the **best and worst periods**.
@@ -388,6 +394,8 @@ The same analysis is written up two ways: a **business report** for decision-mak
 | Extra | Recommendations drawn from the data | Every check, cleaning step and statistic |
 
 Both reports state which files were merged or skipped, any currency conversion with its rates and source, any unit rescaling, and the corrections you made, so a reader can see exactly how the numbers were produced.
+
+When values in the main measure are flagged for checking, both reports show the main results **with and without** those records. Recommendations use the figures that don't depend on them, and only call a rise good or bad when the measure's name makes that clear (revenue up is good, cost up is not).
 
 ### Downloads
 

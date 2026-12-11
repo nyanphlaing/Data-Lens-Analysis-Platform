@@ -44,6 +44,13 @@ window.DL = window.DL || {};
     return table(head, rows, [0, nIdx, nIdx + 1]);
   }
 
+  /** The main results with and without the records flagged for checking. */
+  function sensitivityTable(A) {
+    const s = A.sensitivity;
+    return table(['Result', 'As reported', `Without ${s.count === 1 ? 'the flagged record' : `the ${s.count} flagged records`}`], s.rows.map(r => r.map((c, i) => (i === 2 && r[2] !== r[1] ? `<b>${esc(c)}</b>` : esc(c)))), [1, 2])
+      + '<p class="caption">Records flagged in the main measure may be genuine. Both figures are shown so the effect of any mistake is clear.</p>';
+  }
+
   function build(ds, A, meta) {
     const cols = ds.columns, val = A.validation;
     const pc = A.primary >= 0 ? cols[A.primary] : null;
@@ -64,7 +71,8 @@ window.DL = window.DL || {};
       figs.push([kind === 'mean' ? `Average ${pc.name}` : `Total ${pc.name}`, F().value(kind === 'mean' ? s.mean : s.sum, pc)]);
       if (A.time) {
         const g = A.time.metrics[0].growth;
-        if (g) figs.push([`${pc.name} growth (trend)`, F().pct(g.trendChange)], [`Best ${A.time.gran}`, `${g.best.label}`]);
+        if (A.headline) figs.push([`${pc.name}, ${A.headline.short}`, F().pct(A.headline.change)]);
+        if (g) figs.push([`Best ${A.time.gran}`, `${g.best.label}`]);
       }
     }
     figs.push(['Records analysed', A.n.toLocaleString()], ['Anomalies flagged', A.anomalies.total.toLocaleString()]);
@@ -132,7 +140,7 @@ window.DL = window.DL || {};
 
     // ---------- Correlations ----------
     parts.push(`<h2>${sec++}. Relationships between measures</h2>`);
-    if (A.correlations.length) parts.push(table(['Measure A', 'Measure B', 'Correlation (r)', 'Strength', 'Rows'], A.correlations.slice(0, 12).map(c => [esc(c.a), esc(c.b), c.r.toFixed(2), `${Math.abs(c.r) >= 0.8 ? 'Very strong' : Math.abs(c.r) >= 0.65 ? 'Strong' : 'Moderate'} ${c.r > 0 ? 'positive' : 'negative'}`, c.n.toLocaleString()]), [2, 4]) + '<p class="caption">Correlation shows measures moving together; it does not prove that one causes the other.</p>');
+    if (A.correlations.length) parts.push(table(['Measure A', 'Measure B', 'Correlation (r)', 'Without flagged rows', 'Strength', 'Rows'], A.correlations.slice(0, 12).map(c => [esc(c.a), esc(c.b), c.r.toFixed(2), c.rClean.toFixed(2), (r => `${r >= 0.8 ? 'Very strong' : r >= 0.65 ? 'Strong' : r >= 0.5 ? 'Moderate' : 'Weak'} ${c.r > 0 ? 'positive' : 'negative'}${r < 0.5 ? ' (rests on flagged rows)' : ''}`)(Math.min(Math.abs(c.r), Math.abs(c.rClean))), c.n.toLocaleString()]), [2, 3, 5]) + '<p class="caption">Correlation shows measures moving together; it does not prove that one causes the other.</p>');
     else parts.push('<p>No moderate or strong relationships (|r| ≥ 0.5) were found between numeric measures.</p>');
 
     // ---------- Anomalies ----------
@@ -141,6 +149,7 @@ window.DL = window.DL || {};
       parts.push(`<p>${A.anomalies.total} value(s) were flagged as unusual. Outliers are judged with a robust (median-based) score, on a log scale for skewed measures, and must also sit outside the normal interquartile range. "Source line" is the line number in the original file.</p>`);
       parts.push(anomalyTable(ds, A.anomalies.items.slice(0, 40)));
       if (A.anomalies.total > 40) parts.push(`<p class="caption">Showing the 40 most extreme of ${A.anomalies.total}.</p>`);
+      if (A.sensitivity) parts.push(`<h3>Effect of flagged records on the main results</h3>` + sensitivityTable(A));
     } else parts.push('<p>No record-level anomalies were detected.</p>');
     if (A.time) {
       const per = A.time.metrics.flatMap(m => m.anomalies.map(a => ({ m, a })));
@@ -229,5 +238,5 @@ window.DL = window.DL || {};
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${business ? 'Business' : 'Technical'} report — ${esc(meta.fileName)}</title><style>${EXPORT_CSS}</style></head><body><article class="report${business ? ' narrative' : ''}">${body}</article></body></html>`;
   }
 
-  DL.report = { build, exportHTML, anomalyTable, insightHTML, table };
+  DL.report = { build, exportHTML, anomalyTable, insightHTML, table, sensitivityTable };
 })(window.DL);

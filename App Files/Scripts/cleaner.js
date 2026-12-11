@@ -7,6 +7,8 @@ window.DL = window.DL || {};
   const V = DL.values;
 
   const TOTAL_RE = /^(grand\s*)?(sub[\s-]?)?totals?:?$|^sum:?$/i;
+  const TXN_RE = /order|invoice|receipt|transaction|txn|ticket|booking|payment|bill/i;
+  const YEAR_RE = /^((fiscal|financial|calendar|tax)[\s_-]*)?(year|yr|fy)$/i;
   // Extra key-like names, only trusted for the first column: "hostid", "custkey", "No.", "Number", "Host number".
   // Compound words are matched against known nouns so "Paid" or "Valid" never look like "…id".
   const KEY_NOUNS = 'host|user|item|row|record|node|site|page|doc|account|acct|cust|customer|client|product|prod|order|entity|object|member|emp|employee|student|patient|store|branch|loc|location|txn|trans|invoice|ticket|case|asset|device|session|event|vendor|supplier';
@@ -45,15 +47,66 @@ window.DL = window.DL || {};
     let { rows, headers } = t;
     const { headerDetected, padded, truncated } = t;
 
+    const data = opts.data || {}, warnings = [];
+
+    // 6b. European numbers ("1.250,50", or "1.250" in a European file) → 1250.50, before anything reads them.
+    const tmp = rows.map(r => r.cells);
+    const styles = V.unifyNumbers(tmp, headers.length, { delimiter: opts.delimiter, excel: opts.excel, numbers: data.numbers });
+    note('Read European-style numbers', 'Dot as thousands separator, comma as decimal mark: ' + styles.converted.map(i => headers[i]).join(', '), styles.converted.length);
+    const unsureNums = styles.unsure.filter(i => (overrides[headers[i]] || {}).use !== 'exclude');
+    if (unsureNums.length) warnings.push(`Check the numbers in ${unsureNums.map(i => `"${headers[i]}"`).join(', ')}: values such as "${numExample(tmp, unsureNums[0])}" could be in the thousands or have decimals, and the file doesn't show which. If the totals look wrong, set the number style under Adjust columns.`);
+
     // 7. Total / subtotal rows.
-    let totals = 0;
-    rows = rows.filter(r => {
-      const firstText = r.cells.map(c => c.trim()).filter(c => c && !V.parseNumber(c)).slice(0, 2);
-      if (firstText.some(c => TOTAL_RE.test(c))) { totals++; return false; }
-      return true;
+    const before = rows.length;
+    const tr = data.totals === 'keep' ? { drop: new Set(), kept: 0 } : findTotals(rows, headers.length, data.totals === 'remove');
+    rows = rows.filter(r => !tr.drop.has(r));
+    note('Removed total / subtotal rows', 'Summary rows would double-count figures', tr.drop.size);
+    if (tr.kept) warnings.push(`${tr.kept} row(s) are labelled "Total" but don't look like summary rows, so they were kept. If they are totals, remove them under Adjust columns.`);
+    else if (tr.drop.size >= 5 && tr.drop.size / before > 0.1 && !data.totals) warnings.push(`${tr.drop.size} of ${before} rows were left out as totals or subtotals. If any of them are real records, keep them under Adjust columns.`);
+    return cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawRows.length, lineMap, overrides, { data, warnings, unsure: unsureNums.length });
+  }
+
+  const numExample = (rows, ci) => { const r = rows.find(x => /^\D*[1-9]\d{0,2}[.,]\d{3}\D*$/.test(x[ci] || '')); return r ? String(r[ci]).trim() : ''; };
+
+  /**
+   * Which rows are totals rather than records? A label saying "Total" isn't enough: it may be a brand or a product. A row
+   * counts as a total when its label can't be anything else ("Grand total", "Subtotal", "Sum"), when it leaves a label
+   * column blank that records fill in, or when its figures equal the sum of the rows it would be summarising.
+   */
+  function findTotals(rows, width, force) {
+    const label = r => r.cells.map(c => c.trim()).filter(c => c && !V.parseNumber(c)).slice(0, 2).find(c => TOTAL_RE.test(c));
+    const cand = rows.filter(label);
+    if (!cand.length || force) return { drop: new Set(cand), kept: 0 };
+    const isCand = new Set(cand), others = rows.filter(r => !isCand.has(r));
+    const plain = cand.filter(r => /^totals?$/i.test(label(r)));          // could be a name; the rest are clearly totals
+    const drop = new Set(cand.filter(r => !plain.includes(r)));
+    if (!plain.length) return { drop, kept: 0 };
+    const num = v => { const p = V.parseNumber(v); return p ? p.value : null; };
+    const idx = Array.from({ length: width }, (_, i) => i);
+    const filled = i => others.filter(r => r.cells[i].trim() && !isNullToken(r.cells[i].trim()));
+    const labelCols = idx.filter(i => { const f = filled(i); return others.length && f.length / others.length >= 0.9 && f.filter(r => num(r.cells[i]) == null).length / f.length >= 0.8; });
+    const numCols = idx.filter(i => { const f = filled(i); return f.length && f.filter(r => num(r.cells[i]) != null).length / f.length >= 0.8; });
+    const sumsTo = (r, group) => group.length >= 2 && numCols.some(i => {
+      const v = num(r.cells[i]);
+      if (v == null || Math.abs(v) < 10) return false;
+      const s = group.reduce((t, x) => t + (num(x.cells[i]) || 0), 0);
+      return Math.abs(s - v) <= Math.max(0.011, Math.abs(v) * 1e-5);
     });
-    note('Removed total / subtotal rows', 'Summary rows would double-count figures', totals);
-    return cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawRows.length, lineMap, overrides);
+    const summed = new Set();
+    let block = [], all = [];
+    rows.forEach(r => {
+      if (!isCand.has(r)) { block.push(r); all.push(r); return; }
+      const key = i => r.cells[i].trim().toLowerCase();
+      const tc = idx.find(i => TOTAL_RE.test(r.cells[i].trim()));
+      const keys = labelCols.filter(i => i !== tc);
+      if (sumsTo(r, block) || sumsTo(r, all) || (keys.length && sumsTo(r, others.filter(x => keys.every(i => x.cells[i].trim().toLowerCase() === key(i)))))) summed.add(r);
+      block = [];
+    });
+    const blank = r => labelCols.some(i => !r.cells[i].trim());
+    const isLast = plain.length === 1 && rows.slice(-3).includes(plain[0]);
+    const bySum = summed.size / plain.length >= 0.5;                      // a chance match on one brand row proves nothing
+    plain.forEach(r => { if (blank(r) || bySum || isLast) drop.add(r); });
+    return { drop, kept: plain.filter(r => !drop.has(r)).length };
   }
 
   /**
@@ -128,9 +181,13 @@ window.DL = window.DL || {};
     return { empty: false, rows, headers, headerDetected, padded, truncated };
   }
 
+  const fmtLong = t => { if (t == null) return '(unreadable)'; const d = new Date(t); return `${d.getUTCDate()} ${V.MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+
   /** Steps 8+: values, types, labels, duplicates, ordering. */
   /** Manual corrections: { use: 'auto'|'measure'|'date'|'category'|'text'|'id'|'exclude', dateOrder: 'auto'|'dmy'|'mdy', rename }. */
-  function cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawCount, lineMap, overrides = {}) {
+  function cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawCount, lineMap, overrides = {}, ctx = { data: {}, warnings: [], unsure: 0 }) {
+    const { data, warnings } = ctx;
+    let unsure = ctx.unsure;
     // 8. Trim + null tokens.
     let trimmed = 0, nulled = 0;
     rows.forEach(r => {
@@ -166,14 +223,45 @@ window.DL = window.DL || {};
       note('Excluded columns (your correction)', excluded.join(', '), excluded.length);
     }
 
-    // 10. Exact duplicate rows.
+    // 10. Exact duplicate rows. Two identical rows are only certain to be the same record when something identifies each
+    // record: an ID, a code or a time stamp that otherwise never repeats. Without one they may be genuine repeats (two
+    // identical coffees sold on one day), so they are kept and reported.
     const seenRows = new Set();
-    let dups = 0;
-    rows = rows.filter(r => {
+    const firsts = [], again = new Set();
+    let hollow = 0;
+    rows.forEach(r => {
       const k = r.cells.map(c => (c == null ? '\u0000' : c.toLowerCase())).join('\u0001');
-      if (seenRows.has(k)) { dups++; return false; }
-      seenRows.add(k); return true;
+      // A nearly blank row that repeats says nothing new.
+      if (seenRows.has(k) && r.cells.filter(c => c != null).length < r.cells.length / 2) { hollow++; return; }
+      if (seenRows.has(k)) again.add(r); else { seenRows.add(k); firsts.push(r); }
     });
+    let dups = 0, repeats = 0;
+    // A receipt or order number may cover several items, yet a whole line repeated under it is still a copy. Checked row
+    // by row, since in merged data only some files may carry such a number.
+    if (again.size && !data.repeats) headers.forEach((h, i) => {
+      if (!TXN_RE.test(h) || !(isIdName(h) || KEY_NAME_RE.test(h) || /#/.test(h))) return;
+      const vals = firsts.map(r => r.cells[i]).filter(v => v != null);
+      const copies = [...again].filter(r => r.cells[i] != null);
+      if (!copies.length || new Set(vals).size < vals.length * 0.2 || copies.length > vals.length * 0.02) return;
+      copies.forEach(r => again.delete(r));
+      const gone = new Set(copies);
+      rows = rows.filter(r => !gone.has(r));
+      dups += copies.length;
+    });
+    if (hollow) { const firstSet = new Set(firsts); dups += hollow; rows = rows.filter(r => again.has(r) || firstSet.has(r)); }
+    if (again.size) {
+      const identifies = headers.some((h, i) => {
+        const vals = firsts.map(r => r.cells[i]).filter(v => v != null);
+        if (vals.length < firsts.length * 0.95 || new Set(vals).size < firsts.length * 0.95) return false;
+        return isIdName(h) || KEY_NAME_RE.test(h) || /#/.test(h) || ovOf(h).use === 'id'
+          || vals.every(v => /^[A-Za-z]{1,6}[-_#]?\d{2,}[A-Za-z0-9-]*$/.test(v)) || vals.every(v => /\d:\d{2}/.test(v));
+      });
+      if (data.repeats === 'remove' || (data.repeats !== 'keep' && identifies)) { rows = firsts; dups += again.size; }
+      else {
+        repeats = again.size;
+        if (!data.repeats) warnings.push(`${repeats.toLocaleString()} row(s) are identical to another row. Nothing in the file (such as an order number) shows whether they are copies or genuine repeats, so they were kept. If they are copies, remove them under Adjust columns.`);
+      }
+    }
     note('Removed duplicate rows', 'Exact duplicate records (case-insensitive)', dups);
 
     // 11. Type inference + conversion.
@@ -188,7 +276,8 @@ window.DL = window.DL || {};
       if (!present.length) { col.type = 'text'; return { col, values: raw }; }
 
       const sample = present.length > 3000 ? present.filter((_, i) => i % Math.ceil(present.length / 3000) === 0) : present;
-      const order = V.detectDateOrder(sample);
+      const dinfo = V.dateOrderInfo(present);
+      const order = dinfo.order;
       const dateShare = sample.filter(v => V.parseDate(v, order) != null).length / sample.length;
       const numParsed = sample.map(v => V.parseNumber(v));
       const numShare = numParsed.filter(Boolean).length / sample.length;
@@ -205,7 +294,9 @@ window.DL = window.DL || {};
         const width = present[0].length, sameWidth = width >= 2 && present.every(v => v.length === width);
         zeroCode = padded > 0 && (sameWidth || padded / present.length >= 0.3 || use === 'id' || isIdName(name) || KEY_NAME_RE.test(name));
       }
-      const kind = zeroCode ? 'code' : use === 'measure' ? 'number' : use === 'date' ? 'date' : (use === 'category' || use === 'text') ? 'text'
+      // A column of years labels the rows; adding years together means nothing.
+      const yearCol = !use && YEAR_RE.test(name) && present.every(v => /^(19|20)\d\d$/.test(v));
+      const kind = yearCol ? 'text' : zeroCode ? 'code' : use === 'measure' ? 'number' : use === 'date' ? 'date' : (use === 'category' || use === 'text') ? 'text'
         : dateShare >= 0.8 ? 'date' : numShare >= 0.8 ? 'number' : boolShare >= 0.9 ? 'boolean' : 'text';
 
       let values;
@@ -214,10 +305,24 @@ window.DL = window.DL || {};
         values = raw.slice();
       } else if (kind === 'date') {
         col.type = 'date'; col.role = 'time'; col.dateOrder = dOrder;
+        col.unsureOrder = !dinfo.sure && ov.dateOrder !== 'dmy' && ov.dateOrder !== 'mdy';
+        col.sureOrder = dinfo.sure && dinfo.n ? order : null;
         values = raw.map(v => { if (v == null) return null; const t = V.parseDate(v, dOrder); if (t == null) col.coerced++; return t; });
       } else if (kind === 'number') {
         col.type = 'number';
         col.percent = numParsed.filter(p => p && p.percent).length / sample.length > 0.5;
+        // "8%" and "0.08" in one column mean the same thing: put both on the same scale.
+        const pcts = [], plainNums = [];
+        raw.forEach(v => { const p = v == null ? null : V.parseNumber(v); if (p) (p.percent ? pcts : plainNums).push(Math.abs(p.value)); });
+        let scalePlain = 1;
+        if (pcts.length && plainNums.length && pcts.length / (pcts.length + plainNums.length) >= 0.05) {
+          const mid = a => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+          const mp = mid(pcts), mq = mid(plainNums);
+          if (plainNums.every(v => v <= 1) && mp > 1 && mq * 100 >= mp / 10 && mq * 100 <= mp * 10) {
+            scalePlain = 100; col.percent = true;
+            note('Aligned percentages', `${name}: fractions such as 0.08 rewritten as 8%, to match the rest of the column`, plainNums.filter(v => v).length);
+          } else if (!(mq >= mp / 10 && mq <= mp * 10)) { warnings.push(`"${name}" mixes percentages with other numbers, so its average may be wrong.`); unsure++; }
+        }
         // Currency: remember which currency every value is marked with ("£12" → GBP), so mixed currencies can be
         // caught and converted later. A code in the header ("Revenue (USD)") covers values without a mark.
         if (!col.percent) {
@@ -238,7 +343,7 @@ window.DL = window.DL || {};
             col.rowCur = rowCur;
           }
         }
-        values = raw.map(v => { if (v == null) return null; const p = V.parseNumber(v); if (!p) { col.coerced++; return null; } return p.value; });
+        values = raw.map(v => { if (v == null) return null; const p = V.parseNumber(v); if (!p) { col.coerced++; return null; } return p.percent || scalePlain === 1 ? p.value : +(p.value * scalePlain).toPrecision(12); });
       } else if (kind === 'boolean') {
         col.type = 'boolean'; col.role = 'dimension';
         values = raw.map(v => { if (v == null) return null; const b = V.parseBool(v); if (b == null) col.coerced++; return b; });
@@ -254,7 +359,8 @@ window.DL = window.DL || {};
         groups.forEach((g, k) => {
           const forms = [...g.entries()].sort((a, b) => b[1] - a[1]);
           let best = forms[0][0];
-          if (best === best.toLowerCase() || best === best.toUpperCase()) {
+          // Codes ("WH-1002") are never re-cased: only plain words ("NORTH" → "North") are tidied.
+          if (!/\d/.test(best) && !isIdName(name) && (best === best.toLowerCase() || best === best.toUpperCase())) {
             const nicer = forms.find(f => f[0] !== f[0].toLowerCase() && f[0] !== f[0].toUpperCase());
             if (nicer) best = nicer[0];
             else if (best.length > 3) best = best.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
@@ -296,6 +402,19 @@ window.DL = window.DL || {};
         col.role = 'id';
       }
       return { col, values };
+    });
+
+    // Dates that read both ways: follow another date column in the file that is clear, else say so.
+    const clear = (columns.find(c => c.col.sureOrder) || { col: {} }).col.sureOrder;
+    columns.forEach(c => {
+      if (!c.col.unsureOrder) return;
+      if (clear) {
+        if (clear !== c.col.dateOrder) { c.col.dateOrder = clear; c.values = rows.map(r => r.cells[c.col.index]).map(v => (v == null ? null : V.parseDate(v, clear))); c.col.missing = c.values.filter(v => v == null).length; }
+        return;
+      }
+      unsure++;
+      const eg = rows.map(r => r.cells[c.col.index]).find(v => { const m = String(v || '').match(/^(\d{1,2})\D(\d{1,2})\D/); return m && m[1] !== m[2]; });
+      warnings.push(`Check the dates in "${c.col.name}": they could be day-first or month-first, and the file doesn't show which. They were read ${c.col.dateOrder === 'dmy' ? 'day-first' : 'month-first'}, so "${eg}" became ${fmtLong(V.parseDate(eg, c.col.dateOrder))}. If that is wrong, change the date order under Adjust columns.`);
     });
 
     // Renames (your correction), kept unique.
@@ -344,7 +463,10 @@ window.DL = window.DL || {};
       rawCount,
       headerDetected,
       malformed: padded + truncated,
-      duplicates: dups
+      duplicates: dups,
+      repeats,
+      warnings,          // points the reader should check, shown with the results and in both reports
+      unsure             // how many columns could not be read with certainty
     };
   }
 
