@@ -28,6 +28,7 @@ your data never leaves the computer. (The only optional online feature is fetchi
 4. **Cleans & organises** — skips title lines, finds the header (or generates one), fixes blank/duplicate
    headers, pads/trims ragged rows, removes repeated headers, total rows, blank rows/columns and proven duplicates
    (repeats with no ID to prove they are copies are kept, with a warning),
+   turns sheets with **one column per month, quarter or year** into rows so trends work,
    standardises placeholders (N/A, null, -, ?), parses currency / thousands separators / % / (negatives) / 1.2k,
    converts mixed date formats to ISO (detects day-first vs month-first, and **asks before analysing** when dates like
    06/08/2025 or numbers like 1.250 could be read two ways), merges label variants
@@ -82,10 +83,11 @@ Data Lens Analysis Platform/
 ├── App Files/                ← the application (keep these together)
 │   ├── index.html
 │   ├── Styles/styles.css
-│   └── Scripts/              parser, xlsx (Excel reader), cleaner, merge, validator, analyzer, adjust, currency, scale,
+│   └── Scripts/              parser, xlsx (Excel reader), cleaner, merge, validator, analyzer, adjust, confirm, currency, scale,
 │                             charts, dashboard, report (technical), narrative (business), sample, app
 └── Sample Data/
     ├── Sales Data (Messy).csv
+    ├── Monthly Sales (Month Columns).csv       one column per month
     ├── Sales Workbook (3 Sheets).xlsx
     ├── Merge 1 - Sales Jan-Jun 2025.csv      ┐
     ├── Merge 2 - Sales Jul-Sep 2025.csv      │ select together to try merging

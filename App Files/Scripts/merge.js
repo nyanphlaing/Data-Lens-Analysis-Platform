@@ -88,7 +88,7 @@ window.DL = window.DL || {};
 
     // Locate each file's table first, then let the file that shares the most columns with the others set the
     // schema, so one unrelated file listed first can't push the real data out.
-    const pre = sources.map(src => DL.cleaner.extractTable(src.raw));
+    const pre = sources.map(src => DL.cleaner.extractLong(src.raw, opts.data));
     const labelOf = src => (src.sheet ? `${src.name} › ${src.sheet}` : src.name);
     // Lookup tables (ID → name) are held back and joined onto the merged rows afterwards — unless every
     // file looks like one, or the user has mapped the file's columns by hand.
@@ -123,6 +123,7 @@ window.DL = window.DL || {};
       const info = { label, name: src.name, sheet: src.sheet || null, rows: t.empty ? 0 : t.rows.length, cols: t.empty ? 0 : t.headers.length, included: false, reason: '', matches: [], added: [] };
       report.files[si] = info;
       if (t.empty || !t.rows.length) { info.reason = 'No data rows found'; return; }
+      if (t.wide) report.warnings.push(`${label} had one column per ${t.wide.kind} (${t.wide.range}). They were turned into rows, with a "${t.wide.periodName}" and a "${t.wide.valueName}" column.`);
       // Number style is decided per file too (one may write 1,250.50 and another 1.250,50).
       const ns = V.unifyNumbers(t.rows.map(r => r.cells), t.headers.length, { delimiter: src.delimiter, excel: src.excel, numbers: opts.numbers || (opts.numbersBy || {})[label] });
       if (ns.unsure.length) ask('numbers', label, ns.unsure.map(i => t.headers[i]), t.rows.map(r => r.cells[ns.unsure[0]]));

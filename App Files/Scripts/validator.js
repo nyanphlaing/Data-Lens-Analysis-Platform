@@ -82,6 +82,7 @@ window.DL = window.DL || {};
     if (dupShare >= 0.1) warnings.push(`${Math.round(dupShare * 100)}% of records were exact duplicates — check how the data was exported.`);
 
     // Points where the file itself was unclear (see cleaner.js)
+    if (ds.notes) warnings.push(...ds.notes);
     if (ds.warnings && ds.warnings.length) warnings.unshift(...ds.warnings);
     if (ds.repeats) check('Repeated rows', false, `${ds.repeats} identical row(s) kept, as they may be genuine`, 'warn');
     if (ds.unsure) check('Numbers and dates are clear', false, `${ds.unsure} column(s) could be read in more than one way`, 'warn');

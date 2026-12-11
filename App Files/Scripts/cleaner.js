@@ -8,6 +8,7 @@ window.DL = window.DL || {};
 
   const TOTAL_RE = /^(grand\s*)?(sub[\s-]?)?totals?:?$|^sum:?$/i;
   const TXN_RE = /order|invoice|receipt|transaction|txn|ticket|booking|payment|bill/i;
+  const PERIOD_TOTAL_RE = /^(grand |row |overall |annual |full[\s-]year )?(total|sum|ytd|year[\s-]to[\s-]date|average|avg|mean|full[\s-]year)s?( \(?.*\)?)?$/i;
   const YEAR_RE = /^((fiscal|financial|calendar|tax)[\s_-]*)?(year|yr|fy)$/i;
   // Extra key-like names, only trusted for the first column: "hostid", "custkey", "No.", "Number", "Host number".
   // Compound words are matched against known nouns so "Paid" or "Valid" never look like "…id".
@@ -64,7 +65,110 @@ window.DL = window.DL || {};
     note('Removed total / subtotal rows', 'Summary rows would double-count figures', tr.drop.size);
     if (tr.kept) warnings.push(`${tr.kept} row(s) are labelled "Total" but don't look like summary rows, so they were kept. If they are totals, remove them under Adjust columns.`);
     else if (tr.drop.size >= 5 && tr.drop.size / before > 0.1 && !data.totals) warnings.push(`${tr.drop.size} of ${before} rows were left out as totals or subtotals. If any of them are real records, keep them under Adjust columns.`);
-    return cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawRows.length, lineMap, overrides, { data, warnings, questions, unsure: unsureNums.length });
+    // 7b. One column per month, quarter or year → one row per period.
+    const notes = [];
+    const wide = data.wide === 'keep' ? null : unpivot(rows, headers, headerDetected);
+    if (wide) {
+      ({ rows, headers } = wide);
+      note('Turned period columns into rows', wide.detail, wide.count);
+      notes.push(`This sheet had one column per ${wide.kind} (${wide.range}). They were turned into rows, with a "${wide.periodName}" and a "${wide.valueName}" column, so trends can be tracked.`);
+    }
+    return cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawRows.length, lineMap, overrides, { data, warnings, questions, notes, unsure: unsureNums.length });
+  }
+
+  const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const FULL_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+  const monthNo = w => { const x = String(w).toLowerCase(); return x === 'sept' ? 8 : x.length === 3 ? MONTHS.indexOf(x) : FULL_MONTHS.indexOf(x); };
+
+  /** A heading that names a period: "Jan 2025", "Jan-25", "2025-01", "Q1 2025", "FY2024", "2024", "January". Or null. */
+  function parsePeriod(h) {
+    const s = String(h == null ? '' : h).trim();
+    const at = (kind, y, m) => { y = +y; if (y < 100) y += 2000; return m >= 0 && m < 12 && y >= 1900 && y <= 2100 ? { kind, at: y * 12 + m, value: `${y}-${String(m + 1).padStart(2, '0')}-01` } : null; };
+    let m;
+    if ((m = s.match(/^([A-Za-z]{3,9})\.?[\s\-_/']*(\d{4}|\d{2})$/)) && monthNo(m[1]) >= 0) return at('month', m[2], monthNo(m[1]));
+    if ((m = s.match(/^(\d{4})[\s\-_/]*([A-Za-z]{3,9})$/)) && monthNo(m[2]) >= 0) return at('month', m[1], monthNo(m[2]));
+    if ((m = s.match(/^(\d{4})[-/.](\d{1,2})$/))) return at('month', m[1], m[2] - 1);
+    if ((m = s.match(/^(\d{1,2})[-/.](\d{4})$/))) return at('month', m[2], m[1] - 1);
+    if ((m = s.match(/^Q([1-4])[\s\-_/']*(?:FY)?\s*(\d{4}|\d{2})$/i))) return at('quarter', m[2], (m[1] - 1) * 3);
+    if ((m = s.match(/^(\d{4})[\s\-_/]*Q([1-4])$/i))) return at('quarter', m[1], (m[2] - 1) * 3);
+    if ((m = s.match(/^(?:FY\s*)?((?:19|20)\d\d)$/i))) return at('year', m[1], 0);
+    if ((m = s.match(/^[A-Za-z]{3,9}\.?$/)) && monthNo(s.replace('.', '')) >= 0) return { kind: 'name', at: monthNo(s.replace('.', '')), value: s };
+    const t = /\d/.test(s) && !/^\d+([.,]\d+)?$/.test(s) ? V.parseDate(s) : null;
+    if (t != null) return { kind: 'date', at: t, value: V.fmtDate(t) };
+    return null;
+  }
+
+  /**
+   * Is this a heading row with one column per period ("Region | Jan 2025 | Feb 2025 | …") over columns of numbers?
+   * Returns { kind, cols: [{ i, value }], drop: [totals such as "Total", "YTD" or a year among months] } or null.
+   */
+  function periodColumns(cells, rows) {
+    const found = cells.map((c, i) => { const p = parsePeriod(c); return p && Object.assign(p, { i }); }).filter(Boolean);
+    if (found.length < 2 || rows.length < 2) return null;
+    const count = {};
+    found.forEach(p => { count[p.kind] = (count[p.kind] || 0) + 1; });
+    const kind = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+    const cols = found.filter(p => p.kind === kind);
+    if (cols.length < (kind === 'name' || kind === 'date' ? 3 : 2)) return null;
+    // In order, without repeats; month names may wrap once (a financial year running April to March).
+    let backs = 0;
+    for (let k = 1; k < cols.length; k++) if (cols[k].at <= cols[k - 1].at) backs++;
+    if (backs > (kind === 'name' ? 1 : 0) && backs !== cols.length - 1) return null;
+    if (new Set(cols.map(p => p.at)).size !== cols.length) return null;
+    // Something must label the rows, and it can't itself be a number (that would be data, not a heading).
+    const others = cells.map((c, i) => i).filter(i => !found.some(p => p.i === i));
+    if (!others.length || others.some(i => V.parseNumber(cells[i]))) return null;
+    const sample = rows.slice(0, 300);
+    let nums = 0, filled = 0, years = 0;
+    cols.forEach(p => sample.forEach(r => {
+      const v = String(r.cells[p.i] == null ? '' : r.cells[p.i]).trim();
+      if (!v || isNullToken(v)) return;
+      filled++;
+      if (V.parseNumber(v)) nums++;
+      if (/^(19|20)\d\d$/.test(v)) years++;
+    }));
+    if (!filled || nums / filled < 0.8 || (kind === 'year' && years / filled > 0.5)) return null;
+    const drop = found.filter(p => p.kind !== kind).map(p => p.i)
+      .concat(others.filter(i => PERIOD_TOTAL_RE.test(String(cells[i]).trim())));
+    if (drop.length >= cells.length - cols.length) return null;
+    return { kind, cols, drop };
+  }
+
+  /** Turn one column per period into one row per period. rows: [{ cells, line }]. Returns null when the table isn't laid out that way. */
+  function unpivot(rows, headers, headerDetected) {
+    const pc = headerDetected ? periodColumns(headers, rows) : null;
+    if (!pc) return null;
+    const isPeriod = new Set(pc.cols.map(p => p.i)), gone = new Set(pc.drop);
+    const keep = headers.map((_, i) => i).filter(i => !isPeriod.has(i) && !gone.has(i));
+    // A column of other figures (a price, a target) belongs to the whole row: repeating it would multiply its total.
+    const once = new Set(keep.filter(i => {
+      if (i === 0 || isIdName(headers[i]) || KEY_NAME_RE.test(headers[i]) || YEAR_RE.test(headers[i])) return false;
+      const vals = rows.map(r => r.cells[i]).filter(v => v && !isNullToken(v.trim()));
+      return vals.length && vals.filter(v => V.parseNumber(v)).length / vals.length >= 0.8;
+    }));
+    const yearCol = pc.kind === 'name' ? keep.find(i => YEAR_RE.test(headers[i]) && rows.every(r => /^\s*((19|20)\d\d)?\s*$/.test(r.cells[i]))) : undefined;
+    const free = (...names) => names.find(n => !keep.some(i => headers[i].toLowerCase() === n.toLowerCase()));
+    const kind = { month: 'month', name: 'month', quarter: 'quarter', year: 'year', date: 'date' }[pc.kind];
+    const periodName = pc.kind === 'month' || pc.kind === 'name' ? free('Month', 'Period', 'Month (column)') : pc.kind === 'quarter' ? free('Quarter', 'Period', 'Quarter (column)') : pc.kind === 'year' ? free('Year', 'Period', 'Year (column)') : free('Date', 'Period', 'Date (column)');
+    const valueName = free('Value', 'Amount', 'Figure', 'Value (columns)');
+    const out = [];
+    rows.forEach(r => {
+      let first = true;
+      pc.cols.forEach(p => {
+        const v = r.cells[p.i];
+        if (v == null || !String(v).trim() || isNullToken(String(v).trim())) return;
+        const y = yearCol != null ? r.cells[yearCol].trim() : '';
+        const when = y ? `${y}-${String(p.at + 1).padStart(2, '0')}-01` : p.value;
+        out.push({ cells: keep.map(i => (once.has(i) && !first ? '' : r.cells[i])).concat(when, v), line: r.line });
+        first = false;
+      });
+    });
+    const name = i => headers[i];
+    const range = `${name(pc.cols[0].i)} to ${name(pc.cols[pc.cols.length - 1].i)}`;
+    return {
+      rows: out, headers: keep.map(name).concat(periodName, valueName), kind, range, periodName, valueName, count: pc.cols.length,
+      detail: `${pc.cols.length} columns (${range}) became "${periodName}" and "${valueName}"${pc.drop.length ? `; left out ${pc.drop.map(name).join(', ')} as totals` : ''}`
+    };
   }
 
   const numExample = (rows, ci) => { const r = rows.find(x => /^\D*[1-9]\d{0,2}[.,]\d{3}\D*$/.test(x[ci] || '')); return r ? String(r[ci]).trim() : ''; };
@@ -139,7 +243,7 @@ window.DL = window.DL || {};
     rows = rows.slice(start);
 
     // 4. Header detection.
-    let headerDetected = looksLikeHeader(rows[0].cells);
+    let headerDetected = looksLikeHeader(rows[0].cells) || !!periodColumns(rows[0].cells, rows.slice(1));
     let width = Math.max(modalWidth, headerDetected ? widthOf(rows[0]) : 0);
     let headers;
     if (headerDetected) {
@@ -186,7 +290,7 @@ window.DL = window.DL || {};
 
   /** Steps 8+: values, types, labels, duplicates, ordering. */
   /** Manual corrections: { use: 'auto'|'measure'|'date'|'category'|'text'|'id'|'exclude', dateOrder: 'auto'|'dmy'|'mdy', rename }. */
-  function cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawCount, lineMap, overrides = {}, ctx = { data: {}, warnings: [], questions: [], unsure: 0 }) {
+  function cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawCount, lineMap, overrides = {}, ctx = { data: {}, warnings: [], questions: [], notes: [], unsure: 0 }) {
     const { data, warnings, questions } = ctx;
     let unsure = ctx.unsure;
     // 8. Trim + null tokens.
@@ -470,6 +574,7 @@ window.DL = window.DL || {};
       duplicates: dups,
       repeats,
       warnings,          // points the reader should check, shown with the results and in both reports
+      notes: ctx.notes,  // things worth knowing that don't put the figures in doubt
       questions,         // the same points as questions to ask before analysing (see confirm.js)
       unsure             // how many columns could not be read with certainty
     };
@@ -491,5 +596,14 @@ window.DL = window.DL || {};
     return lines.join('\r\n');
   }
 
-  DL.cleaner = { clean, extractTable, normHeader, toCSV };
+  /** For merging: a file's table with its total rows dropped and period columns turned into rows, if it is laid out that way. */
+  function extractLong(rawRows, data = {}) {
+    const t = extractTable(rawRows);
+    if (t.empty || data.wide === 'keep' || !t.headerDetected || !periodColumns(t.headers, t.rows)) return t;
+    const tot = data.totals === 'keep' ? new Set() : findTotals(t.rows, t.headers.length, data.totals === 'remove').drop;
+    const w = unpivot(t.rows.filter(r => !tot.has(r)), t.headers, true);
+    return w ? Object.assign({}, t, { rows: w.rows, headers: w.headers, wide: w }) : t;
+  }
+
+  DL.cleaner = { clean, extractTable, extractLong, normHeader, toCSV };
 })(window.DL);

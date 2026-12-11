@@ -358,7 +358,7 @@
       }
       await next();
 
-      const mergeAll = () => DL.merger.merge(sources, { mapping: corrections.mapping, overrides: corrections.columns, numbers: (corrections.data || {}).numbers, numbersBy: answersBy('numbers'), datesBy: answersBy('dates') });
+      const mergeAll = () => DL.merger.merge(sources, { mapping: corrections.mapping, data: corrections.data, overrides: corrections.columns, numbers: (corrections.data || {}).numbers, numbersBy: answersBy('numbers'), datesBy: answersBy('dates') });
       let m = mergeAll();
       if (await confirmStep(m.report.questions)) m = mergeAll();
       adjustCtx = { ds: { columns: [], rows: [] }, merge: m.report };

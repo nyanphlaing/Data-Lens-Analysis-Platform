@@ -311,6 +311,17 @@
    "errors": "TOO_FEW_ROWS",
    "columns": "Supplier:category/dimension | Contact Name:category/dimension | Phone:number/id | Email:category/dimension | City:category/dimension"
   },
+  "Monthly Sales (Month Columns).csv": {
+   "delimiter": ",",
+   "rawRows": 16,
+   "rows": 288,
+   "cols": 4,
+   "header": true,
+   "viable": true,
+   "score": 100,
+   "errors": "",
+   "columns": "Region:category/dimension | Department:category/dimension | Month:date/time | Value:number/measure"
+  },
   "Sales Data (Messy).csv": {
    "delimiter": ",",
    "rawRows": 650,

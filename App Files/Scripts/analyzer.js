@@ -141,6 +141,20 @@ window.DL = window.DL || {};
     return 'year';
   }
 
+  /** Data stamped only with the 1st of a month, quarter or year can't be split finer than that. */
+  function stampedGranularity(ts, gran) {
+    const days = new Set(ts);
+    if (days.size < 2) return gran;
+    let lvl = 'year';
+    for (const t of days) {
+      const d = new Date(t);
+      if (t % DAY || d.getUTCDate() !== 1) return gran;
+      if (d.getUTCMonth() % 3) lvl = 'month'; else if (lvl === 'year' && d.getUTCMonth()) lvl = 'quarter';
+    }
+    const order = ['day', 'week', 'month', 'quarter', 'year'];
+    return order.indexOf(lvl) > order.indexOf(gran) ? lvl : gran;
+  }
+
   /**
    * Aggregate a metric over time. metricIdx = column index or -1 for record count.
    * rowIdx = optional list of row indices to include (filters).
@@ -329,6 +343,12 @@ window.DL = window.DL || {};
     let start = periodStart(win.minT, 'month'), end = nextPeriod(periodStart(win.maxT, 'month'), 'month');
     if (!stamped && win.minT - start > 7 * DAY) start = nextPeriod(start, 'month');
     if (!stamped && end - win.maxT > 8 * DAY) end = periodStart(win.maxT, 'month');
+    // Figures stamped once a quarter or a year stand for the whole of it.
+    if (stamped && days.size > 1) {
+      const ms = [...days.keys()].map(t => new Date(t).getUTCMonth());
+      const g = ms.every(x => x === 0) ? 'year' : ms.every(x => x % 3 === 0) ? 'quarter' : null;
+      if (g) end = nextPeriod(periodStart(win.maxT, g), g);
+    }
     const e = new Date(end), y = e.getUTCFullYear(), m = e.getUTCMonth();
     const mid = Date.UTC(y - 1, m, 1), from = Date.UTC(y - 2, m, 1);
     if (from >= start) {
@@ -432,7 +452,7 @@ window.DL = window.DL || {};
       const vals = colVals(i);
       const p = { name: c.name, type: c.type, role: c.role, missing: c.missing, missingPct: n ? c.missing / n : 0, unique: c.unique };
       if (c.type === 'number') p.stats = stats(vals);
-      if (c.type === 'date') { const ts = vals.filter(v => v != null); p.min = Math.min(...ts); p.max = Math.max(...ts); }
+      if (c.type === 'date') { p.min = Infinity; p.max = -Infinity; vals.forEach(v => { if (v != null) { if (v < p.min) p.min = v; if (v > p.max) p.max = v; } }); }
       if (c.type === 'category' || c.type === 'boolean' || c.type === 'text') {
         const f = new Map(); vals.forEach(v => { if (v != null) f.set(v, (f.get(v) || 0) + 1); });
         p.top = [...f.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, cnt]) => ({ key: typeof k === 'boolean' ? (k ? 'Yes' : 'No') : k, count: cnt, share: cnt / Math.max(1, n - c.missing) }));
@@ -456,7 +476,7 @@ window.DL = window.DL || {};
     if (dateIdx >= 0) {
       const win = trendWindow(colVals(dateIdx));
       const { minT, maxT } = win;
-      const gran = autoGranularity(minT, maxT);
+      const gran = stampedGranularity(colVals(dateIdx).filter(t => t != null && t >= minT && t <= maxT), autoGranularity(minT, maxT));
       const metricsT = ranked.slice(0, 8).map(mi => {
         const series = timeSeries(ds, dateIdx, mi, gran, null, win);
         const g = growth(series);

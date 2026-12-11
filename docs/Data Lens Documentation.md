@@ -165,6 +165,7 @@ Data Lens cleans the data automatically in a fixed order, and records every chan
 | Repair row lengths | Pads short rows with blanks, trims fields beyond the header | Keeps every value under the right heading |
 | Remove repeated headers | Drops header lines that reappear inside the data | Common when files were pasted together |
 | Remove total rows | Drops summary rows: Subtotal and Grand total always, and Total when the row looks like a sum (a blank label, or figures that add up). A brand called Total is kept, with a warning | They would double-count every figure |
+| Turn period columns into rows | When a sheet has one column per month, quarter or year (Jan 2025, Feb 2025…), makes one row per period, with a Month, Quarter or Year column and a Value column. Total and year-to-date columns are left out | Trends need one date column, not a column per month |
 
 ### Tidying the values
 
@@ -291,7 +292,7 @@ The window suggests a fix for that file only, such as "Divide by 2.205 (lb → k
 - force the date order (day-first or month-first);
 - rename it.
 
-Under **Reading the data** you can also choose the number style (1,250.50 or 1.250,50), whether identical rows are kept or removed, and whether rows labelled Total are kept or removed.
+Under **Reading the data** you can also choose the number style (1,250.50 or 1.250,50), whether identical rows are kept or removed, and whether rows labelled Total are kept or removed. If a sheet with one column per month should stay that way, choose **Leave as columns**.
 
 For merged data you can also choose where each file's columns go, keep a column separate, ignore one, or pull a skipped file back in. Corrections are kept while you re-analyse the same files, listed in the cleaning log, and can be undone with one click.
 
@@ -490,6 +491,7 @@ The `Sample Data` folder holds ready-made files for trying each feature. For a t
 | File or folder | Shows |
 | --- | --- |
 | Sales Data (Messy).csv | Cleaning: title lines, mixed dates, currency symbols, duplicates, totals |
+| Monthly Sales (Month Columns).csv | A sheet with one column per month, turned into rows |
 | Sales Workbook (3 Sheets).xlsx | Excel reading and the sheet picker |
 | Merge 1 to Merge 4 | Merging three sales periods; the staff list is skipped as a different layout |
 | Merge Test Sets / Set 1 – Coffee Shop Branches | Title lines, semicolon separators, European decimals, overlapping files, a heading typo |
@@ -553,7 +555,8 @@ In the Report tab, choose the business or technical report and click **Download 
 
 ### Known limits
 
-- **File size** — up to 150 MB per file. Very large files (hundreds of thousands of rows) have not been tested and may be slow, because everything runs in the browser.
+- **File size** — up to 150 MB per file. Files of up to 500,000 rows have been tested: 150,000 rows took about 4 seconds and 500,000 about 15. Larger ones may be slow, because everything runs in the browser.
+- **Months without a year** — columns headed only January, February… are turned into rows, but with no year (in the heading or in a Year column) they can't be placed on a timeline, so there are no trends.
 - **Formats** — no .xls, .ods, .numbers or password-protected workbooks. Save them as .xlsx or CSV first.
 - **Units within one file** — the units and scale check compares merged files. A single file that changes units partway through is not checked.
 - **Same name, different meaning** — if two files both say "Revenue" but one is before tax and the other after, nothing in the data shows it.

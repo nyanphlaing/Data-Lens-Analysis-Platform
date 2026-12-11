@@ -61,6 +61,9 @@ Things worth knowing:
   name is generated (`Column N`) or key-like (`KEY_NAME_RE`: hostid, No., Number, Store number) — even with repeats.
 - Lookup files (`merge.js` → `lookupShape`): exactly two filled columns, unique whole-number IDs + text. Joined onto the
   merged column whose values match ≥ 80% of IDs (≥ 50% if names match). Report entry gets `lookup: {key, column, matched, total}`.
+- One column per period (`cleaner.js` → `periodColumns`/`unpivot`): headings such as Jan 2025, Q1 2025 or 2024 over numbers become
+  rows (period + Value); total columns are left out. Merges use `cleaner.extractLong`. `corrections.data.wide = 'keep'` turns it off.
+- Never spread a whole column into `Math.min/max(...)`: it overflows the stack on large files.
 - Unclear values: `cleaner`/`merger` return `questions`; `confirmStep` in `app.js` asks, and keeps answers per file in
   `corrections.answers` (`'skip'` = not sure, shown as "Not confirmed"). Merges ask before cleaning and then re-merge.
 - Manual corrections live in `corrections` in `app.js` and are passed to the cleaner/merger as `overrides` / `mapping`.

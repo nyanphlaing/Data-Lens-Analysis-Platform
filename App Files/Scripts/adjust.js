@@ -23,7 +23,8 @@ window.DL = window.DL || {};
   const DATA_OPTS = [
     ['numbers', 'Number style', 'How thousands and decimals are written in the file', [['us', '1,250.50 (comma = thousands)'], ['eu', '1.250,50 (dot = thousands)']]],
     ['repeats', 'Identical rows', 'Automatic removes them only when an ID or time shows they are copies', [['keep', 'Keep them all'], ['remove', 'Remove copies']]],
-    ['totals', 'Rows labelled "Total"', 'Automatic removes only rows that look like summaries', [['keep', 'Keep them all'], ['remove', 'Remove them all']]]
+    ['totals', 'Rows labelled "Total"', 'Automatic removes only rows that look like summaries', [['keep', 'Keep them all'], ['remove', 'Remove them all']]],
+    ['wide', 'One column per month or year', 'Automatic turns columns such as "Jan 2025" into rows, so trends can be tracked', [['keep', 'Leave as columns']]]
   ];
 
   function detected(c) {
