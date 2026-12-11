@@ -8,7 +8,9 @@ window.DL = window.DL || {};
 
   const TOTAL_RE = /^(grand\s*)?(sub[\s-]?)?totals?:?$|^sum:?$/i;
   const TXN_RE = /order|invoice|receipt|transaction|txn|ticket|booking|payment|bill/i;
+  const YEAR_VAL_RE = /^(FY\s*)?(1[5-9]|20)\d\d([-\/](\d\d|\d{4}))?$/i;   // 2024, FY2024, 2023/24
   const PERIOD_TOTAL_RE = /^(grand |row |overall |annual |full[\s-]year )?(total|sum|ytd|year[\s-]to[\s-]date|average|avg|mean|full[\s-]year)s?( \(?.*\)?)?$/i;
+  const SEASON_RE = /^(J-?D|D-?N|DJF|MAM|JJA|SON|H[12]|Q[1-4])$/i;   // part-year and full-year figures beside months
   const YEAR_RE = /^((fiscal|financial|calendar|tax)[\s_-]*)?(year|yr|fy)$/i;
   // Extra key-like names, only trusted for the first column: "hostid", "custkey", "No.", "Number", "Host number".
   // Compound words are matched against known nouns so "Paid" or "Valid" never look like "…id".
@@ -19,7 +21,7 @@ window.DL = window.DL || {};
   // camelCase endings (customerId, CustomerID) are matched case-sensitively, so words like "Paid" or "Valid" never count.
   // "Account Number", "Employee No", "Serial #": a number that names something.
   const NUMBER_OF_RE = new RegExp(`(^|[\\s_-])(${KEY_NOUNS}|staff|phone|passport|licen[cs]e|serial|tracking|batch|card|badge|roll|registration|reg|reference|policy|cheque|contract|project|vat|po)[\\s_-]*(number|num|no\\.?|nr\\.?|#)$`, 'i');
-  const isIdName = name => NUMBER_OF_RE.test(name) || ID_NAME_RE.test(name) || COMPOUND_ID_RE.test(name) || /[a-z](Id|ID)$/.test(name);
+  const isIdName = name => NUMBER_OF_RE.test(name) || ID_NAME_RE.test(name) || /[a-z](Code|SKU|Sku)$/.test(name) || COMPOUND_ID_RE.test(name) || /[a-z](Id|ID)$/.test(name);
 
   function normHeader(h) {
     return String(h == null ? '' : h).replace(/^﻿/, '').replace(/\s+/g, ' ').trim();
@@ -75,7 +77,9 @@ window.DL = window.DL || {};
       note('Turned period columns into rows', wide.detail, wide.count);
       notes.push(`This sheet had one column per ${wide.kind} (${wide.range}). They were turned into rows, with a "${wide.periodName}" and a "${wide.valueName}" column, so trends can be tracked.`);
     }
-    return cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawRows.length, lineMap, overrides, { data, warnings, questions, notes, unsure: unsureNums.length });
+    const out = cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawRows.length, lineMap, overrides, { data, warnings, questions, notes, unsure: unsureNums.length });
+    if (wide) out.columns.forEach(c => { if (wide.once.includes(c.origName)) c.once = true; });
+    return out;
   }
 
   const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -131,7 +135,7 @@ window.DL = window.DL || {};
     }));
     if (!filled || nums / filled < 0.8 || (kind === 'year' && years / filled > 0.5)) return null;
     const drop = found.filter(p => p.kind !== kind).map(p => p.i)
-      .concat(others.filter(i => PERIOD_TOTAL_RE.test(String(cells[i]).trim())));
+      .concat(others.filter(i => PERIOD_TOTAL_RE.test(String(cells[i]).trim()) || (kind !== 'year' && kind !== 'quarter' && SEASON_RE.test(String(cells[i]).trim()))));
     if (drop.length >= cells.length - cols.length) return null;
     return { kind, cols, drop };
   }
@@ -148,7 +152,7 @@ window.DL = window.DL || {};
       const vals = rows.map(r => r.cells[i]).filter(v => v && !isNullToken(v.trim()));
       return vals.length && vals.filter(v => V.parseNumber(v)).length / vals.length >= 0.8;
     }));
-    const yearCol = pc.kind === 'name' ? keep.find(i => YEAR_RE.test(headers[i]) && rows.every(r => /^\s*((19|20)\d\d)?\s*$/.test(r.cells[i]))) : undefined;
+    const yearCol = pc.kind === 'name' ? keep.find(i => YEAR_RE.test(headers[i]) && rows.every(r => /^\s*((1[5-9]|20)\d\d)?\s*$/.test(r.cells[i]))) : undefined;
     const free = (...names) => names.find(n => !keep.some(i => headers[i].toLowerCase() === n.toLowerCase()));
     const kind = { month: 'month', name: 'month', quarter: 'quarter', year: 'year', date: 'date' }[pc.kind];
     const periodName = pc.kind === 'month' || pc.kind === 'name' ? free('Month', 'Period', 'Month (column)') : pc.kind === 'quarter' ? free('Quarter', 'Period', 'Quarter (column)') : pc.kind === 'year' ? free('Year', 'Period', 'Year (column)') : free('Date', 'Period', 'Date (column)');
@@ -168,7 +172,7 @@ window.DL = window.DL || {};
     const name = i => headers[i];
     const range = `${name(pc.cols[0].i)} to ${name(pc.cols[pc.cols.length - 1].i)}`;
     return {
-      rows: out, headers: keep.map(name).concat(periodName, valueName), kind, range, periodName, valueName, count: pc.cols.length,
+      once: [...once].map(name), rows: out, headers: keep.map(name).concat(periodName, valueName), kind, range, periodName, valueName, count: pc.cols.length,
       detail: `${pc.cols.length} columns (${range}) became "${periodName}" and "${valueName}"${pc.drop.length ? `; left out ${pc.drop.map(name).join(', ')} as totals` : ''}`
     };
   }
@@ -404,8 +408,15 @@ window.DL = window.DL || {};
         const width = present[0].length, sameWidth = width >= 2 && present.every(v => v.length === width);
         zeroCode = padded > 0 && (sameWidth || padded / present.length >= 0.3 || use === 'id' || isIdName(name) || KEY_NAME_RE.test(name));
       }
+      // Codes that mix digits and letters ("85123A", "C536379") are names for things too: reading them as numbers would
+      // blank the lettered ones, or take "85123B" for 85,123 billion.
+      if (!zeroCode && (!use || use === 'id') && numShare >= 0.5) {
+        const lettered = present.filter(v => /^[A-Z]{1,3}\d{3,}$|^\d{3,}[A-Z]{1,3}$/i.test(v) && !/^(19|20)\d\d$/.test(v));
+        const plain = present.filter(v => /^\d{3,}$/.test(v)).length;
+        zeroCode = lettered.length > 0 && (isIdName(name) || (lettered.length >= present.length * 0.02 && (plain + lettered.length) / present.length >= 0.95 && lettered.some(v => !/[kmb]$/i.test(v))));
+      }
       // A column of years labels the rows; adding years together means nothing.
-      const yearCol = !use && YEAR_RE.test(name) && present.every(v => /^(19|20)\d\d$/.test(v));
+      const yearCol = !use && YEAR_RE.test(name) && present.every(v => YEAR_VAL_RE.test(v));
       const kind = yearCol ? 'text' : zeroCode ? 'code' : use === 'measure' ? 'number' : use === 'date' ? 'date' : (use === 'category' || use === 'text') ? 'text'
         : dateShare >= 0.8 ? 'date' : numShare >= 0.8 ? 'number' : boolShare >= 0.9 ? 'boolean' : 'text';
 
@@ -415,6 +426,7 @@ window.DL = window.DL || {};
         values = raw.slice();
       } else if (kind === 'date') {
         col.type = 'date'; col.role = 'time'; col.dateOrder = dOrder;
+        if (YEAR_RE.test(name)) col.unit = 'year';
         col.unsureOrder = !dinfo.sure && !data.dates && ov.dateOrder !== 'dmy' && ov.dateOrder !== 'mdy';
         col.sureOrder = dinfo.sure && dinfo.n ? order : null;
         values = raw.map(v => { if (v == null) return null; const t = V.parseDate(v, dOrder); if (t == null) col.coerced++; return t; });
@@ -511,8 +523,27 @@ window.DL = window.DL || {};
       } else if (col.type === 'text' && col.unique === nonNull.length && nonNull.length > 5 && /^[A-Za-z]{0,5}[-_#]?\d+$/.test(String(nonNull[0]))) {
         col.role = 'id';
       }
-      return { col, values };
+      return { col, values, yearCol };
     });
+
+    // No date column, but a Year column (perhaps with a Month or Quarter column)? Then that is the timeline.
+    if (!columns.some(c => c.col.type === 'date')) {
+      const yc = columns.find(c => c.yearCol), yearOf = ri => { const m = String(rows[ri].cells[yc.col.index] || '').match(/\d{4}/); return m ? +m[0] : null; };
+      if (yc && new Set(yc.values.filter(v => v != null)).size >= 2) {
+        const monthOf = v => { const s = String(v == null ? '' : v).trim().replace(/\.$/, ''); return /^\d{1,2}$/.test(s) ? +s - 1 : monthNo(s); };
+        const quarterOf = v => { const m = String(v == null ? '' : v).trim().match(/^Q?(?:tr)?\s*([1-4])$/i); return m ? (m[1] - 1) * 3 : -1; };
+        const part = [[/^(month|mon|mth|month (no|num|number|name))\.?$/i, monthOf, 'month'], [/^(quarter|qtr|q)$/i, quarterOf, 'quarter']].map(([re, fn, unit]) => {
+          const c = columns.find(x => re.test(x.col.name) && !ovOf(x.col.origName).use);
+          if (!c) return null;
+          const vals = rows.map(r => r.cells[c.col.index]), ok = vals.filter(v => v != null);
+          return ok.length && ok.every(v => { const m = fn(v); return m >= 0 && m < 12; }) ? { c, fn, unit, vals } : null;
+        }).find(Boolean);
+        const target = part ? part.c : yc;
+        target.values = rows.map((r, ri) => { const y = yearOf(ri), m = part ? (part.vals[ri] == null ? null : part.fn(part.vals[ri])) : 0; return y == null || m == null ? null : Date.UTC(y, m, 1); });
+        Object.assign(target.col, { type: 'date', role: 'time', unit: part ? part.unit : 'year', percent: false, missing: target.values.filter(v => v == null).length, unique: new Set(target.values).size, dateOrder: null });
+        note('Used as the timeline', part ? `"${yc.col.name}" and "${part.c.col.name}" read together as dates` : `"${yc.col.name}" read as dates`, 1);
+      }
+    }
 
     // Dates that read both ways: follow another date column in the file that is clear, else say so.
     const clear = (columns.find(c => c.col.sureOrder) || { col: {} }).col.sureOrder;
@@ -547,7 +578,7 @@ window.DL = window.DL || {};
     const conv = cols.filter(c => c.type === 'number').length;
     note('Converted numbers', 'Currency symbols, thousands separators, % and (negatives) parsed into numeric values', conv ? conv : 0);
     const dcols = cols.filter(c => c.type === 'date');
-    note('Standardised dates', 'Mixed date formats converted to ISO (YYYY-MM-DD): ' + dcols.map(c => `${c.name} (${c.dateOrder === 'dmy' ? 'day-first' : 'month-first'})`).join(', '), dcols.length);
+    note('Standardised dates', 'Mixed date formats converted to ISO (YYYY-MM-DD): ' + dcols.map(c => `${c.name} (${c.unit ? 'by ' + c.unit : c.dateOrder === 'dmy' ? 'day-first' : 'month-first'})`).join(', '), dcols.length);
     const merged = cols.filter(c => c.merged > 0);
     note('Unified category labels', merged.map(c => `${c.name}: ${c.merged} variant spelling(s) merged`).join('; '), merged.reduce((s, c) => s + c.merged, 0));
     const coerced = cols.filter(c => c.coerced > 0);
@@ -593,7 +624,7 @@ window.DL = window.DL || {};
     };
     const fmt = (v, c) => {
       if (v == null) return '';
-      if (c.type === 'date') return V.fmtDate(v);
+      if (c.type === 'date') return V.fmtDate(v, c.unit);
       return v;
     };
     const lines = [ds.columns.map(c => esc(c.name)).join(',')];

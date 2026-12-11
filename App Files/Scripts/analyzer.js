@@ -21,7 +21,7 @@ window.DL = window.DL || {};
   function fmtShare(v, dp = 1) { return v == null || !isFinite(v) ? '—' : (v * 100).toFixed(dp) + '%'; }
   function fmtValue(v, col) {
     if (v == null) return '—';
-    if (col && col.type === 'date') return V.fmtDate(v);
+    if (col && col.type === 'date') return V.fmtDate(v, col.unit);
     if (col && col.percent) return fmtNum(v, { compact: false, dp: 2 }) + '%';
     if (col && col.currency && typeof v === 'number') return (v < 0 ? '-' : '') + col.currency + fmtNum(Math.abs(v), { compact: false, dp: Math.abs(v) >= 1000 ? 0 : 2 });
     if (typeof v === 'number') return fmtNum(v, { compact: false });
@@ -96,6 +96,8 @@ window.DL = window.DL || {};
   function metricScore(col) {
     let s = 0;
     METRIC_KEYWORDS.forEach(([re, w]) => { if (re.test(col.name)) s = Math.max(s, w); });
+    // A price says little by itself: lead with how much was sold when the file has that.
+    if (/\bprices?\b/i.test(words(col.name)) && aggKind(col) === 'mean') s = Math.min(s, 3);
     return s;
   }
   /** How a metric should be rolled up over time / segments. */
@@ -170,12 +172,17 @@ window.DL = window.DL || {};
     const now = Date.now() + DAY;
     let s = ts.filter(t => t != null && t <= now).sort((a, b) => a - b);
     if (!s.length) s = ts.filter(t => t != null).sort((a, b) => a - b);
+    // A stray date is far off compared with how the rest are spaced, so yearly or monthly data is never trimmed.
+    const steps = [];
+    for (let i = 1; i < s.length; i++) if (s[i] > s[i - 1]) steps.push(s[i] - s[i - 1]);
+    const usual = steps.length > 2 ? quantile(steps.sort((a, b) => a - b), 0.5) * 3 : 0;
+    const far = (g, span) => g > span * 0.2 && g > usual;
     const maxDrop = Math.max(1, Math.floor(s.length * 0.01));
     let lo = 0, hi = s.length - 1, dropped = 0;
     while (hi - lo > 4 && dropped < maxDrop) {
       const span = s[hi] - s[lo];
-      if (s[lo + 1] - s[lo] > span * 0.2) { lo++; dropped++; }
-      else if (s[hi] - s[hi - 1] > span * 0.2) { hi--; dropped++; }
+      if (far(s[lo + 1] - s[lo], span)) { lo++; dropped++; }
+      else if (far(s[hi] - s[hi - 1], span)) { hi--; dropped++; }
       else break;
     }
     return { minT: s[lo], maxT: s[hi], excluded: ts.filter(t => t != null && (t < s[lo] || t > s[hi])).length };
@@ -341,7 +348,7 @@ window.DL = window.DL || {};
         if ((Math.abs(z) >= 3.5 && outsideFence) || extreme) out.push({ kind: 'outlier', row: ri, col: ci, column: col.name, value: v, z, typical: s.median, direction: z > 0 ? 'high' : 'low' });
       });
       // Unexpected negatives in an otherwise non-negative measure.
-      if (s.negatives > 0 && s.negatives / s.count <= 0.05) {
+      if (s.negatives > 0 && s.negatives / s.count <= 0.05 && aggKind(col) !== 'mean') {
         vals.forEach((v, ri) => {
           if (v != null && v < 0 && !out.some(o => o.row === ri && o.col === ci)) out.push({ kind: 'negative', row: ri, col: ci, column: col.name, value: v, z: -3.5, typical: s.median, direction: 'low' });
         });
@@ -437,7 +444,7 @@ window.DL = window.DL || {};
     let material = !!v0 && Math.abs((v0 - v1) / v0) >= 0.05;
     const out = { drop, keep, count: drop.size };
     if (T) {
-      const h0 = A.headline, h1 = h0 && headlineGrowth(ds, T.dateIdx, A.primary, T.gran, T.win, keep);
+      const h0 = A.headline, h1 = h0 && !h0.like && headlineGrowth(ds, T.dateIdx, A.primary, T.gran, T.win, keep);
       if (h0 && h1) { rows.push([`Change, ${h0.short}`, fmtPct(h0.change), fmtPct(h1.change)]); out.directionChanged = h0.direction !== h1.direction; out.change = h1.change; }
       const g0 = T.metrics[0].growth, g1 = growth(timeSeries(ds, T.dateIdx, A.primary, T.gran, keep, T.win));
       if (g0 && g1) { rows.push([`Best ${T.gran}`, g0.best.label, g1.best.label]); out.best = g1.best; out.bestChanged = g0.best.label !== g1.best.label; }
@@ -494,6 +501,64 @@ window.DL = window.DL || {};
     return { cols: periods.map(p => p.label), rows, periods: all.length, groups: groups.length };
   }
 
+  /** A panel: one row per group per date (each city every month). Returns { dim, dateIdx } or null. */
+  function panelOf(ds) {
+    const dateIdx = ds.columns.findIndex(c => c.type === 'date');
+    if (dateIdx < 0) return null;
+    const dates = new Set(ds.rows.map(r => r[dateIdx])).size;
+    if (dates < 3) return null;
+    let best = null;
+    ds.columns.forEach((c, i) => {
+      if (c.source || (c.type !== 'category' && c.type !== 'text') || c.unique < 5 || (best && c.unique <= ds.columns[best.dim].unique)) return;
+      const n = ds.rows.length;
+      if (n / c.unique < 3 || n / (c.unique * dates) < 0.3 || n > c.unique * dates * 1.05) return;
+      const seen = new Set(ds.rows.map(r => r[i] + '|' + r[dateIdx]));
+      if (seen.size >= n * 0.95) best = { dim: i, dateIdx };
+    });
+    return best;
+  }
+
+  /** In a panel, groups that start or stop partway look like growth or decline. Measure it without them. */
+  function groupsJoining(ds, A) {
+    const p = A.time && A.primary >= 0 ? panelOf(ds) : null;
+    if (!p || p.dateIdx !== A.dateIdx) return null;
+    const ser = A.time.metrics[0].series.filter(x => x.value != null && !x.partial);
+    if (ser.length < 2) return null;
+    const first = ser[0], last = ser[ser.length - 1], at = { a: new Set(), b: new Set() };
+    ds.rows.forEach(r => {
+      if (r[A.dateIdx] == null || r[A.primary] == null || r[p.dim] == null) return;
+      const t = periodStart(r[A.dateIdx], A.time.gran);
+      if (t === first.t) at.a.add(r[p.dim]); if (t === last.t) at.b.add(r[p.dim]);
+    });
+    const near = latestLike(ds, A, p, ser);
+    const both = new Set([...at.a].filter(k => at.b.has(k)));
+    if (both.size < 3 || Math.abs(at.a.size - at.b.size) < 0.05 * Math.max(at.a.size, at.b.size)) return near;
+    const keep = ds.rows.map((_, i) => i).filter(i => both.has(ds.rows[i][p.dim]));
+    const s = timeSeries(ds, A.dateIdx, A.primary, A.time.gran, keep, A.time.win), v = t => (s.find(x => x.t === t) || {}).value;
+    const a = v(first.t), b = v(last.t);
+    if (!(a > 0) || b == null || !(first.value > 0)) return near;
+    const raw = (last.value - first.value) / first.value, like = (b - a) / a, name = ds.columns[p.dim].name, m = ds.columns[A.primary].name;
+    return { raw, like, latest: near, text: `Some groups joined or left partway: "${name}" has ${at.a.size} groups in ${first.label} and ${at.b.size} in ${last.label}. Part of the change in ${m} over that time (${fmtPct(raw)}) comes from that. For the ${both.size} present at both ends, ${m} changed ${fmtPct(like)}.${near ? ' ' + near.text : ''}` };
+  }
+  /** The same check on the latest full period against the one before it, which is what most people quote. */
+  function latestLike(ds, A, p, ser) {
+    const now = ser[ser.length - 1], then = ser[ser.length - 2], sets = new Map([[then.t, new Set()], [now.t, new Set()]]);
+    ds.rows.forEach(r => {
+      if (r[A.dateIdx] == null || r[A.primary] == null || r[p.dim] == null) return;
+      const s = sets.get(periodStart(r[A.dateIdx], A.time.gran));
+      if (s) s.add(r[p.dim]);
+    });
+    const x = sets.get(then.t), y = sets.get(now.t), both = new Set([...x].filter(k => y.has(k)));
+    if (both.size < 3 || both.size > 0.97 * Math.max(x.size, y.size)) return null;
+    const s = timeSeries(ds, A.dateIdx, A.primary, A.time.gran, ds.rows.map((_, i) => i).filter(i => both.has(ds.rows[i][p.dim])), A.time.win);
+    const v = t => (s.find(q => q.t === t) || {}).value, a = v(then.t), b = v(now.t);
+    if (!(a > 0) || b == null || !(then.value > 0)) return null;
+    const raw = (now.value - then.value) / then.value, like = (b - a) / a;
+    if (Math.abs(raw - like) < 0.01) return null;
+    const name = ds.columns[p.dim].name, m = ds.columns[A.primary].name, self = { raw, like };
+    return { raw, like, latest: self, text: `Groups joined or left between ${then.label} and ${now.label}: "${name}" has ${x.size} in the first and ${y.size} in the second. For the ${both.size} in both, ${m} changed ${fmtPct(like)}, not ${fmtPct(raw)}.` };
+  }
+
   // ---------- full analysis ----------
   function analyze(ds, validation) {
     const cols = ds.columns, n = ds.rows.length;
@@ -519,6 +584,7 @@ window.DL = window.DL || {};
 
     // Primary metric: keyword match first, then the one with most variation.
     const ranked = [...measures].sort((a, b) => {
+      if (!cols[a].once !== !cols[b].once) return cols[a].once ? 1 : -1;
       const d = metricScore(cols[b]) - metricScore(cols[a]);
       if (d) return d;
       return (profiles[b].stats.cv || 0) * (n - cols[b].missing) - (profiles[a].stats.cv || 0) * (n - cols[a].missing);
@@ -534,14 +600,14 @@ window.DL = window.DL || {};
       const win = trendWindow(colVals(dateIdx));
       const { minT, maxT } = win;
       const gran = stampedGranularity(colVals(dateIdx).filter(t => t != null && t >= minT && t <= maxT), autoGranularity(minT, maxT));
-      const metricsT = ranked.slice(0, 8).map(mi => {
+      const metricsT = ranked.filter(mi => !cols[mi].once).slice(0, 8).map(mi => {
         const series = timeSeries(ds, dateIdx, mi, gran, null, win);
         const g = growth(series);
         const lr = g ? { slope: g.slope, intercept: g.intercept } : null;
         return { col: mi, name: cols[mi].name, agg: aggKind(cols[mi]), series, growth: g, anomalies: seriesAnomalies(series, lr) };
       });
       const countSeries = timeSeries(ds, dateIdx, -1, gran, null, win);
-      time = { dateIdx, dateName: cols[dateIdx].name, minT, maxT, win, gran, metrics: metricsT, count: { series: countSeries, growth: growth(countSeries) } };
+      time = { dateIdx, dateName: cols[dateIdx].name, unit: cols[dateIdx].unit, minT, maxT, win, gran, metrics: metricsT, count: { series: countSeries, growth: growth(countSeries) } };
     }
 
     // Segments for primary metric
@@ -570,6 +636,17 @@ window.DL = window.DL || {};
     result.headline = time && primary >= 0 ? headlineGrowth(ds, dateIdx, primary, time.gran, time.win) : null;
     result.polarity = primary >= 0 ? polarity(cols[primary].name) : 0;
     result.sensitivity = sensitivityTo(ds, result);
+    result.panel = groupsJoining(ds, result);
+    // An average moves when groups come and go, so the headline compares the same groups in both years.
+    const same = result.panel && result.panel.latest, H = result.headline;
+    if (same && H && H.basis === 'year' && time.gran === 'year' && aggKind(cols[primary]) === 'mean') {
+      result.headline = { ...H, change: same.like, direction: same.like > 0.05 ? 'up' : same.like < -0.05 ? 'down' : 'flat', like: true, now: `${H.now}, for the groups present in both,`, short: `${H.short}, same groups` };
+      result.sensitivity = sensitivityTo(ds, result);
+    }
+    if (result.panel) {
+      if (validation) validation.warnings.push(result.panel.text);
+      ds.warnings = (ds.warnings || []).filter(w => !/roups joined or left/.test(w)).concat(result.panel.text);
+    }
     result.insights = buildInsights(ds, result);
     return result;
   }
@@ -593,7 +670,7 @@ window.DL = window.DL || {};
 
     if (A.time) {
       const T = A.time;
-      add('figure', 'Time coverage', `Data runs from ${V.fmtDate(T.minT)} to ${V.fmtDate(T.maxT)} and is tracked by ${T.gran}.${T.win.excluded ? ` ${T.win.excluded} record(s) with future or stray dates were left out of the trend lines.` : ''}`);
+      add('figure', 'Time coverage', `Data runs from ${V.fmtDate(T.minT, T.unit)} to ${V.fmtDate(T.maxT, T.unit)} and is tracked by ${T.gran}.${T.win.excluded ? ` ${T.win.excluded} record(s) with future or stray dates were left out of the trend lines.` : ''}`);
       T.metrics.slice(0, 3).forEach(m => {
         const g = m.growth;
         if (!g) return;
@@ -643,6 +720,6 @@ window.DL = window.DL || {};
     return out;
   }
 
-  DL.analyzer = { analyze, stats, timeSeries, trendWindow, segment, segmentTime, growth, seriesAnomalies, autoGranularity, aggKind, periodLabel, headlineGrowth, halves, windowValue, polarity };
+  DL.analyzer = { analyze, panelOf, stats, timeSeries, trendWindow, segment, segmentTime, growth, seriesAnomalies, autoGranularity, aggKind, periodLabel, headlineGrowth, halves, windowValue, polarity };
   DL.fmt = { num: fmtNum, pct: fmtPct, share: fmtShare, value: fmtValue };
 })(window.DL);

@@ -53,12 +53,13 @@ window.DL = window.DL || {};
     else if (!singleCol && n >= MIN_ROWS && !measures.length) errors.push(err('NO_MEASURES', 'No numeric data to analyse','None of the columns contain numbers that can be measured (sales, amounts, counts, scores…). ID-like columns are excluded.', 'Make sure numeric columns contain numbers, not text such as "twelve". Remove unit words mixed into values.'));
 
     // Completeness
-    const cells = n * cols.length;
-    const missing = cols.reduce((s, c) => s + c.missing, 0);
+    const full = cols.filter(c => !c.once);          // figures kept on one row per item are blank elsewhere by design
+    const cells = n * full.length;
+    const missing = full.reduce((s, c) => s + c.missing, 0);
     const missRatio = cells ? missing / cells : 1;
     check('Completeness', missRatio <= 0.6, `${(100 - missRatio * 100).toFixed(1)}% of cells are filled`, missRatio > 0.6 ? 'error' : 'warn');
     if (n >= MIN_ROWS && missRatio > 0.6) errors.push(err('TOO_SPARSE', 'Too much data is missing', `${Math.round(missRatio * 100)}% of all cells are empty, so any report would be misleading.`, 'Fill in the missing values at the source, or remove mostly-empty columns before uploading.'));
-    cols.forEach(c => { if (n && c.missing / n > 0.4 && c.missing < n) warnings.push(`"${c.name}" is ${Math.round(c.missing / n * 100)}% empty.`); });
+    full.forEach(c => { if (n && c.missing / n > 0.4 && c.missing < n) warnings.push(`"${c.name}" is ${Math.round(c.missing / n * 100)}% empty.`); });
 
     const usableMeasures = measures.filter(c => n - c.missing >= MIN_ROWS);
     if (measures.length && !usableMeasures.length && n >= MIN_ROWS) errors.push(err('MEASURES_EMPTY', 'Numeric columns are mostly empty', `Numeric columns exist but none has at least ${MIN_ROWS} values.`, 'Check that numbers were exported and not replaced by placeholders.'));

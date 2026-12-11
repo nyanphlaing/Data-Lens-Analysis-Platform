@@ -10,7 +10,9 @@ window.DL = window.DL || {};
   ]);
 
   function isNullToken(v) {
-    return v == null || NULL_TOKENS.has(String(v).trim().toLowerCase());
+    if (v == null) return true;
+    const s = String(v).trim().toLowerCase();
+    return NULL_TOKENS.has(s) || /^(\*+|\.{2,}|#{2,})$/.test(s);          // ***, .. and ##### also mean "nothing here"
   }
 
   /** Most common field count among the sample lines and the share of lines that have it. */
@@ -181,6 +183,8 @@ window.DL = window.DL || {};
     if (raw == null) return null;
     let s = String(raw).trim();
     if (!s) return null;
+    if (/^-?\d+(\.\d+)?$/.test(s)) return { value: parseFloat(s), percent: false };                       // the common case, quickly
+    if (/^[+-]?\d+(\.\d+)?E[+-]\d{1,3}$/i.test(s)) return isFinite(+s) ? { value: +s, percent: false } : null;   // Excel's 7E-2
     let negative = false, percent = false, mult = 1;
     s = s.replace(CURRENCY_RE, '').trim();          // "USD (300)", "$(300)" and "(£300)" all → -300
     if (/^\(.*\)$/.test(s)) { negative = true; s = s.slice(1, -1).trim(); }
@@ -217,9 +221,9 @@ window.DL = window.DL || {};
     oct: 9, october: 9, nov: 10, november: 10, dec: 11, december: 11
   };
 
-  function mkDate(y, m, d, hh, mm, ss) {
+  function mkDate(y, m, d, hh, mm, ss, old) {
     if (y < 100) y += y < 50 ? 2000 : 1900;
-    if (m < 0 || m > 11 || d < 1 || d > 31 || y < 1900 || y > 2100) return null;
+    if (m < 0 || m > 11 || d < 1 || d > 31 || y < (old ? 1700 : 1900) || y > 2100) return null;
     const t = Date.UTC(y, m, d, hh || 0, mm || 0, ss || 0);
     const dt = new Date(t);
     if (dt.getUTCDate() !== d) return null; // e.g. 31 Feb
@@ -236,7 +240,7 @@ window.DL = window.DL || {};
     let m;
     // ISO: 2024-01-31, 2024/01/31, 2024-01-31T10:00:00
     if ((m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T\s](\d{1,2}):(\d{2})(?::(\d{2}))?.*)?$/)))
-      return mkDate(+m[1], +m[2] - 1, +m[3], +m[4] || 0, +m[5] || 0, +m[6] || 0);
+      return mkDate(+m[1], +m[2] - 1, +m[3], +m[4] || 0, +m[5] || 0, +m[6] || 0, !/^(1753-0?1-0?1|1899-12-3[01])/.test(s));   // long records go back before 1900; those two are database blanks
     // Year-month: 2024-01
     if ((m = s.match(/^(\d{4})[-/](\d{1,2})$/))) return mkDate(+m[1], +m[2] - 1, 1);
     // Numeric d/m/y or m/d/y

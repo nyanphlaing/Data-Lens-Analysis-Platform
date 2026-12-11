@@ -34,7 +34,8 @@ App Files/
     dashboard.js  interactive dashboard
     report.js     technical report + HTML export; narrative.js = business report
     adjust.js     "✎ Adjust columns" dialog (manual corrections: use as / date order / rename / file mapping)
-    confirm.js    questions asked before analysing when dates or numbers can be read two ways → DL.confirm
+    checks.js     what only the user can settle after cleaning: missing-value codes, totals among rows, add up or average → DL.checks
+    confirm.js    the question window, for checks.js and for dates or numbers that read two ways → DL.confirm
     currency.js   currency detection + conversion dialog; scale.js = units & scale mismatch check
     sample.js     built-in samples; app.js = controller (pipeline, screens, downloads)
 Sample Data/      synthetic test files (committed); each test folder's files are meant to be opened together
@@ -63,6 +64,9 @@ Things worth knowing:
   merged column whose values match ≥ 80% of IDs (≥ 50% if names match). Report entry gets `lookup: {key, column, matched, total}`.
 - One column per period (`cleaner.js` → `periodColumns`/`unpivot`): headings such as Jan 2025, Q1 2025 or 2024 over numbers become
   rows (period + Value); total columns are left out. Merges use `cleaner.extractLong`. `corrections.data.wide = 'keep'` turns it off.
+- `checkStep` in `app.js` runs after cleaning: `DL.checks.find` → window → `DL.checks.apply` changes the dataset in place. Answers are in
+  `corrections.answers['*checks']`, keyed `codes:<value>`, `parts:<column>`, `combine:<column>`. New sales-type words belong in `FLOW_RE`.
+- With no date column, a Year column (plus Month/Quarter) becomes the date; `col.unit` = `'year'|'month'|'quarter'` sets how it is shown.
 - Partly covered first/last periods (`analyzer.js` → `partialPeriods`) carry `partial: true` on series points of added-up measures;
   `growth`, `halves`, `headlineGrowth` and `seriesAnomalies` skip them. Anything new that compares periods must too.
 - `aggKind` decides add up vs average from the column name; `col.agg` (Adjust columns: `use` = `sum` / `mean`) overrides it.

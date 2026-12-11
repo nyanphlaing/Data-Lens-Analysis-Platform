@@ -31,7 +31,8 @@ your data never leaves the computer. (The only optional online feature is fetchi
    turns sheets with **one column per month, quarter or year** into rows so trends work,
    standardises placeholders (N/A, null, -, ?), parses currency / thousands separators / % / (negatives) / 1.2k,
    converts mixed date formats to ISO (detects day-first vs month-first, and **asks before analysing** when dates like
-   06/08/2025 or numbers like 1.250 could be read two ways), merges label variants
+   06/08/2025 or numbers like 1.250 could be read two ways, when −999 may mean "missing", or when rows
+   may be totals of other rows), merges label variants
    ("north", "NORTH " → "North"), flags ID columns (including a leading column of whole numbers named like a key or with
    no header, such as a host ID; codes with leading zeros like zip `08383` are kept as written), sorts chronologically. When a file has no header row a hint on the results page
    offers **✎ Name the columns**.
@@ -83,7 +84,7 @@ Data Lens Analysis Platform/
 ├── App Files/                ← the application (keep these together)
 │   ├── index.html
 │   ├── Styles/styles.css
-│   └── Scripts/              parser, xlsx (Excel reader), cleaner, merge, validator, analyzer, adjust, confirm, currency, scale,
+│   └── Scripts/              parser, xlsx (Excel reader), cleaner, merge, validator, analyzer, adjust, checks, confirm, currency, scale,
 │                             charts, dashboard, report (technical), narrative (business), sample, app
 └── Sample Data/
     ├── Sales Data (Messy).csv

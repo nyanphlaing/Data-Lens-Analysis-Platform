@@ -428,3 +428,8 @@ tr.flash-row td { animation: row-flash 2.4s ease; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 #scaleDlg .sc-fix { min-width: 300px; max-width: 100%; }
 #scaleDlg td:nth-child(3) { white-space: normal; min-width: 260px; }
+
+.cf-comb { display: grid; gap: 6px; max-height: 340px; overflow: auto; }
+.cf-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px; }
+.cf-row > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.cf-row select { flex: none; font: inherit; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }

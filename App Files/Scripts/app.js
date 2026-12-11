@@ -150,6 +150,21 @@
     ds.warnings = ds.warnings.map(w => (/^Check the (dates|numbers) in/.test(w) ? 'Not confirmed. ' + w : w));
   }
 
+  // ---------- codes, totals among rows, and what to add up or average (checks.js) ----------
+  async function checkStep(ds, name) {
+    const all = corrections.answers = corrections.answers || {};
+    const mine = all['*checks'] || {};
+    const qs = DL.checks.find(ds, name, mine);
+    if (qs.length) {
+      $('#progressTitle').textContent = 'A quick question — waiting for your answer…';
+      const got = await DL.confirm.prompt(qs);
+      $('#progressTitle').textContent = 'Analysing your data…';
+      qs.forEach((q, i) => { if (q.kind === 'combine') Object.entries(got[i]).forEach(([k, v]) => { mine['combine:' + k] = v; }); else mine[q.id] = got[i]; });
+      all['*checks'] = mine;
+    }
+    DL.checks.apply(ds, mine);
+  }
+
   function rerun() {
     if (currentFiles.length > 1) return runMany(currentFiles);
     const f = currentFiles[0];
@@ -264,6 +279,7 @@
       let ds = readData();
       if (await confirmStep(ds.questions.map(q => ({ ...q, file: sourceName })))) ds = readData();
       noteAnswers(ds, [sourceName]);
+      await checkStep(ds, sourceName);
       adjustCtx = { ds, merge: null };
       await next();
 
@@ -380,6 +396,7 @@
       noteAnswers(ds, m.report.files.filter(f => f.included).map(f => f.label));
       const srcCol = ds.columns.find(c => c.origName === m.report.sourceColumn);
       if (srcCol) { srcCol.source = true; srcCol.type = 'category'; srcCol.role = 'dimension'; }
+      await checkStep(ds, used.map(f => f.label).join(' '));
       adjustCtx = { ds, merge: m.report };
       await next();
 
@@ -450,7 +467,7 @@
       `<span class="badge">${A.n.toLocaleString()} records</span>`,
       `<span class="badge">${ds.columns.length} columns</span>`
     ];
-    if (A.time) badges.push(`<span class="badge">${esc(V.fmtDate(A.time.minT))} → ${esc(V.fmtDate(A.time.maxT))}</span>`);
+    if (A.time) badges.push(`<span class="badge">${esc(V.fmtDate(A.time.minT, A.time.unit))} → ${esc(V.fmtDate(A.time.maxT, A.time.unit))}</span>`);
     if (A.anomalies.total) badges.push(`<span class="badge bad">${A.anomalies.total} anomalies</span>`);
     if (meta.merge) {
       const inc = meta.merge.files.filter(f => f.included && !f.lookup), look = meta.merge.files.filter(f => f.lookup).length;

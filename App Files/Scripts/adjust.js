@@ -31,7 +31,7 @@ window.DL = window.DL || {};
 
   function detected(c) {
     if (c.role === 'id') return 'ID';
-    if (c.type === 'date') return `Date (${c.dateOrder === 'dmy' ? 'day-first' : 'month-first'})`;
+    if (c.type === 'date') return c.unit ? `Date (${c.unit})` : `Date (${c.dateOrder === 'dmy' ? 'day-first' : 'month-first'})`;
     if (c.type === 'number') return `Measure${c.percent ? ' (%)' : c.currency ? ` (${c.currency})` : ''}, ${DL.analyzer.aggKind(c) === 'mean' ? 'averaged' : 'added up'}`;
     if (c.type === 'boolean') return 'Yes / no';
     if (c.type === 'category') return 'Category';
@@ -43,7 +43,7 @@ window.DL = window.DL || {};
     for (const r of ds.rows) {
       const v = r[ci];
       if (v == null) continue;
-      const s = c.type === 'date' ? V.fmtDate(v) : String(v);
+      const s = c.type === 'date' ? V.fmtDate(v, c.unit) : String(v);
       if (seen.has(s)) continue;
       seen.add(s); out.push(s.length > 24 ? s.slice(0, 23) + '…' : s);
       if (out.length === 3) break;
@@ -165,7 +165,7 @@ window.DL = window.DL || {};
     dlg.showModal();
   }
 
-  const answered = c => Object.values(c.answers || {}).reduce((s, a) => s + Object.values(a).filter(v => v !== 'skip').length, 0);
+  const answered = c => Object.values(c.answers || {}).reduce((s, a) => s + Object.entries(a).filter(([k, v]) => v !== 'skip' && !k.startsWith('combine:')).length + (Object.keys(a).some(k => k.startsWith('combine:')) ? 1 : 0), 0);
   const isEmpty = c => !c || (!Object.keys(c.columns || {}).length && !Object.keys(c.mapping || {}).length && !Object.keys(c.data || {}).length && !answered(c));
   const count = c => (isEmpty(c) ? 0 : Object.keys(c.columns || {}).length + Object.keys(c.data || {}).length + answered(c) + Object.values(c.mapping || {}).reduce((s, m) => s + Object.keys(m).length, 0));
 

@@ -26,6 +26,7 @@ window.DL = window.DL || {};
   function prettyName(file) {
     return file.replace(/\.[^.]+$/, '').replace(/[_\-.]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\b\w/g, c => c.toUpperCase());
   }
+  const dayOf = (t, unit) => (unit ? V().fmtDate(t, unit) : dateLong(t));   // yearly data shows "2024", not "1 Jan 2024"
   const dateLong = t => { const d = new Date(t); return `${d.getUTCDate()} ${V().MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
   const coarser = { day: 'week', week: 'month', month: 'quarter', quarter: 'year', year: null };
 
@@ -89,11 +90,11 @@ window.DL = window.DL || {};
     // ---------- Title page ----------
     const title = pc ? `${cap(pName)} Performance Report` : `${prettyName(meta.fileName)} Report`;
     out.push(`<header class="nr-title"><div class="nr-kicker">Business report</div><h1>${esc(title)}</h1>
-      <div class="r-meta">Source: ${esc(meta.fileName)}${T ? ` · Period: ${esc(dateLong(T.minT))} – ${esc(dateLong(T.maxT))}` : ''} · Prepared ${esc(dateLong(Date.now()))}</div></header>`);
+      <div class="r-meta">Source: ${esc(meta.fileName)}${T ? ` · Period: ${esc(dayOf(T.minT, T.unit))} – ${esc(dayOf(T.maxT, T.unit))}` : ''} · Prepared ${esc(dateLong(Date.now()))}</div></header>`);
 
     // ---------- 1. Summary ----------
     const sum = [];
-    sum.push(`This report reviews ${plural(A.n, 'record')} from <i>${esc(meta.fileName)}</i>${T ? `, covering ${esc(dateLong(T.minT))} to ${esc(dateLong(T.maxT))}` : ''}.`);
+    sum.push(`This report reviews ${plural(A.n, 'record')} from <i>${esc(meta.fileName)}</i>${T ? `, covering ${esc(dayOf(T.minT, T.unit))} to ${esc(dayOf(T.maxT, T.unit))}` : ''}.`);
     if (pc) sum.push(isMean ? `Average ${esc(pName)} was <b>${esc(fv(ps.mean))}</b>.` : `Total ${esc(pName)} came to <b>${esc(fv(ps.sum))}</b>, an average of ${esc(fv(ps.mean))} per record.`);
     if (H) sum.push(`${isMean ? `Average ${esc(pName)}` : cap(esc(pName))} ${esc(H.now)} was ${higher(H)} ${esc(H.then)}.${H.basis === 'half' && H.direction !== 'flat' ? ' With less than two years of data, this may partly reflect the time of year.' : ''}`);
     if (g && !(S && S.bestChanged)) sum.push(`${esc(g.best.label)} was the ${gran} with the highest ${isMean ? 'average' : 'total'}${g.r2 < 0.3 ? `, though results varied a good deal from ${gran} to ${gran}` : ''}.`);
@@ -220,7 +221,7 @@ window.DL = window.DL || {};
     // ---------- 5. Issues ----------
     const kindText = (a) => {
       const r = ds.rows[a.row], c = cols[a.col];
-      const when = T && r[T.dateIdx] != null ? `On ${dateLong(r[T.dateIdx])}, ` : '';
+      const when = T && r[T.dateIdx] != null ? `${ds.columns[T.dateIdx].unit ? 'In' : 'On'} ${dayOf(r[T.dateIdx], ds.columns[T.dateIdx].unit)}, ` : '';
       const where = seg && r[seg.dim] != null ? ` (${seg.name}: ${r[seg.dim]})` : '';
       if (a.kind === 'future-date') return `${esc(c.name)} is set in the future (${esc(dateLong(a.value))}) on line ${ds.sourceRows[a.row]} — likely a typing error.`;
       if (a.kind === 'negative') return `${esc(when)}a record${esc(where)} shows a negative ${esc(c.name.toLowerCase())} of ${esc(F().value(a.value, c))}. This may be a refund or a mistake.`;

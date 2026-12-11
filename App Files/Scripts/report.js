@@ -33,7 +33,7 @@ window.DL = window.DL || {};
     const rows = items.map(a => {
       const r = ds.rows[a.row], col = ds.columns[a.col];
       const cells = [String(ds.sourceRows[a.row])];
-      if (dateIdx >= 0) cells.push(esc(V().fmtDate(r[dateIdx])));
+      if (dateIdx >= 0) cells.push(esc(V().fmtDate(r[dateIdx], ds.columns[dateIdx].unit)));
       if (dimIdx >= 0) cells.push(esc(r[dimIdx] == null ? '—' : r[dimIdx]));
       const ratio = a.typical ? a.value / a.typical : null;
       cells.push(esc(col.name), `<b>${esc(F().value(a.value, col))}</b>`, a.typical == null ? '—' : esc(F().value(a.typical, col)),
@@ -104,7 +104,7 @@ window.DL = window.DL || {};
     let sec = 5;
     if (A.time) {
       const T = A.time;
-      parts.push(`<h2>${sec++}. Trends &amp; growth</h2><p>Period covered: <b>${esc(V().fmtDate(T.minT))}</b> to <b>${esc(V().fmtDate(T.maxT))}</b>, grouped by ${T.gran} using "${esc(T.dateName)}".${T.win.excluded ? ` ${T.win.excluded} record(s) with future or stray dates were excluded from trend lines.` : ''}</p>`);
+      parts.push(`<h2>${sec++}. Trends &amp; growth</h2><p>Period covered: <b>${esc(V().fmtDate(T.minT, T.unit))}</b> to <b>${esc(V().fmtDate(T.maxT, T.unit))}</b>, grouped by ${T.gran} using "${esc(T.dateName)}".${T.win.excluded ? ` ${T.win.excluded} record(s) with future or stray dates were excluded from trend lines.` : ''}</p>`);
       parts.push(table(['Metric', 'First period', 'Last period', 'Trend change', '2nd half vs 1st', `Avg ${T.gran} change`, `Best ${T.gran}`, `Worst ${T.gran}`, 'Direction'],
         T.metrics.filter(m => m.growth).map(m => {
           const g = m.growth, c = cols[m.col];

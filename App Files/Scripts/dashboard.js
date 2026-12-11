@@ -119,7 +119,7 @@ window.DL = window.DL || {};
   }
 
   /** The same like-for-like growth figure the reports lead with, for the rows currently shown. */
-  const growthNow = (m, rows, win) => AN().headlineGrowth(ctx.ds, ctx.A.dateIdx, m, ctx.A.time.gran, win, rows) || AN().headlineGrowth(ctx.ds, ctx.A.dateIdx, m, ctx.state.gran, win, rows);
+  const growthNow = (m, rows, win) => (ctx.A.headline && ctx.A.headline.like && m === ctx.A.primary && rows.length === ctx.ds.rows.length ? ctx.A.headline : null) || AN().headlineGrowth(ctx.ds, ctx.A.dateIdx, m, ctx.A.time.gran, win, rows) || AN().headlineGrowth(ctx.ds, ctx.A.dateIdx, m, ctx.state.gran, win, rows);
 
   function update() {
     DL.charts.hideTip();
@@ -376,7 +376,7 @@ window.DL = window.DL || {};
         const nCols = 6 + (dateIdx >= 0) + (segIdx >= 0) + (srcIdx >= 0);
         return `<tr class="anom-row" tabindex="0" data-k="${k}" aria-expanded="false">
             ${srcIdx >= 0 ? `<td class="small">${esc(r[srcIdx] == null ? '—' : r[srcIdx])}</td>` : ''}<td class="n muted">${ds.sourceRows[a.row]}</td>
-            ${dateIdx >= 0 ? `<td>${esc(V().fmtDate(r[dateIdx]))}</td>` : ''}${segIdx >= 0 ? `<td>${esc(r[segIdx] == null ? '—' : r[segIdx])}</td>` : ''}
+            ${dateIdx >= 0 ? `<td>${esc(V().fmtDate(r[dateIdx], ds.columns[dateIdx].unit))}</td>` : ''}${segIdx >= 0 ? `<td>${esc(r[segIdx] == null ? '—' : r[segIdx])}</td>` : ''}
             <td>${esc(c.name)}</td><td class="n"><b>${esc(F().value(a.value, c))}</b></td><td class="n muted">${a.typical == null ? '—' : esc(F().value(a.typical, c))}</td>
             <td><span class="badge ${KIND[t].cls}">${KIND[t].label}</span></td><td class="n"><span class="chev">▸</span></td></tr>
           <tr class="anom-detail hidden" data-k="${k}"><td colspan="${nCols}">

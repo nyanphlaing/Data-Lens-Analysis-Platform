@@ -42,7 +42,7 @@ It is built for people who receive data rather than build it: managers, analysts
 The platform works in three stages:
 
 - **Prepare** — read, merge and clean the data.
-- **Check** — validate it, and stop to ask you when dates or numbers are unclear, or currencies or units don't line up.
+- **Check** — validate it, and stop to ask you when something in the data is unclear, or currencies or units don't line up.
 - **Explain** — analyse trends, groups, relationships and anomalies, then present them.
 
 ---
@@ -70,7 +70,7 @@ flowchart TD
     A["1. Read the files<br/><small>CSV, TSV, TXT or Excel</small>"] --> B["2. Check each file<br/><small>empty, unreadable, too large, wrong type</small>"]
     B -->|fails| X["Error page with a fix"]
     B --> C["3. Match and merge<br/><small>several files only</small>"]
-    C --> D{{"4. Clean and organise<br/><small>asks you if dates or numbers are unclear</small>"}}
+    C --> D{{"4. Clean and organise<br/><small>asks you if anything is unclear</small>"}}
     D --> E{{"5. Check currencies<br/><small>asks you if mixed</small>"}}
     E --> F{{"6. Check units and scale<br/><small>asks you if mismatched</small>"}}
     F --> G["7. Validate<br/><small>quality score out of 100</small>"]
@@ -79,7 +79,7 @@ flowchart TD
     H --> I["9. Build the results<br/><small>dashboard, reports, CSV, JSON</small>"]
 ```
 
-Only two things stop the run. A file that fails a check in step 2 or step 7 ends on the error page, which says what is wrong and how to fix it. Unclear dates or numbers (step 4), mixed currencies (step 5) or mismatched units (step 6) pause the run until you decide, and nothing is converted without your approval.
+Only two things stop the run. A file that fails a check in step 2 or step 7 ends on the error page, which says what is wrong and how to fix it. Unclear data (step 4), mixed currencies (step 5) or mismatched units (step 6) pause the run until you decide, and nothing is converted without your approval.
 
 Every automatic change is written to a cleaning log, so you can always see what was done to your data and why.
 
@@ -172,7 +172,7 @@ Data Lens cleans the data automatically in a fixed order, and records every chan
 | Step | What it does |
 | --- | --- |
 | Trim spaces | Removes leading, trailing and double spaces |
-| Standardise missing values | Turns N/A, null, "-", "?" and similar placeholders into empty cells |
+| Standardise missing values | Turns N/A, null, "-", "?", `***` and similar placeholders into empty cells. Number codes such as −999 are [asked about](#unclear-dates-and-numbers) |
 | Remove empty rows and columns | Drops rows and columns with no real content |
 | Remove duplicate rows | Drops exact repeats only when an ID, receipt number or time shows they are copies. Otherwise they are kept, with a warning, because two identical sales can both be real |
 | Convert numbers | Reads `$1,200`, `12%`, `(300)` as −300, `1.234,56` (European) and `1,00,000` (Indian) as numbers |
@@ -189,8 +189,8 @@ Each column is given a **type** and a **role**, which decide how it is analysed:
 
 - **Measure** — a number to add up or average, such as Revenue or Units. Prices, rates and scores are averaged rather than totalled.
 - **Dimension** — a category to group by, such as Region or Product (2 to 50 distinct values).
-- **Date** — drives trends and growth over time.
-- **ID** — an order number, account number or code. It is kept in the data but never added up. A first column of plain whole numbers is also treated as an ID when it has no header (Column 1) or is named like a key (hostid, No., Number, Store number), even when values repeat, as a foreign key does. Counts such as Units or Qty, and amounts such as Paid, stay measures. Codes written with leading zeros, such as zip codes (`08383`) or account numbers (`0012`), are kept exactly as written, so the zeros are never lost.
+- **Date** — drives trends and growth over time. With no date column, a Year column is used instead, together with a Month or Quarter column if there is one.
+- **ID** — an order number, account number or code. It is kept in the data but never added up. A first column of plain whole numbers is also treated as an ID when it has no header (Column 1) or is named like a key (hostid, No., Number, Store number), even when values repeat, as a foreign key does. Counts such as Units or Qty, and amounts such as Paid, stay measures. Codes written with leading zeros, such as zip codes (`08383`) or account numbers (`0012`), are kept exactly as written, so the zeros are never lost. The same goes for codes that mix digits and letters (`85123A`, `C536379`).
 - **Text** — free text such as notes, kept but not analysed.
 
 When a file has no header row, its columns are named Column 1, Column 2… and a hint on the results page offers **✎ Name the columns**, which opens [Adjust columns](#adjust-columns) with those columns highlighted for renaming.
@@ -249,19 +249,30 @@ Four safeguards stop misread values, or figures in different currencies or units
 
 | Safeguard | Catches | What happens |
 | --- | --- | --- |
-| Unclear values check | Dates or numbers that can be read two ways | Pauses and asks you which reading is right |
+| Unclear values check | Dates or numbers that can be read two ways, codes for missing values, totals among the rows | Pauses and asks you which reading is right |
 | Currency check | Amounts in more than one currency | Pauses and asks you to convert to one currency or keep them |
 | Units & scale check | Merged files using different units or scale | Pauses and suggests a fix for the odd file only |
 | Adjust columns | Anything detected wrongly | You correct types, dates, names or file matching, then re-run |
 
 ### Unclear dates and numbers
 
+Data Lens asks before analysing when the file doesn't settle one of these:
+
+| Question | Example |
+| --- | --- |
+| What does this date or number mean? | 06/08/2025, or 1.250 |
+| Is this number a code for “missing”? | −999 or −200, repeated and far from every other value |
+| Are some rows totals of other rows? | “World” listed beside countries |
+| Should this figure be added up or averaged? | A column called “Value” or “Salinity”, whose name doesn't say. The likelier choice is picked for you |
+
+Ordinary sales files with clear headings ask nothing.
+
 Some values can be read in two ways: 06/08/2025 is 6 August or 8 June, and 1.250 is 1,250 or 1.25. A wrong guess would make every figure wrong. Data Lens looks for clues in the file first, and only when it finds none does the run pause and ask. The window shows a real value from your file and what it would become:
 
 - pick the reading that is right, and the data is read that way;
 - or pick **I'm not sure**, and the run carries on with the most likely reading. The results and both reports then say it is *not confirmed*, and 10 points come off the quality score.
 
-When several files are unclear, each is asked about separately, because one branch may write dates differently from another. The first answer is filled in for the rest, and you can change any that differ. Answers are listed in the cleaning log, and **✎ Adjust columns** changes them later.
+When several files are unclear, each is asked about separately, because one branch may write dates differently from another. The first answer is filled in for the rest, and you can change any that differ. Answers are listed in the cleaning log. **✎ Adjust columns** changes how a column is read or combined, and **Undo all corrections** there asks every question again.
 
 ### Currencies
 
@@ -324,7 +335,9 @@ For each measure Data Lens reports:
 
 **Part-finished periods are left out.** If your data stops on 5 January, those five days aren't compared with whole months: January is drawn as a hollow dot on the chart and counted in the totals, but left out of growth and trends. The dashboard and both reports say so.
 
-Most measures are added up. Prices, unit costs, rates, ages, headcount, stock levels, balances and readings (such as blood pressure, exam marks, speed or humidity) are averaged instead, because adding them makes no sense, and a Year column is treated as a category. If one is combined the wrong way, choose **always add up** or **always average** in [Adjust columns](#adjust-columns).
+Most measures are added up. Prices, unit costs, rates, ages, headcount, stock levels, balances and readings (such as blood pressure, exam marks, speed or humidity) are averaged instead, because adding them makes no sense, and years are never added up. If one is combined the wrong way, choose **always add up** or **always average** in [Adjust columns](#adjust-columns).
+
+**Groups that come and go are pointed out.** If a file has one row per group per date, such as each city every month, and cities join partway, the total or average can move without any real growth. The results say so, and give the change for the groups present throughout.
 
 Future dates, and stray dates far from the rest, are left out of trend lines so one typing error can't stretch the timeline.
 
@@ -468,7 +481,8 @@ Each script does one job and adds its part to a shared `DL` object:
 | currency.js | Detects currencies, the conversion window, exchange rates |
 | scale.js | Detects unit and scale mismatches between files, the fix window |
 | adjust.js | The Adjust columns window |
-| confirm.js | The questions asked when dates or numbers can be read two ways |
+| checks.js | Spots missing-value codes, totals among the rows, and measures that could be added up or averaged |
+| confirm.js | The window that asks the questions |
 | analyzer.js | Statistics, trends, segments, correlations, anomalies and insights |
 | charts.js | All charts, drawn as SVG: line, bars, histogram, columns, heatmap |
 | dashboard.js | The interactive dashboard |
@@ -561,6 +575,7 @@ In the Report tab, choose the business or technical report and click **Download 
 - **File size** — up to 150 MB per file. Files of up to 500,000 rows have been tested: 150,000 rows took about 4 seconds and 500,000 about 15. Larger ones may be slow, because everything runs in the browser.
 - **Months without a year** — columns headed only January, February… are turned into rows, but with no year (in the heading or in a Year column) they can't be placed on a timeline, so there are no trends.
 - **Formats** — no .xls, .ods, .numbers or password-protected workbooks. Save them as .xlsx or CSV first.
+- **Percentages around zero** — growth in figures that go above and below zero, such as temperature changes, can look huge or meaningless.
 - **Months differ in length** — with less than a year of data, a month with fewer days (February) or fewer working days can show as a small rise or fall.
 - **Units within one file** — the units and scale check compares merged files. A single file that changes units partway through is not checked.
 - **Same name, different meaning** — if two files both say "Revenue" but one is before tax and the other after, nothing in the data shows it.
