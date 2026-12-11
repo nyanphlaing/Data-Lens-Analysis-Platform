@@ -299,6 +299,19 @@ window.DL = window.DL || {};
     return res('mdy', false);
   }
 
+  /** Up to `max` different values that could be read either way, to show the user: "06/08/2025", or "1.250". */
+  function unclearSamples(values, kind, max = 3) {
+    const out = [];
+    for (const v of values) {
+      const s = String(v == null ? '' : v).trim();
+      const m = kind === 'dates' ? s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.]\d{2,4}/) : s.match(/^\D*[1-9]\d{0,2}[.,]\d{3}\D*$/);
+      if (!m || (kind === 'dates' && (m[1] === m[2] || +m[1] > 12 || +m[2] > 12 || parseDate(s, 'dmy') == null || parseDate(s, 'mdy') == null)) || out.includes(s)) continue;
+      out.push(s);
+      if (out.length === max) break;
+    }
+    return out;
+  }
+
   // ---------- number style: 1,234.56 (UK/US) or 1.234,56 (European) ----------
   const bareNumber = v => String(v).replace(CURRENCY_RE, '').replace(/[()%+\-\s]/g, '').replace(/[kmb]$/i, '');
   const EU_RE = /^\d{1,3}(\.\d{3})+,\d+$|^\d+,(\d{1,2}|\d{4,})$|^\d{1,3}(\.\d{3}){2,}$|^0,\d+$/;
@@ -371,5 +384,5 @@ window.DL = window.DL || {};
   const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   DL.parser = { detectDelimiter, parseCSV, binaryRatio, isNullToken, looksLikeDocumentation };
-  DL.values = { parseNumber, parseDate, detectDateOrder, dateOrderInfo, unifyNumbers, parseBool, fmtDate, MONTH_NAMES, detectCurrency, currencySymbol, currencyName, CURRENCIES };
+  DL.values = { parseNumber, parseDate, detectDateOrder, dateOrderInfo, unclearSamples, unifyNumbers, parseBool, fmtDate, MONTH_NAMES, detectCurrency, currencySymbol, currencyName, CURRENCIES };
 })(window.DL);

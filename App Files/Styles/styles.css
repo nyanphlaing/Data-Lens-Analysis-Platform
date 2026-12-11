@@ -112,8 +112,6 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px; }
 .feature b { display: block; margin-bottom: 2px; }
 .feature span { color: var(--text-2); font-size: 13px; }
 
-.history { max-width: 960px; margin: 32px auto 0; }
-.history h3 { font-size: 14px; margin-bottom: 8px; }
 
 /* ---------- progress ---------- */
 .progress-card { max-width: 520px; margin: 48px auto; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
@@ -370,6 +368,19 @@ tr.flash-row td { animation: row-flash 2.4s ease; }
 .adj-file .adj-table { margin-top: 6px; }
 .adj-foot { display: flex; gap: 8px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--border); }
 @media (max-width: 720px) { .adj-table thead { display: none; } .adj-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--border); } .adj-table td { border: none; padding: 2px 4px; } }
+
+/* ---------- Questions before analysing ---------- */
+.cf-dlg .btn:disabled { opacity: .45; cursor: not-allowed; }
+.cf-dlg { width: min(620px, calc(100vw - 32px)); }
+.cf-q { border: 1px solid var(--border); border-radius: 10px; padding: 4px 14px 14px; margin: 10px 0; min-width: 0; }
+.cf-q legend { font-size: 15px; padding: 0 6px; }
+.cf-q p { margin: 2px 0 10px; }
+.cf-opts { display: grid; gap: 8px; }
+.cf-opt { display: flex; gap: 10px; align-items: center; padding: 9px 12px; border: 1px solid var(--border); border-radius: 9px; cursor: pointer; }
+.cf-opt:hover { border-color: var(--accent); }
+.cf-opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.cf-opt > span { display: flex; flex-direction: column; }
+.cf-opt input { accent-color: var(--accent); margin: 0; }
 
 /* ---------- Currency dialog ---------- */
 .cur-dlg { width: min(860px, calc(100vw - 32px)); }

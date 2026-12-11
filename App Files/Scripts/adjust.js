@@ -155,14 +155,16 @@ window.DL = window.DL || {};
       const data = {};
       dlg.querySelectorAll('.adj-data select').forEach(s => { if (s.value) data[s.dataset.k] = s.value; });
       if (Object.keys(data).length) out.data = data;
+      out.answers = corrections.answers;   // what was settled before analysing (confirm.js) still holds
       dlg.close();
       onApply(out);
     });
     dlg.showModal();
   }
 
-  const isEmpty = c => !c || (!Object.keys(c.columns || {}).length && !Object.keys(c.mapping || {}).length && !Object.keys(c.data || {}).length);
-  const count = c => (isEmpty(c) ? 0 : Object.keys(c.columns || {}).length + Object.keys(c.data || {}).length + Object.values(c.mapping || {}).reduce((s, m) => s + Object.keys(m).length, 0));
+  const answered = c => Object.values(c.answers || {}).reduce((s, a) => s + Object.values(a).filter(v => v !== 'skip').length, 0);
+  const isEmpty = c => !c || (!Object.keys(c.columns || {}).length && !Object.keys(c.mapping || {}).length && !Object.keys(c.data || {}).length && !answered(c));
+  const count = c => (isEmpty(c) ? 0 : Object.keys(c.columns || {}).length + Object.keys(c.data || {}).length + answered(c) + Object.values(c.mapping || {}).reduce((s, m) => s + Object.keys(m).length, 0));
 
   DL.adjust = { open, isEmpty, count };
 })(window.DL);

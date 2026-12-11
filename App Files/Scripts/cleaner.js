@@ -43,17 +43,18 @@ window.DL = window.DL || {};
     const overrides = opts.overrides || {};
 
     const t = extractTable(rawRows, note);
-    if (t.empty) return { columns: [], rows: [], sourceRows: [], log, rawCount: rawRows.length, headerDetected: false, malformed: 0 };
+    if (t.empty) return { columns: [], rows: [], sourceRows: [], log, rawCount: rawRows.length, headerDetected: false, malformed: 0, warnings: [], questions: [], unsure: 0 };
     let { rows, headers } = t;
     const { headerDetected, padded, truncated } = t;
 
-    const data = opts.data || {}, warnings = [];
+    const data = opts.data || {}, warnings = [], questions = [];
 
     // 6b. European numbers ("1.250,50", or "1.250" in a European file) → 1250.50, before anything reads them.
     const tmp = rows.map(r => r.cells);
     const styles = V.unifyNumbers(tmp, headers.length, { delimiter: opts.delimiter, excel: opts.excel, numbers: data.numbers });
     note('Read European-style numbers', 'Dot as thousands separator, comma as decimal mark: ' + styles.converted.map(i => headers[i]).join(', '), styles.converted.length);
     const unsureNums = styles.unsure.filter(i => (overrides[headers[i]] || {}).use !== 'exclude');
+    if (unsureNums.length) questions.push({ kind: 'numbers', cols: unsureNums.map(i => headers[i]), samples: V.unclearSamples(tmp.map(r => r[unsureNums[0]]), 'numbers') });
     if (unsureNums.length) warnings.push(`Check the numbers in ${unsureNums.map(i => `"${headers[i]}"`).join(', ')}: values such as "${numExample(tmp, unsureNums[0])}" could be in the thousands or have decimals, and the file doesn't show which. If the totals look wrong, set the number style under Adjust columns.`);
 
     // 7. Total / subtotal rows.
@@ -63,7 +64,7 @@ window.DL = window.DL || {};
     note('Removed total / subtotal rows', 'Summary rows would double-count figures', tr.drop.size);
     if (tr.kept) warnings.push(`${tr.kept} row(s) are labelled "Total" but don't look like summary rows, so they were kept. If they are totals, remove them under Adjust columns.`);
     else if (tr.drop.size >= 5 && tr.drop.size / before > 0.1 && !data.totals) warnings.push(`${tr.drop.size} of ${before} rows were left out as totals or subtotals. If any of them are real records, keep them under Adjust columns.`);
-    return cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawRows.length, lineMap, overrides, { data, warnings, unsure: unsureNums.length });
+    return cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawRows.length, lineMap, overrides, { data, warnings, questions, unsure: unsureNums.length });
   }
 
   const numExample = (rows, ci) => { const r = rows.find(x => /^\D*[1-9]\d{0,2}[.,]\d{3}\D*$/.test(x[ci] || '')); return r ? String(r[ci]).trim() : ''; };
@@ -185,8 +186,8 @@ window.DL = window.DL || {};
 
   /** Steps 8+: values, types, labels, duplicates, ordering. */
   /** Manual corrections: { use: 'auto'|'measure'|'date'|'category'|'text'|'id'|'exclude', dateOrder: 'auto'|'dmy'|'mdy', rename }. */
-  function cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawCount, lineMap, overrides = {}, ctx = { data: {}, warnings: [], unsure: 0 }) {
-    const { data, warnings } = ctx;
+  function cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawCount, lineMap, overrides = {}, ctx = { data: {}, warnings: [], questions: [], unsure: 0 }) {
+    const { data, warnings, questions } = ctx;
     let unsure = ctx.unsure;
     // 8. Trim + null tokens.
     let trimmed = 0, nulled = 0;
@@ -283,7 +284,7 @@ window.DL = window.DL || {};
       const numShare = numParsed.filter(Boolean).length / sample.length;
       const boolShare = sample.filter(v => V.parseBool(v) != null).length / sample.length;
 
-      const dOrder = ov.dateOrder === 'dmy' || ov.dateOrder === 'mdy' ? ov.dateOrder : order;
+      const dOrder = ov.dateOrder === 'dmy' || ov.dateOrder === 'mdy' ? ov.dateOrder : !dinfo.sure && data.dates ? data.dates : order;
       // Codes written with leading zeros (zip codes, account or product numbers such as "08383") are
       // identifiers, not amounts: keep them exactly as written, or the zeros would be lost.
       // Only when it really looks like a code: every value the same width ("08383", "12345"), many values
@@ -305,7 +306,7 @@ window.DL = window.DL || {};
         values = raw.slice();
       } else if (kind === 'date') {
         col.type = 'date'; col.role = 'time'; col.dateOrder = dOrder;
-        col.unsureOrder = !dinfo.sure && ov.dateOrder !== 'dmy' && ov.dateOrder !== 'mdy';
+        col.unsureOrder = !dinfo.sure && !data.dates && ov.dateOrder !== 'dmy' && ov.dateOrder !== 'mdy';
         col.sureOrder = dinfo.sure && dinfo.n ? order : null;
         values = raw.map(v => { if (v == null) return null; const t = V.parseDate(v, dOrder); if (t == null) col.coerced++; return t; });
       } else if (kind === 'number') {
@@ -413,6 +414,9 @@ window.DL = window.DL || {};
         return;
       }
       unsure++;
+      const samples = V.unclearSamples(rows.map(r => r.cells[c.col.index]), 'dates');
+      const asked = questions.find(q => q.kind === 'dates');
+      if (asked) asked.cols.push(c.col.name); else if (samples.length) questions.push({ kind: 'dates', cols: [c.col.name], samples });
       const eg = rows.map(r => r.cells[c.col.index]).find(v => { const m = String(v || '').match(/^(\d{1,2})\D(\d{1,2})\D/); return m && m[1] !== m[2]; });
       warnings.push(`Check the dates in "${c.col.name}": they could be day-first or month-first, and the file doesn't show which. They were read ${c.col.dateOrder === 'dmy' ? 'day-first' : 'month-first'}, so "${eg}" became ${fmtLong(V.parseDate(eg, c.col.dateOrder))}. If that is wrong, change the date order under Adjust columns.`);
     });
@@ -466,6 +470,7 @@ window.DL = window.DL || {};
       duplicates: dups,
       repeats,
       warnings,          // points the reader should check, shown with the results and in both reports
+      questions,         // the same points as questions to ask before analysing (see confirm.js)
       unsure             // how many columns could not be read with certainty
     };
   }

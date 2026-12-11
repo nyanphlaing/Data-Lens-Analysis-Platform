@@ -45,10 +45,6 @@
         <div class="feature"><b>3 · Analyse</b><span>Key figures, growth, trends, segments, correlations and anomalies.</span></div>
         <div class="feature"><b>4 · Report &amp; track</b><span>Structured report to download or print, plus an interactive dashboard.</span></div>
       </div>
-      <div class="history hidden" id="history">
-        <h3>Recent analyses <span class="muted small">(stored only in this browser)</span></h3>
-        <div class="table-wrap"><table id="historyTable"></table></div>
-      </div>
     </section>
 
     <!-- Progress -->
@@ -126,9 +122,11 @@
   <script src="Scripts/adjust.js"></script>
   <script src="Scripts/currency.js"></script>
   <script src="Scripts/scale.js"></script>
+  <script src="Scripts/confirm.js"></script>
   <script src="Scripts/app.js"></script>
   <dialog id="currencyDlg" class="adjust-dlg cur-dlg" aria-label="Currency"></dialog>
   <dialog id="scaleDlg" class="adjust-dlg" aria-label="Units and scale"></dialog>
+  <dialog id="confirmDlg" class="adjust-dlg cf-dlg" aria-label="Quick questions before analysing"></dialog>
   <dialog id="adjustDlg" class="adjust-dlg" aria-label="Adjust columns"></dialog>
 </body>
 </html>

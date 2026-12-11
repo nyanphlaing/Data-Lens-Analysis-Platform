@@ -42,7 +42,7 @@ It is built for people who receive data rather than build it: managers, analysts
 The platform works in three stages:
 
 - **Prepare** — read, merge and clean the data.
-- **Check** — validate it, and stop to ask you when currencies or units don't line up.
+- **Check** — validate it, and stop to ask you when dates or numbers are unclear, or currencies or units don't line up.
 - **Explain** — analyse trends, groups, relationships and anomalies, then present them.
 
 ---
@@ -53,13 +53,11 @@ You can go from a file to a finished report in about a minute.
 
 1. **Open the app.** Double-click `Open Data Lens.bat`, or open `App Files/index.html` in Chrome, Edge or Firefox. No installation or internet connection is needed.
 2. **Add your data.** Drag a file onto the drop area or click to choose one. To combine files, select several at once (for example a month per file). Use **Try a messy sales sample** to see the platform with a built-in file, or **Try a non-viable sample** to see the error page.
-3. **Watch the steps.** A checklist shows each stage as it runs. If amounts are in different currencies, or files use different units, a window asks what to do before it carries on.
+3. **Watch the steps.** A checklist shows each stage as it runs. If dates or numbers can be read two ways, amounts are in different currencies, or files use different units, a window asks what to do before it carries on.
 4. **Read the results.** The results page opens on the **Dashboard**. A banner lists any notes about the data, and badges summarise the quality score, record count, date range and anomalies.
 5. **Share or keep the output.** In the **Report** tab, choose the business or technical report, then download it as HTML or print it to PDF. You can also download the cleaned data as CSV, or a JSON summary.
 
 If the data is not usable, an error page explains what is wrong and how to fix the file. If Data Lens read a column wrongly, use **✎ Adjust columns** to correct it and run the analysis again.
-
-The start page lists your last 15 analyses with the file name, size, quality score and headline figure. The data itself is not kept, so open the file again to see its full results. The list is stored only in your browser.
 
 ---
 
@@ -72,7 +70,7 @@ flowchart TD
     A["1. Read the files<br/><small>CSV, TSV, TXT or Excel</small>"] --> B["2. Check each file<br/><small>empty, unreadable, too large, wrong type</small>"]
     B -->|fails| X["Error page with a fix"]
     B --> C["3. Match and merge<br/><small>several files only</small>"]
-    C --> D["4. Clean and organise"]
+    C --> D{{"4. Clean and organise<br/><small>asks you if dates or numbers are unclear</small>"}}
     D --> E{{"5. Check currencies<br/><small>asks you if mixed</small>"}}
     E --> F{{"6. Check units and scale<br/><small>asks you if mismatched</small>"}}
     F --> G["7. Validate<br/><small>quality score out of 100</small>"]
@@ -81,7 +79,7 @@ flowchart TD
     H --> I["9. Build the results<br/><small>dashboard, reports, CSV, JSON</small>"]
 ```
 
-Only two things stop the run. A file that fails a check in step 2 or step 7 ends on the error page, which says what is wrong and how to fix it. Mixed currencies (step 5) or mismatched units (step 6) pause the run until you decide, and nothing is converted without your approval.
+Only two things stop the run. A file that fails a check in step 2 or step 7 ends on the error page, which says what is wrong and how to fix it. Unclear dates or numbers (step 4), mixed currencies (step 5) or mismatched units (step 6) pause the run until you decide, and nothing is converted without your approval.
 
 Every automatic change is written to a cleaning log, so you can always see what was done to your data and why.
 
@@ -144,6 +142,7 @@ Every viable dataset gets a quality score out of 100, shown as a badge on the re
 | Duplicate rows | up to 15 |
 | Values that didn't fit their column's type | up to 15 |
 | Fewer than 30 rows | 10 |
+| Dates or numbers that could be read more than one way (10 per column) | up to 20 |
 | Currencies mixed and not converted | 10 |
 | Units or scale mismatched and not fixed | 10 |
 | No date column | 5 |
@@ -176,7 +175,7 @@ Data Lens cleans the data automatically in a fixed order, and records every chan
 | Remove empty rows and columns | Drops rows and columns with no real content |
 | Remove duplicate rows | Drops exact repeats only when an ID, receipt number or time shows they are copies. Otherwise they are kept, with a warning, because two identical sales can both be real |
 | Convert numbers | Reads `$1,200`, `12%`, `(300)` as −300, `1.234,56` (European) and `1,00,000` (Indian) as numbers |
-| Read European numbers | Uses the file's own clues (comma decimals, `;` separators) to read `1.250` as 1,250. If there are none, it is read as 1.25 and a warning asks you to check |
+| Read European numbers | Uses the file's own clues (comma decimals, `;` separators) to read `1.250` as 1,250. If there are none, Data Lens asks you before analysing |
 | Align percentages | Reads 0.08 as 8% when the rest of the column is written as percentages |
 | Standardise dates | Converts mixed formats (03/05/2025, 5 March 2025, 2025-03-05) to one format, YYYY-MM-DD |
 | Unify category labels | Merges spelling variants such as "north", "North " and "NORTH". Codes containing digits, such as WH-1002, keep their capitals |
@@ -195,7 +194,7 @@ Each column is given a **type** and a **role**, which decide how it is analysed:
 
 When a file has no header row, its columns are named Column 1, Column 2… and a hint on the results page offers **✎ Name the columns**, which opens [Adjust columns](#adjust-columns) with those columns highlighted for renaming.
 
-Ambiguous dates such as 01/07/2025 are settled by looking at the other dates in the column: if any day is above 12, the order is clear. Failing that, Data Lens looks at another date column, the order of the rows, and dots (01.07.2025 is day-first). If nothing settles it, dates are read month-first and a warning asks you to check. You can override it with [Adjust columns](#adjust-columns).
+Ambiguous dates such as 01/07/2025 are settled by looking at the other dates in the column: if any day is above 12, the order is clear. Failing that, Data Lens looks at another date column, the order of the rows, and dots (01.07.2025 is day-first). If nothing settles it, Data Lens [asks you](#unclear-dates-and-numbers) before analysing. You can override it with [Adjust columns](#adjust-columns).
 
 ---
 
@@ -236,7 +235,7 @@ A file is left out, with the reason shown on the results page and in the reports
 
 ### Dates and duplicates across files
 
-- **Dates** are standardised file by file. An ambiguous date such as 01/07/2025 is read the same way as the other files when they settle the order.
+- **Dates** are standardised file by file. An ambiguous date such as 01/07/2025 is read the same way as the other files when they settle the order. If nothing does, Data Lens asks you, file by file.
 - **Duplicates**: a record that appears in more than one file, for example where two monthly exports overlap by a day, is counted once. This is skipped when rows legitimately repeat within a file (more than 2% repeats, such as two identical coffees sold on the same day) and no column like an order number tells them apart. A warning then explains why.
 
 The **Merged files** card on the Validation & cleaning tab shows how each file's columns were matched, so the result can always be checked. To change a match, use [Adjust columns](#adjust-columns).
@@ -245,13 +244,23 @@ The **Merged files** card on the Validation & cleaning tab shows how each file's
 
 ## Safeguards for mismatched data
 
-Three safeguards stop figures in different currencies, units or misread columns from being added together silently. Two of them pause the run and ask you; the third lets you correct anything by hand.
+Four safeguards stop misread values, or figures in different currencies or units, from being added together silently. Three of them pause the run and ask you; the fourth lets you correct anything by hand.
 
 | Safeguard | Catches | What happens |
 | --- | --- | --- |
+| Unclear values check | Dates or numbers that can be read two ways | Pauses and asks you which reading is right |
 | Currency check | Amounts in more than one currency | Pauses and asks you to convert to one currency or keep them |
 | Units & scale check | Merged files using different units or scale | Pauses and suggests a fix for the odd file only |
 | Adjust columns | Anything detected wrongly | You correct types, dates, names or file matching, then re-run |
+
+### Unclear dates and numbers
+
+Some values can be read in two ways: 06/08/2025 is 6 August or 8 June, and 1.250 is 1,250 or 1.25. A wrong guess would make every figure wrong. Data Lens looks for clues in the file first, and only when it finds none does the run pause and ask. The window shows a real value from your file and what it would become:
+
+- pick the reading that is right, and the data is read that way;
+- or pick **I'm not sure**, and the run carries on with the most likely reading. The results and both reports then say it is *not confirmed*, and 10 points come off the quality score.
+
+When several files are unclear, each is asked about separately, because one branch may write dates differently from another. The first answer is filled in for the rest, and you can change any that differ. Answers are listed in the cleaning log, and **✎ Adjust columns** changes them later.
 
 ### Currencies
 
@@ -306,11 +315,12 @@ When there is a date column, values are grouped into periods. The period length 
 
 For each measure Data Lens reports:
 
-- **Growth in the reports** — the latest 12 complete months against the 12 before (for example 2025 vs 2024). With less than two years of data, the second half of the period against the first.
-- **Averaged, not added** — prices, unit costs, rates, ages, headcount, stock levels and balances. A Year column becomes a category.
+- **Growth** (the headline figure on the dashboard and in the reports) — the latest 12 complete months against the 12 before (for example 2025 vs 2024). With less than two years of data, the second half of the period against the first.
 - **Trend change** — the overall rise or fall along a straight best-fit line, as a percentage. Above +5% reads as up, below −5% as down, otherwise flat.
 - **R²** — how closely the periods follow that line, from 0 to 1. Below 0.3 the trend is called noisy, so it should be read as a general direction only.
 - **Second half vs first half**, **average change per period**, and the **best and worst periods**.
+
+Most measures are added up. Prices, unit costs, rates, ages, headcount, stock levels and balances are averaged instead, because adding them makes no sense, and a Year column is treated as a category.
 
 Future dates, and stray dates far from the rest, are left out of trend lines so one typing error can't stretch the timeline.
 
@@ -351,7 +361,7 @@ The controls along the top apply to everything below them: the metric to track, 
 
 | Part | What it shows |
 | --- | --- |
-| KPI tiles | Total or average of the metric, trend growth, the latest and best period, record count. The Records tile says "all rows", or how many records a filter you set leaves out, or how many have an outlying or missing date and sit outside the default date range. The Anomalies tile jumps to the anomaly list. |
+| KPI tiles | Total or average of the metric, growth, the latest and best period, record count. The Records tile says "all rows", or how many records a filter you set leaves out, or how many have an outlying or missing date and sit outside the default date range. The Anomalies tile jumps to the anomaly list. |
 | Metric tracker | A card for every measure (up to 11, plus record count) with its total, growth and a sparkline. Click one to track it. |
 | Trend chart | The metric by period, a dashed trend line, and rings on unusual periods. **Show as table** lists the same numbers. |
 | Heatmap | The metric by group and period. Darker or brighter cells mean higher values, "–" means no records. Shows the latest 24 periods and top 10 groups, and has its own table view. |
@@ -415,7 +425,7 @@ Files are named after the source, for example `Sales Data (Messy) - Business Rep
 Your data never leaves the computer. Data Lens is a set of files that runs in the browser; there is no server, no account, no tracking and no upload.
 
 - **Processing** happens entirely in the browser tab. Closing the tab discards the data.
-- **Stored in the browser** (local storage, on this computer only): the list of the last 15 analyses (names and summary figures), the theme, the preferred report type, and exchange rates you typed or fetched.
+- **Stored in the browser** (local storage, on this computer only): the theme, the preferred report type, and exchange rates you typed or fetched.
 - **The one optional online feature** is *Get today's rates* in the currency window. It runs only when you click it, or when you tick the box to do it automatically. It sends only currency codes to ExchangeRate-API (open.er-api.com) and never any of your data. Rates are cached for 6 hours, and the request gives up after 8 seconds.
 - **Without internet** everything works. Exchange rates fall back to the ones you typed last time or rough built-in figures, clearly labelled.
 
@@ -454,13 +464,14 @@ Each script does one job and adds its part to a shared `DL` object:
 | currency.js | Detects currencies, the conversion window, exchange rates |
 | scale.js | Detects unit and scale mismatches between files, the fix window |
 | adjust.js | The Adjust columns window |
+| confirm.js | The questions asked when dates or numbers can be read two ways |
 | analyzer.js | Statistics, trends, segments, correlations, anomalies and insights |
 | charts.js | All charts, drawn as SVG: line, bars, histogram, columns, heatmap |
 | dashboard.js | The interactive dashboard |
 | narrative.js | The business report |
 | report.js | The technical report and the HTML export |
 | sample.js | The built-in sample files |
-| app.js | Runs the pipeline, the screens, buttons, downloads and history |
+| app.js | Runs the pipeline, the screens, buttons and downloads |
 
 The diagram below shows the same pipeline as the [How it works](#how-it-works) chart, with the script behind each step:
 

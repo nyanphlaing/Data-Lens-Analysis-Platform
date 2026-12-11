@@ -128,6 +128,28 @@
     if (r) { corrections.scale = r; rerun(); }
   });
 
+  // ---------- dates and numbers that can be read two ways ----------
+  // Stops the pipeline until the user decides. Answers are kept per file: { [file]: { dates, numbers } }.
+  async function confirmStep(questions) {
+    const open = questions.filter(q => !((corrections.answers || {})[q.file] || {})[q.kind]);
+    if (!open.length) return false;
+    $('#progressTitle').textContent = 'A quick question — waiting for your answer…';
+    const got = await DL.confirm.prompt(open);
+    $('#progressTitle').textContent = 'Analysing your data…';
+    corrections.answers = corrections.answers || {};
+    open.forEach((q, i) => { (corrections.answers[q.file] = corrections.answers[q.file] || {})[q.kind] = got[i]; });
+    return got.some(a => a !== 'skip');          // true = read the data again with the answers
+  }
+  const answerFor = (file, kind) => { const a = ((corrections.answers || {})[file] || {})[kind]; return a && a !== 'skip' ? a : undefined; };
+  const answersBy = kind => Object.fromEntries(Object.keys(corrections.answers || {}).map(f => [f, answerFor(f, kind)]));
+  /** Note the answers in the cleaning log, and mark whatever the user couldn't confirm. */
+  function noteAnswers(ds, files) {
+    const words = { dmy: 'dates read day-first', mdy: 'dates read month-first', eu: 'numbers read European-style (1.250,50)', us: 'numbers read UK/US-style (1,250.50)' };
+    const done = files.flatMap(f => ['dates', 'numbers'].map(k => answerFor(f, k)).filter(Boolean).map(a => `${files.length > 1 ? f + ': ' : ''}${words[a]}`));
+    if (done.length) ds.log.push({ step: 'Applied your answers', detail: done.join('; '), count: done.length });
+    ds.warnings = ds.warnings.map(w => (/^Check the (dates|numbers) in/.test(w) ? 'Not confirmed. ' + w : w));
+  }
+
   function rerun() {
     if (currentFiles.length > 1) return runMany(currentFiles);
     const f = currentFiles[0];
@@ -140,8 +162,8 @@
   $('#adjustBtn').addEventListener('click', openAdjust);
   $('#adjustErrBtn').addEventListener('click', openAdjust);
   $('#undoErrBtn').addEventListener('click', () => { resetCorrections(); rerun(); });
-  $('#retryBtn').addEventListener('click', () => { show('upload'); renderHistory(); });
-  $('#newBtn').addEventListener('click', () => { show('upload'); renderHistory(); });
+  $('#retryBtn').addEventListener('click', () => { show('upload'); });
+  $('#newBtn').addEventListener('click', () => { show('upload'); });
 
   // ---------- pipeline ----------
   function setStep(i, status) {
@@ -238,7 +260,10 @@
       }
       await next();
 
-      const ds = DL.cleaner.clean(raw, { overrides: corrections.columns, data: corrections.data, delimiter: delim, excel: /^Excel sheet/.test(delim) });
+      const readData = () => DL.cleaner.clean(raw, { overrides: corrections.columns, data: Object.assign({ numbers: answerFor(sourceName, 'numbers'), dates: answerFor(sourceName, 'dates') }, corrections.data), delimiter: delim, excel: /^Excel sheet/.test(delim) });
+      let ds = readData();
+      if (await confirmStep(ds.questions.map(q => ({ ...q, file: sourceName })))) ds = readData();
+      noteAnswers(ds, [sourceName]);
       adjustCtx = { ds, merge: null };
       await next();
 
@@ -256,7 +281,6 @@
 
       const meta = { fileName: sourceName, size: file.size, rawLines: raw.length, rawCols: raw.reduce((m, r) => Math.max(m, r.length), 0), delimiter: delim, corrections: correctionsCopy(), currency: currencyMeta(cur) };
       current = { ds, A, meta };
-      saveHistory(ds, A, meta);
       setStep(step, 'done');
       await tick();
       showResults();
@@ -334,7 +358,9 @@
       }
       await next();
 
-      const m = DL.merger.merge(sources, { mapping: corrections.mapping, overrides: corrections.columns, numbers: (corrections.data || {}).numbers });
+      const mergeAll = () => DL.merger.merge(sources, { mapping: corrections.mapping, overrides: corrections.columns, numbers: (corrections.data || {}).numbers, numbersBy: answersBy('numbers'), datesBy: answersBy('dates') });
+      let m = mergeAll();
+      if (await confirmStep(m.report.questions)) m = mergeAll();
       adjustCtx = { ds: { columns: [], rows: [] }, merge: m.report };
       skipped.forEach(s => {
         m.report.files.push({ label: s.name, name: s.name, sheet: null, rows: 0, cols: 0, included: false, reason: s.reason, matches: [], added: [], mergedRows: 0 });
@@ -351,6 +377,7 @@
       // Points where a file itself was unclear, found while merging.
       ds.warnings.unshift(...m.report.checks);
       ds.unsure += m.report.checks.length;
+      noteAnswers(ds, m.report.files.filter(f => f.included).map(f => f.label));
       const srcCol = ds.columns.find(c => c.origName === m.report.sourceColumn);
       if (srcCol) { srcCol.source = true; srcCol.type = 'category'; srcCol.role = 'dimension'; }
       adjustCtx = { ds, merge: m.report };
@@ -380,7 +407,6 @@
         files: m.report.files.map(f => f.label), merge: m.report, corrections: correctionsCopy(), currency: currencyMeta(cur), scale: scaleMeta(sc)
       };
       current = { ds, A, meta };
-      saveHistory(ds, A, meta);
       setStep(step, 'done');
       await tick();
       showResults();
@@ -647,22 +673,8 @@
   addInput.addEventListener('change', () => { if (addInput.files.length) handleFiles(addInput.files, true); addInput.value = ''; });
   $('#dlReportTop').addEventListener('click', downloadReport);
 
-  // ---------- history (tracking across uploads) ----------
-  function saveHistory(ds, A, meta) {
-    const pc = A.primary >= 0 ? ds.columns[A.primary] : null;
-    const s = pc ? A.profiles[A.primary].stats : null;
-    const g = A.time && A.time.metrics[0] ? A.time.metrics[0].growth : null;
-    const h = store.get('datalens.history', []);
-    h.unshift({ file: meta.files ? `${meta.fileName}: ${meta.files.join(', ')}` : meta.fileName, at: Date.now(), rows: A.n, cols: ds.columns.length, score: A.validation.score, metric: pc ? pc.name : '', value: pc ? (AN.aggKind(pc) === 'mean' ? s.mean : s.sum) : null, agg: pc ? AN.aggKind(pc) : '', growth: A.headline ? A.headline.change : g ? g.trendChange : null, anomalies: A.anomalies.total });
-    store.set('datalens.history', h.slice(0, 15));
-  }
-  function renderHistory() {
-    const h = store.get('datalens.history', []);
-    $('#history').classList.toggle('hidden', !h.length);
-    if (!h.length) return;
-    $('#historyTable').innerHTML = `<thead><tr><th>File</th><th>Analysed</th><th class="n">Records</th><th class="n">Quality</th><th>Key metric</th><th class="n">Value</th><th class="n">Growth</th><th class="n">Anomalies</th></tr></thead><tbody>${h.map(r => `<tr><td>${esc(r.file)}</td><td>${esc(new Date(r.at).toLocaleString())}</td><td class="n">${r.rows.toLocaleString()}</td><td class="n">${r.score}</td><td>${esc((r.agg === 'mean' ? 'Avg ' : 'Total ') + r.metric)}</td><td class="n">${F.num(r.value)}</td><td class="n">${r.growth == null ? '—' : F.pct(r.growth)}</td><td class="n">${r.anomalies}</td></tr>`).join('')}</tbody>`;
-  }
+  // Earlier versions kept a list of past analyses in the browser; clear it.
+  try { localStorage.removeItem('datalens.history'); } catch { /* private mode etc. */ }
 
-  renderHistory();
   show('upload');
 })(window.DL);

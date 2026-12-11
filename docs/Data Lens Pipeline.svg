@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1180" width="1000" height="1180" role="img" aria-labelledby="t d" font-family="Segoe UI, system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif">
   <title id="t">Data Lens pipeline</title>
-  <desc id="d">How Data Lens turns raw files into a cleaned dataset, a dashboard and two reports: read, check each file, parse one file or merge several, clean, check currencies, check units and scale, validate, analyse, then build the dashboard, reports and downloads. File-check or validation failures go to an error page. Mixed currencies or units pause and ask the user. Adjust columns re-runs everything from the original files with the user's corrections.</desc>
+  <desc id="d">How Data Lens turns raw files into a cleaned dataset, a dashboard and two reports: read, check each file, parse one file or merge several, clean, check currencies, check units and scale, validate, analyse, then build the dashboard, reports and downloads. File-check or validation failures go to an error page. Unclear dates or numbers, and mixed currencies or units, pause and ask the user. Adjust columns re-runs everything from the original files with the user's corrections.</desc>
   <defs>
     <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6472"/></marker>
     <marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b23a48"/></marker>
@@ -77,11 +77,11 @@
   <path class="line" d="M655,482 V500 H500"/>
 
   <!-- 4 Clean -->
-  <rect class="box" x="260" y="526" width="440" height="74" rx="10"/>
-  <circle cx="284" cy="550" r="12" fill="#1067a6"/><text x="284" y="554" text-anchor="middle" class="n">4</text>
+  <rect class="ask" x="260" y="526" width="440" height="74" rx="10"/>
+  <circle cx="284" cy="550" r="12" fill="#c9962e"/><text x="284" y="554" text-anchor="middle" class="n">4</text>
   <text x="304" y="555" class="h">Clean &amp; organise</text>
-  <text x="304" y="574" class="p">Find the header, fix rows, tidy values, set each column's type</text>
-  <text x="304" y="591" class="m">cleaner.js · every change goes in the cleaning log</text>
+  <text x="304" y="574" class="p">Fix rows and values. Unclear dates or numbers? Pause and ask</text>
+  <text x="304" y="591" class="m">cleaner.js · confirm.js</text>
   <path class="line" d="M500,600 V624" marker-end="url(#ar)"/>
 
   <!-- 5 Currency -->
@@ -135,7 +135,7 @@
   <rect class="out" x="760" y="1036" width="200" height="66" rx="10"/>
   <text x="860" y="1062" text-anchor="middle" class="h">Cleaned CSV · JSON</text>
   <text x="860" y="1080" text-anchor="middle" class="m">app.js</text>
-  <text x="500" y="1124" text-anchor="middle" class="p">Reports download as HTML or print to PDF. Recent analyses are listed on the start page (no data is kept).</text>
+  <text x="500" y="1124" text-anchor="middle" class="p">Reports download as HTML or print to PDF.</text>
 
   <!-- Error page -->
   <rect class="err" x="820" y="560" width="160" height="104" rx="10"/>

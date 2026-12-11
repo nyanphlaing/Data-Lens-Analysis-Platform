@@ -29,7 +29,8 @@ your data never leaves the computer. (The only optional online feature is fetchi
    headers, pads/trims ragged rows, removes repeated headers, total rows, blank rows/columns and proven duplicates
    (repeats with no ID to prove they are copies are kept, with a warning),
    standardises placeholders (N/A, null, -, ?), parses currency / thousands separators / % / (negatives) / 1.2k,
-   converts mixed date formats to ISO (detects day-first vs month-first), merges label variants
+   converts mixed date formats to ISO (detects day-first vs month-first, and **asks before analysing** when dates like
+   06/08/2025 or numbers like 1.250 could be read two ways), merges label variants
    ("north", "NORTH " → "North"), flags ID columns (including a leading column of whole numbers named like a key or with
    no header, such as a host ID; codes with leading zeros like zip `08383` are kept as written), sorts chronologically. When a file has no header row a hint on the results page
    offers **✎ Name the columns**.

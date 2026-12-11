@@ -82,7 +82,7 @@ window.DL = window.DL || {};
   function merge(sources, opts = {}) {
     const mapping = opts.mapping || {};
     orderVotes = { dmy: 0, mdy: 0 };
-    const report = { files: [], columns: [], duplicatesAcross: 0, conflicts: [], warnings: [], checks: [], sourceColumn: SOURCE_COL };
+    const report = { files: [], columns: [], duplicatesAcross: 0, conflicts: [], warnings: [], checks: [], questions: [], sourceColumn: SOURCE_COL };
     const unified = [];            // [{ name, key, group }]
     const tables = [];
 
@@ -111,7 +111,11 @@ window.DL = window.DL || {};
     const anchor = data.slice().sort((a, b) => (score[b] - score[a]) || (rowsOf(b) - rowsOf(a)) || (a - b))[0];
     const order = [anchor, ...data.filter(i => i !== anchor).sort((a, b) => (shared(b, anchor) - shared(a, anchor)) || (a - b))];
 
-    const unsureDates = [];
+    // Dates or numbers in a file that could be read two ways: [{ kind, file, cols, samples }], for the user to settle.
+    const ask = (kind, file, cols, values) => {
+      const q = report.questions.find(x => x.kind === kind && x.file === file);
+      if (q) q.cols.push(...cols); else report.questions.push({ kind, file, cols, samples: V.unclearSamples(values, kind) });
+    };
     order.forEach(si => {
       const src = sources[si];
       const label = src.sheet ? `${src.name} › ${src.sheet}` : src.name;
@@ -120,8 +124,8 @@ window.DL = window.DL || {};
       report.files[si] = info;
       if (t.empty || !t.rows.length) { info.reason = 'No data rows found'; return; }
       // Number style is decided per file too (one may write 1,250.50 and another 1.250,50).
-      const ns = V.unifyNumbers(t.rows.map(r => r.cells), t.headers.length, { delimiter: src.delimiter, excel: src.excel, numbers: opts.numbers });
-      if (ns.unsure.length) report.checks.push(`Check the numbers in ${ns.unsure.map(i => `"${t.headers[i]}"`).join(', ')} (${label}): they could be in the thousands or have decimals, and the file doesn't show which. If the totals look wrong, set the number style under Adjust columns.`);
+      const ns = V.unifyNumbers(t.rows.map(r => r.cells), t.headers.length, { delimiter: src.delimiter, excel: src.excel, numbers: opts.numbers || (opts.numbersBy || {})[label] });
+      if (ns.unsure.length) ask('numbers', label, ns.unsure.map(i => t.headers[i]), t.rows.map(r => r.cells[ns.unsure[0]]));
 
       const headers = t.headers;
       info.headers = headers.slice();
@@ -200,11 +204,12 @@ window.DL = window.DL || {};
         const sample = col.filter(v => v && v.trim());
         if (!sample.length) return;
         const u = map[i] >= 0 ? unified[map[i]].name : headers[i];
-        const own = ((opts.overrides || {})[u] || {}).dateOrder;      // the user's choice, for dates that read both ways
+        const ovr = ((opts.overrides || {})[u] || {}).dateOrder;
+        const own = ovr === 'dmy' || ovr === 'mdy' ? ovr : (opts.datesBy || {})[label];      // the user's choice, for dates that read both ways
         const d = dateOrder(sample), sure = d.sure;
         const order = !sure && (own === 'dmy' || own === 'mdy') ? own : d.order;
         if (sample.filter(v => V.parseDate(v, order) != null).length / sample.length < 0.8) return;
-        if (d.guess && order === d.order && own !== order) unsureDates.push(`"${u}" in ${label}`);
+        if (d.guess && order === d.order && own !== order) ask('dates', label, [u], sample);
         if (sure) orderVotes[order]++;
         cells.forEach(r => { const ts = V.parseDate(r[i], order); if (ts != null) r[i] = V.fmtDate(ts); });
       });
@@ -335,7 +340,10 @@ window.DL = window.DL || {};
     const missingCols = report.columns.filter(c => tables.some(tb => !c.presentIn[tb.si]));
     if (missingCols.length) report.warnings.push(`${missingCols.length} column(s) exist in only some files and are left blank for the others: ${missingCols.map(c => c.name).join(', ')}.`);
     report.conflicts.forEach(c => report.warnings.push(`"${c.column}" holds different kinds of values across files (${Object.entries(c.kinds).map(([f, k]) => `${k} in ${f}`).join(', ')}); values that don't fit were blanked.`));
-    if (unsureDates.length) report.checks.push(`Check the dates in ${unsureDates.join(', ')}: they could be day-first or month-first, and the file doesn't show which. They were read month-first. If that is wrong, change the date order under Adjust columns.`);
+    report.questions = report.questions.filter(q => q.samples.length && report.files.some(f => f.label === q.file && f.included));
+    const where = kind => report.questions.filter(q => q.kind === kind).map(q => `${q.cols.map(c => `"${c}"`).join(', ')} in ${q.file}`).join('; ');
+    if (where('dates')) report.checks.push(`Check the dates in ${where('dates')}: they could be day-first or month-first, and the file doesn't show which. They were read month-first. If that is wrong, change the date order under Adjust columns.`);
+    if (where('numbers')) report.checks.push(`Check the numbers in ${where('numbers')}: they could be in the thousands or have decimals, and the file doesn't show which. If the totals look wrong, set the number style under Adjust columns.`);
     if (report.duplicatesAcross) report.warnings.push(`${report.duplicatesAcross} record(s) appeared in more than one file and were counted once.`);
     report.files.filter(f => !f.included).forEach(f => report.warnings.push(`${f.label} was not merged: ${f.reason}.`));
     return { raw, lineMap, report };

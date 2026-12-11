@@ -34,8 +34,9 @@ App Files/
     dashboard.js  interactive dashboard
     report.js     technical report + HTML export; narrative.js = business report
     adjust.js     "✎ Adjust columns" dialog (manual corrections: use as / date order / rename / file mapping)
+    confirm.js    questions asked before analysing when dates or numbers can be read two ways → DL.confirm
     currency.js   currency detection + conversion dialog; scale.js = units & scale mismatch check
-    sample.js     built-in samples; app.js = controller (pipeline, screens, downloads, history)
+    sample.js     built-in samples; app.js = controller (pipeline, screens, downloads)
 Sample Data/      synthetic test files (committed); each test folder's files are meant to be opened together
 tests/            regression.js + baseline.json (developer tool, Node only — not part of the app)
 docs/             documentation (Markdown, Word export)
@@ -45,7 +46,7 @@ docs/             documentation (Markdown, Word export)
 
 Single file (`app.js` → `run`): read text (UTF-8/16, Windows-1252 fallback) or Excel → `validator.validateFile` →
 `parser.looksLikeDocumentation` (rejects README-like .txt) → `parser.detectDelimiter` + `parser.parseCSV` →
-`cleaner.clean` → currency step → `validator.validateDataset` (stops on errors) → `analyzer.analyze` → results.
+`cleaner.clean` → unclear dates/numbers question (re-cleans with the answers) → currency step → `validator.validateDataset` (stops on errors) → `analyzer.analyze` → results.
 
 Several files (`app.js` → `runMany`): read each file (documentation .txt files are skipped) → `merger.merge`
 (anchor file sets the schema; lookups are held back and joined by ID afterwards) → `cleaner.clean` → currency step →
@@ -60,6 +61,8 @@ Things worth knowing:
   name is generated (`Column N`) or key-like (`KEY_NAME_RE`: hostid, No., Number, Store number) — even with repeats.
 - Lookup files (`merge.js` → `lookupShape`): exactly two filled columns, unique whole-number IDs + text. Joined onto the
   merged column whose values match ≥ 80% of IDs (≥ 50% if names match). Report entry gets `lookup: {key, column, matched, total}`.
+- Unclear values: `cleaner`/`merger` return `questions`; `confirmStep` in `app.js` asks, and keeps answers per file in
+  `corrections.answers` (`'skip'` = not sure, shown as "Not confirmed"). Merges ask before cleaning and then re-merge.
 - Manual corrections live in `corrections` in `app.js` and are passed to the cleaner/merger as `overrides` / `mapping`.
 
 ## Regression check (run before and after any parsing/cleaning/merging change)
