@@ -174,7 +174,7 @@ Data Lens cleans the data automatically in a fixed order, and records every chan
 | Trim spaces | Removes leading, trailing and double spaces |
 | Standardise missing values | Turns N/A, null, "-", "?", `***` and similar placeholders into empty cells. Number codes such as −999 are [asked about](#unclear-dates-and-numbers) |
 | Remove empty rows and columns | Drops rows and columns with no real content |
-| Remove duplicate rows | Drops exact repeats only when an ID, receipt number or time shows they are copies. Otherwise they are kept, with a warning, because two identical sales can both be real |
+| Remove duplicate rows | Finds identical rows and [asks](#unclear-dates-and-numbers) whether to remove the copies, keep every row, or choose for each one. Two identical sales can both be real |
 | Convert numbers | Reads `$1,200`, `12%`, `(300)` as −300, `1.234,56` (European) and `1,00,000` (Indian) as numbers |
 | Read European numbers | Uses the file's own clues (comma decimals, `;` separators) to read `1.250` as 1,250. If there are none, Data Lens asks you before analysing |
 | Align percentages | Reads 0.08 as 8% when the rest of the column is written as percentages |
@@ -237,7 +237,7 @@ A file is left out, with the reason shown on the results page and in the reports
 ### Dates and duplicates across files
 
 - **Dates** are standardised file by file. An ambiguous date such as 01/07/2025 is read the same way as the other files when they settle the order. If nothing does, Data Lens asks you, file by file.
-- **Duplicates**: a record that appears in more than one file, for example where two monthly exports overlap by a day, is counted once. This is skipped when rows legitimately repeat within a file (more than 2% repeats, such as two identical coffees sold on the same day) and no column like an order number tells them apart. A warning then explains why.
+- **Duplicates**: a record that appears in more than one file, for example where two monthly exports overlap by a day, is found and [you are asked](#unclear-dates-and-numbers) whether to count it once. **Remove the copies** is picked for you when the overlap is clear. It isn't when rows often repeat within a file (more than 2%, such as two identical coffees sold on the same day) and no order number tells them apart.
 
 The **Merged files** card on the Validation & cleaning tab shows how each file's columns were matched, so the result can always be checked. To change a match, use [Adjust columns](#adjust-columns).
 
@@ -261,11 +261,14 @@ Data Lens asks before analysing when the file doesn't settle one of these:
 | Question | Example |
 | --- | --- |
 | What does this date or number mean? | 06/08/2025, or 1.250 |
+| Are repeated rows copies? | The same sale listed twice, in one file or across files |
 | Is this number a code for “missing”? | −999 or −200, repeated and far from every other value |
 | Are some rows totals of other rows? | “World” listed beside countries |
 | Should this figure be added up or averaged? | A column called “Value” or “Salinity”, whose name doesn't say. The likelier choice is picked for you |
 
-Ordinary sales files with clear headings ask nothing.
+Files where everything is clear ask nothing.
+
+For **repeated rows** you can remove the copies, keep every row, or pick **Choose for each one** to see each repeated row, where it is in your file, and set how many of it to keep. The first 100 are listed, and one choice covers the rest. When an order number, ID or time shows they are copies, removing them is already picked. Rows that are mostly blank and repeat are removed without asking.
 
 Some values can be read in two ways: 06/08/2025 is 6 August or 8 June, and 1.250 is 1,250 or 1.25. A wrong guess would make every figure wrong. Data Lens looks for clues in the file first, and only when it finds none does the run pause and ask. The window shows a real value from your file and what it would become:
 
@@ -304,7 +307,7 @@ The window suggests a fix for that file only, such as "Divide by 2.205 (lb → k
 - force the date order (day-first or month-first);
 - rename it.
 
-Under **Reading the data** you can also choose the number style (1,250.50 or 1.250,50), whether identical rows are kept or removed, and whether rows labelled Total are kept or removed. If a sheet with one column per month should stay that way, choose **Leave as columns**.
+Under **Reading the data** you can also choose the number style (1,250.50 or 1.250,50), whether identical rows are kept or removed (or **Ask me again**), and whether rows labelled Total are kept or removed. If a sheet with one column per month should stay that way, choose **Leave as columns**.
 
 For merged data you can also choose where each file's columns go, keep a column separate, ignore one, or pull a skipped file back in. Corrections are kept while you re-analyse the same files, listed in the cleaning log, and can be undone with one click.
 

@@ -256,15 +256,24 @@ window.DL = window.DL || {};
       });
       if (Math.max(...repeatShare) > 0.02) {
         dedupeAcross = false;
-        report.warnings.push('Rows repeat often within the files and there is no column that tells records apart (such as an order or receipt number), so matching rows in different files were kept rather than treated as overlaps.');
+        if (!opts.keepAcross) report.warnings.push('Rows repeat often within the files and there is no column that tells records apart (such as an order or receipt number), so matching rows in different files were kept rather than treated as overlaps.');
       }
     }
     const seenCommon = new Map();
+    // opts.keepAcross: leave such rows in and say which they are, so the user can decide (see cleaner step 10).
+    const across = new Map(), matchable = common.length >= 3 && tables.length > 1;
     tables.forEach(tb => {
       tb.cells.forEach((r, ri) => {
         const row = rowOf(tb, r);
         if (!row.some(c => String(c).trim() !== '')) return;
-        if (dedupeAcross) {
+        if (opts.keepAcross && matchable) {
+          const ck = keyOf(row, common), own = seenCommon.get(ck), full = row.join('\u0001'), line = raw.length + 1;
+          if (!own) seenCommon.set(ck, { si: tb.si, full, line, more: [] });
+          else if (own.si !== tb.si) {
+            if (!across.has(own.line)) [own.line, ...own.more].forEach(l => across.set(l, { group: own.line, copy: false }));
+            across.set(line, { group: own.line, copy: true });
+          } else if (own.full === full) own.more.push(line);
+        } else if (dedupeAcross) {
           const ck = keyOf(row, common);
           const owner = seenCommon.get(ck);
           if (owner != null && owner !== tb.si) { report.duplicatesAcross++; return; }
@@ -347,7 +356,7 @@ window.DL = window.DL || {};
     if (where('numbers')) report.checks.push(`Check the numbers in ${where('numbers')}: they could be in the thousands or have decimals, and the file doesn't show which. If the totals look wrong, set the number style under Adjust columns.`);
     if (report.duplicatesAcross) report.warnings.push(`${report.duplicatesAcross} record(s) appeared in more than one file and were counted once.`);
     report.files.filter(f => !f.included).forEach(f => report.warnings.push(`${f.label} was not merged: ${f.reason}.`));
-    return { raw, lineMap, report };
+    return { raw, lineMap, report, across, acrossSure: dedupeAcross };
   }
 
   /** A whole-number ID as a comparable key ("007" = "7"), or null if the value isn't one. */

@@ -16,7 +16,7 @@ your data never leaves the computer. (The only optional online feature is fetchi
 2. **Merges several files (optional)** — select or drop more than one file (or use **+ Add files** on the results
    page) and they are combined into one dataset. Each file's table is found separately, columns are lined up by
    name, common synonyms (Qty → Units, Sales → Revenue, Date → Order Date…) or close spelling, dates are standardised
-   per file, columns missing from some files are left blank, records repeated across files are counted once, and files
+   per file, columns missing from some files are left blank, records repeated across files are counted once if you agree, and files
    with an unrelated layout are skipped with a reason. A README or notes .txt selected with the data is skipped as
    documentation. A two-column **lookup file** (an ID and a name, e.g. `hostid → hostname`) is not merged as rows:
    its names are added as a new column to every row whose ID matches. A **Source File** column records where every row came from, and
@@ -26,8 +26,8 @@ your data never leaves the computer. (The only optional online feature is fetchi
    only used as the separator when none of the usual ones fits and at least 90% of lines split into the same number of
    fields, so prose and normal CSVs are never split on spaces.
 4. **Cleans & organises** — skips title lines, finds the header (or generates one), fixes blank/duplicate
-   headers, pads/trims ragged rows, removes repeated headers, total rows, blank rows/columns and proven duplicates
-   (repeats with no ID to prove they are copies are kept, with a warning),
+   headers, pads/trims ragged rows, removes repeated headers, total rows and blank rows/columns, asks whether repeated
+   rows should be removed, kept or chosen one by one,
    turns sheets with **one column per month, quarter or year** into rows so trends work,
    standardises placeholders (N/A, null, -, ?), parses currency / thousands separators / % / (negatives) / 1.2k,
    converts mixed date formats to ISO (detects day-first vs month-first, and **asks before analysing** when dates like

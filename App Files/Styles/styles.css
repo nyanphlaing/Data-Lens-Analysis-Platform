@@ -432,4 +432,9 @@ tr.flash-row td { animation: row-flash 2.4s ease; }
 .cf-comb { display: grid; gap: 6px; max-height: 340px; overflow: auto; }
 .cf-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px; }
 .cf-row > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.cf-pick { margin-top: 10px; }
+.cf-bulk { display: flex; gap: 8px; margin-bottom: 8px; }
+.cf-row b { font-weight: 600; }
+.cf-keep { flex: none; white-space: nowrap; }
+.cf-keep input { width: 62px; font: inherit; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
 .cf-row select { flex: none; font: inherit; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }

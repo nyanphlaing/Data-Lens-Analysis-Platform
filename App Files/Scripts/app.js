@@ -55,7 +55,7 @@
   let corrections = { columns: {}, mapping: {} };
   let adjustCtx = null;   // { ds, merge } from the latest run, even a failed one, so the user can fix a misread column
   function resetCorrections() { corrections = { columns: {}, mapping: {} }; }
-  const correctionsCopy = () => (DL.adjust.isEmpty(corrections) && !corrections.currency && !corrections.scale ? null : JSON.parse(JSON.stringify(corrections)));
+  const correctionsCopy = () => (DL.adjust.isEmpty(corrections) && !corrections.currency && !corrections.scale ? null : JSON.parse(JSON.stringify(corrections, (k, v) => (k === 'repeats' && v && typeof v === 'object' ? 'chosen row by row' : v))));
 
   // ---------- currencies ----------
   // Mixed currencies stop the pipeline until the user decides: convert (at rates they confirm) or keep as is.
@@ -150,19 +150,28 @@
     ds.warnings = ds.warnings.map(w => (/^Check the (dates|numbers) in/.test(w) ? 'Not confirmed. ' + w : w));
   }
 
-  // ---------- codes, totals among rows, and what to add up or average (checks.js) ----------
-  async function checkStep(ds, name) {
+  // ---------- repeated rows, codes, totals among rows, and what to add up or average (checks.js) ----------
+  // reread: cleans the data again, for an answer that changes which rows are kept. Returns the data to go on with.
+  const repeatsAnswer = () => { const a = ((corrections.answers || {})['*checks'] || {}).repeats; return a === 'skip' ? undefined : a; };
+  async function checkStep(ds, name, reread) {
     const all = corrections.answers = corrections.answers || {};
     const mine = all['*checks'] || {};
     const qs = DL.checks.find(ds, name, mine);
+    if (ds.copies && ds.copies.n && !mine.repeats && !(corrections.data || {}).repeats) qs.unshift({ kind: 'repeats', id: 'repeats', cols: [], ...ds.copies });
     if (qs.length) {
       $('#progressTitle').textContent = 'A quick question — waiting for your answer…';
       const got = await DL.confirm.prompt(qs);
       $('#progressTitle').textContent = 'Analysing your data…';
       qs.forEach((q, i) => { if (q.kind === 'combine') Object.entries(got[i]).forEach(([k, v]) => { mine['combine:' + k] = v; }); else mine[q.id] = got[i]; });
       all['*checks'] = mine;
+      if (qs[0].kind === 'repeats' && repeatsAnswer() && !(mine.repeats === 'remove' && qs[0].certain === qs[0].n)) { await tick(); ds = reread(); }
+    }
+    if (mine.repeats === 'skip' && ds.repeats && !(corrections.data || {}).repeats) {
+      ds.unsure++;
+      ds.warnings = ds.warnings.map(w => (/^[\d,]+ row\(s\) are identical/.test(w) ? 'Not confirmed. ' + w : w));
     }
     DL.checks.apply(ds, mine);
+    return ds;
   }
 
   function rerun() {
@@ -275,11 +284,11 @@
       }
       await next();
 
-      const readData = () => DL.cleaner.clean(raw, { overrides: corrections.columns, data: Object.assign({ numbers: answerFor(sourceName, 'numbers'), dates: answerFor(sourceName, 'dates') }, corrections.data), delimiter: delim, excel: /^Excel sheet/.test(delim) });
+      const readData = () => DL.cleaner.clean(raw, { overrides: corrections.columns, data: Object.assign({ numbers: answerFor(sourceName, 'numbers'), dates: answerFor(sourceName, 'dates'), repeats: repeatsAnswer() }, corrections.data), delimiter: delim, excel: /^Excel sheet/.test(delim) });
       let ds = readData();
       if (await confirmStep(ds.questions.map(q => ({ ...q, file: sourceName })))) ds = readData();
       noteAnswers(ds, [sourceName]);
-      await checkStep(ds, sourceName);
+      ds = await checkStep(ds, sourceName, () => { const d = readData(); noteAnswers(d, [sourceName]); return d; });
       adjustCtx = { ds, merge: null };
       await next();
 
@@ -316,6 +325,7 @@
     if (append) {
       const have = new Set(currentFiles.map(fileKey));
       files = currentFiles.concat(files.filter(f => !have.has(fileKey(f))));
+      if (repeatsAnswer()) delete corrections.answers['*checks'].repeats;   // the new files may bring repeats of their own
     }
     if (files.length === 1) return run(files[0]);
     return runMany(files);
@@ -374,7 +384,7 @@
       }
       await next();
 
-      const mergeAll = () => DL.merger.merge(sources, { mapping: corrections.mapping, data: corrections.data, overrides: corrections.columns, numbers: (corrections.data || {}).numbers, numbersBy: answersBy('numbers'), datesBy: answersBy('dates') });
+      const mergeAll = () => DL.merger.merge(sources, { keepAcross: true, mapping: corrections.mapping, data: corrections.data, overrides: corrections.columns, numbers: (corrections.data || {}).numbers, numbersBy: answersBy('numbers'), datesBy: answersBy('dates') });
       let m = mergeAll();
       if (await confirmStep(m.report.questions)) m = mergeAll();
       adjustCtx = { ds: { columns: [], rows: [] }, merge: m.report };
@@ -389,14 +399,21 @@
       if (used.length < 2) m.report.warnings.unshift(`Only ${used[0].label} could be used — the other file(s) did not fit its layout, so nothing was merged.`);
       await next();
 
-      const ds = DL.cleaner.clean(m.raw, { lineMap: m.lineMap, overrides: corrections.columns, excel: true, data: Object.assign({}, corrections.data, { numbers: 'us' }) });
-      // Points where a file itself was unclear, found while merging.
-      ds.warnings.unshift(...m.report.checks);
-      ds.unsure += m.report.checks.length;
-      noteAnswers(ds, m.report.files.filter(f => f.included).map(f => f.label));
-      const srcCol = ds.columns.find(c => c.origName === m.report.sourceColumn);
-      if (srcCol) { srcCol.source = true; srcCol.type = 'category'; srcCol.role = 'dimension'; }
-      await checkStep(ds, used.map(f => f.label).join(' '));
+      const readMerged = () => {
+        const d = DL.cleaner.clean(m.raw, { lineMap: m.lineMap, across: m.across, acrossSure: m.acrossSure, overrides: corrections.columns, excel: true, data: Object.assign({ repeats: repeatsAnswer() }, corrections.data, { numbers: 'us' }) });
+        // Points where a file itself was unclear, found while merging.
+        d.warnings.unshift(...m.report.checks);
+        d.unsure += m.report.checks.length;
+        noteAnswers(d, m.report.files.filter(f => f.included).map(f => f.label));
+        const srcCol = d.columns.find(c => c.origName === m.report.sourceColumn);
+        if (srcCol) { srcCol.source = true; srcCol.type = 'category'; srcCol.role = 'dimension'; }
+        return d;
+      };
+      const ds = await checkStep(readMerged(), used.map(f => f.label).join(' '), readMerged);
+      const acrossGone = ds.acrossGone || [];
+      m.report.duplicatesAcross = acrossGone.length;
+      acrossGone.forEach(i => { const f = m.report.files.find(x => x.label === m.raw[i][m.raw[i].length - 1]); if (f) f.mergedRows--; });
+      if (acrossGone.length) m.report.warnings.push(`${acrossGone.length.toLocaleString()} record(s) appeared in more than one file and were counted once.`);
       adjustCtx = { ds, merge: m.report };
       await next();
 

@@ -12,6 +12,22 @@ window.DL = window.DL || {};
   const num = v => v.toLocaleString('en-US', { maximumFractionDigits: 6 });
   const list = a => a.map(x => `“${esc(x)}”`).join(', ');
 
+  const rowsOf = n => `${n.toLocaleString()} row${n === 1 ? '' : 's'}`;
+  const SHOWN = 100;   // repeated rows listed one by one; one choice covers the rest
+  /** The repeated rows, each with how many of it to keep. */
+  function pickList(q) {
+    const groups = q.groups, rest = groups.length - SHOWN;
+    const lines = g => {
+      const at = g.lines.slice(0, 4).map((l, i) => (g.files[i] ? `${g.files[i]} row ${l}` : `${i ? '' : 'rows '}${l}`)).join(', ');
+      return at + (g.lines.length > 4 ? ` and ${g.lines.length - 4} more` : '');
+    };
+    const cells = g => q.headers.map((h, i) => [h, g.cells[i]]).filter(([h, v], i) => v != null && !(g.files[0] && i === g.cells.length - 1));
+    return `<div class="cf-pick hidden">
+      <div class="cf-bulk"><button type="button" class="btn" data-all="1">Keep one of each</button><button type="button" class="btn" data-all="max">Keep all</button></div>
+      <div class="cf-comb">${groups.slice(0, SHOWN).map((g, k) => { const c = cells(g), text = c.map(([, v]) => v).join(' · '); return `<div class="cf-row"><span><b title="${esc(c.map(([h, v]) => `${h}: ${v}`).join('\n'))}">${esc(text.length > 120 ? text.slice(0, 119) + '…' : text)}</b><span class="muted small">${esc(lines(g))}</span></span><label class="cf-keep">Keep <input type="number" min="1" max="${g.lines.length}" value="${g.sure ? 1 : g.lines.length}" data-g="${k}"> of ${g.lines.length}</label></div>`; }).join('')}
+      ${rest > 0 ? `<div class="cf-row"><span><b>The other ${rest.toLocaleString()}</b><span class="muted small">Repeated rows not listed here</span></span><select class="cf-rest" aria-label="The other repeated rows"><option value="max">Keep all</option><option value="1">Keep one of each</option></select></div>` : ''}</div></div>`;
+  }
+
   /** The answers to choose from for one question: [value, headline, explanation]. */
   function options(q) {
     const eg = (q.samples || [])[0];
@@ -32,6 +48,12 @@ window.DL = window.DL || {};
       ['keep', 'No, keep every row', 'They are separate figures'],
       ['skip', 'I’m not sure', 'Keep them, marked as not confirmed']
     ];
+    if (q.kind === 'repeats') return [
+      ['remove', 'Remove the copies', `Keep one of each, so ${rowsOf(q.n)} ${q.n === 1 ? 'goes' : 'go'}`],
+      ['keep', 'Keep every row', 'They are real, such as two identical sales on one day'],
+      ['pick', 'Choose for each one', 'See the repeated rows and decide'],
+      ['skip', 'I’m not sure', q.certain === q.n ? 'Remove them, as the data shows they are copies' : q.certain ? `Remove the ${q.certain.toLocaleString()} that are clearly copies, keep the rest, marked as not confirmed` : 'Keep them, marked as not confirmed']
+    ];
     const us = V.parseNumber(eg), eu = V.parseNumber(String(eg).replace(/\d[\d.,]*/, m => m.replace(/\./g, '').replace(',', '.')));
     const dot = /\./.test(eg);
     return [
@@ -51,6 +73,8 @@ window.DL = window.DL || {};
     const radios = (q, i) => `<div class="cf-opts">${options(q).map(([v, h, d]) => `<label class="cf-opt"><input type="radio" name="cf${i}" value="${v}"><span><b>${esc(h)}</b><span class="muted small">${esc(d)}</span></span></label>`).join('')}</div>`;
     const some = (a, n) => list(a.slice(0, n)) + (a.length > n ? ` and ${a.length - n} more` : '');
     const cards = questions.map((q, i) => {
+      if (q.kind === 'repeats') return `<fieldset class="cf-q" data-i="${i}"><legend>${q.n === 1 ? 'One row is repeated. Is it a <b>copy</b>' : `${rowsOf(q.n)} are repeats of another row. Are they <b>copies</b>`}?</legend>
+        <p class="muted small">${q.certain === q.n ? 'Probably yes: something in the data, such as an order number, shows it.' : 'Copies inflate your totals, but identical rows can also be real.'}${q.groups.some(g => g.files[0] && new Set(g.files).size > 1) ? ' Some appear in more than one file.' : ''}</p>${radios(q, i)}${pickList(q)}</fieldset>`;
       if (q.kind === 'codes') return `<fieldset class="cf-q" data-i="${i}"><legend>What does <b>${q.value}</b> mean?</legend>
         <p class="muted small">It appears ${q.n.toLocaleString()} times in ${some(q.cols, 4)}, far from every other value.</p>${radios(q, i)}</fieldset>`;
       if (q.kind === 'parts') return `<fieldset class="cf-q" data-i="${i}"><legend>Are some rows <b>totals of other rows</b>?</legend>
@@ -72,6 +96,22 @@ window.DL = window.DL || {};
       <div class="adj-foot"><span class="muted small">You can change this later with ✎ Adjust columns.</span><span style="flex:1"></span>
         <button type="button" class="btn primary" id="cfApply" disabled>Continue</button></div></form>`;
     const apply = dlg.querySelector('#cfApply');
+    questions.forEach((q, i) => {
+      if (q.kind !== 'repeats') return;
+      const box = dlg.querySelector(`.cf-q[data-i="${i}"]`), pick = box.querySelector('.cf-pick');
+      if (q.certain === q.n) box.querySelector('input[value="remove"]').checked = true;
+      box.querySelectorAll('.cf-opt input').forEach(inp => inp.addEventListener('change', () => { pick.classList.toggle('hidden', !(inp.checked && inp.value === 'pick')); if (inp.value === 'pick') pick.scrollIntoView({ block: 'nearest' }); }));
+      pick.querySelectorAll('[data-all]').forEach(b => b.addEventListener('click', () => {
+        pick.querySelectorAll('[data-g]').forEach(n => { n.value = b.dataset.all === 'max' ? n.max : 1; });
+        const r = pick.querySelector('.cf-rest'); if (r) r.value = b.dataset.all;
+      }));
+      pick.querySelectorAll('[data-g]').forEach(n => n.addEventListener('change', () => { n.value = Math.min(+n.max, Math.max(1, Math.round(+n.value) || 1)); }));
+    });
+    /** { row: how many to keep } for the rows chosen one by one. */
+    const choice = (q, i) => {
+      const box = dlg.querySelector(`.cf-q[data-i="${i}"]`), rest = box.querySelector('.cf-rest');
+      return Object.fromEntries(q.groups.map((g, k) => { const n = box.querySelector(`[data-g="${k}"]`), v = n ? n.value : rest.value; return [g.key, v === 'max' ? g.lines.length : Math.min(g.lines.length, Math.max(1, Math.round(+v) || 1))]; }));
+    };
     const picked = i => dlg.querySelector(`input[name="cf${i}"]:checked`);
     dlg.querySelectorAll('.cf-opt input').forEach(inp => inp.addEventListener('change', () => {
       const me = +inp.closest('.cf-q').dataset.i;
@@ -85,7 +125,7 @@ window.DL = window.DL || {};
     }));
     function ready() { apply.disabled = !questions.every((q, i) => q.kind === 'combine' || picked(i)); }
     ready();
-    const answer = (q, i) => (q.kind === 'combine' ? Object.fromEntries(q.items.map((u, k) => [u.key, dlg.querySelector(`.cf-q[data-i="${i}"] select[data-k="${k}"]`).value])) : picked(i).value);
+    const answer = (q, i) => (q.kind === 'combine' ? Object.fromEntries(q.items.map((u, k) => [u.key, dlg.querySelector(`.cf-q[data-i="${i}"] select[data-k="${k}"]`).value])) : picked(i).value === 'pick' ? choice(q, i) : picked(i).value);
     return new Promise(resolve => {
       let done = false;
       const finish = v => { if (done) return; done = true; dlg.close(); resolve(v); };

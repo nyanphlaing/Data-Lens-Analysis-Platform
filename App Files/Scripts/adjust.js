@@ -24,7 +24,7 @@ window.DL = window.DL || {};
 
   const DATA_OPTS = [
     ['numbers', 'Number style', 'How thousands and decimals are written in the file', [['us', '1,250.50 (comma = thousands)'], ['eu', '1.250,50 (dot = thousands)']]],
-    ['repeats', 'Identical rows', 'Automatic removes them only when an ID or time shows they are copies', [['keep', 'Keep them all'], ['remove', 'Remove copies']]],
+    ['repeats', 'Identical rows', 'Automatic follows the choice you made before analysing', [['keep', 'Keep them all'], ['remove', 'Remove copies'], ['ask', 'Ask me again']]],
     ['totals', 'Rows labelled "Total"', 'Automatic removes only rows that look like summaries', [['keep', 'Keep them all'], ['remove', 'Remove them all']]],
     ['wide', 'One column per month or year', 'Automatic turns columns such as "Jan 2025" into rows, so trends can be tracked', [['keep', 'Leave as columns']]]
   ];
@@ -157,8 +157,9 @@ window.DL = window.DL || {};
       });
       const data = {};
       dlg.querySelectorAll('.adj-data select').forEach(s => { if (s.value) data[s.dataset.k] = s.value; });
-      if (Object.keys(data).length) out.data = data;
       out.answers = corrections.answers;   // what was settled before analysing (confirm.js) still holds
+      if (data.repeats) { if (out.answers && out.answers['*checks']) delete out.answers['*checks'].repeats; if (data.repeats === 'ask') delete data.repeats; }
+      if (Object.keys(data).length) out.data = data;
       dlg.close();
       onApply(out);
     });

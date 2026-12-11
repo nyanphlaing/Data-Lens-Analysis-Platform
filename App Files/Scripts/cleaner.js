@@ -77,7 +77,7 @@ window.DL = window.DL || {};
       note('Turned period columns into rows', wide.detail, wide.count);
       notes.push(`This sheet had one column per ${wide.kind} (${wide.range}). They were turned into rows, with a "${wide.periodName}" and a "${wide.valueName}" column, so trends can be tracked.`);
     }
-    const out = cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawRows.length, lineMap, overrides, { data, warnings, questions, notes, unsure: unsureNums.length });
+    const out = cleanBody(rows, headers, headerDetected, padded, truncated, log, note, rawRows.length, lineMap, overrides, { data, warnings, questions, notes, unsure: unsureNums.length, across: opts.across, acrossSure: opts.acrossSure });
     if (wide) out.columns.forEach(c => { if (wide.once.includes(c.origName)) c.once = true; });
     return out;
   }
@@ -324,8 +324,66 @@ window.DL = window.DL || {};
     headers = headers.filter((_, i) => keep[i]);
     rows.forEach(r => { r.cells = r.cells.filter((_, i) => keep[i]); });
 
-    // 9b. Columns the user chose to exclude.
     const ovOf = h => overrides[h] || {};
+
+    // 10. Exact duplicate rows. Two identical rows are only certain to be the same record when something identifies each
+    // record: an ID, a code or a time stamp that otherwise never repeats. Without one they may be genuine repeats (two
+    // identical coffees sold on one day), so they are kept and reported.
+    // Found before any column is excluded: leaving out an order number must not make different sales look identical.
+    // ctx.across (merged data): rows that may also be in another file, as line → { group, copy }.
+    const firstOf = new Map(), members = new Map(), again = new Set();
+    const across = ctx.across || new Map();
+    let hollow = 0, dups = 0, repeats = 0;
+    rows = rows.filter(r => {
+      const x = across.get(r.line);
+      const k = x ? '\u0002' + x.group : r.cells.map(c => (c == null ? '\u0000' : c.toLowerCase())).join('\u0001');
+      const first = firstOf.get(k);
+      if (!first) { firstOf.set(k, r); return true; }
+      // A nearly blank row that repeats says nothing new.
+      if (!x && r.cells.filter(c => c != null).length < r.cells.length / 2) { hollow++; return false; }
+      if (!members.has(k)) members.set(k, [first]);
+      members.get(k).push(r); again.add(r);
+      return true;
+    });
+    const firsts = [...firstOf.values()];
+    // Those something in the data shows to be copies.
+    const certain = new Set(), left = new Set(again);
+    const sure = r => { certain.add(r); left.delete(r); };
+    if (ctx.acrossSure) again.forEach(r => { if ((across.get(r.line) || {}).copy) sure(r); });
+    // A receipt or order number may cover several items, yet a whole line repeated under it is still a copy. Checked row
+    // by row, since in merged data only some files may carry such a number.
+    if (left.size) headers.forEach((h, i) => {
+      if (!TXN_RE.test(h) || !(isIdName(h) || KEY_NAME_RE.test(h) || /#/.test(h))) return;
+      const vals = firsts.map(r => r.cells[i]).filter(v => v != null);
+      const copies = [...left].filter(r => r.cells[i] != null);
+      if (!copies.length || new Set(vals).size < vals.length * 0.2 || copies.length > vals.length * 0.02) return;
+      copies.forEach(sure);
+    });
+    if (left.size) {
+      const identifies = headers.some((h, i) => {
+        const vals = firsts.map(r => r.cells[i]).filter(v => v != null);
+        if (vals.length < firsts.length * 0.95 || new Set(vals).size < firsts.length * 0.95) return false;
+        return isIdName(h) || KEY_NAME_RE.test(h) || /#/.test(h) || ovOf(h).use === 'id'
+          || vals.every(v => /^[A-Za-z]{1,6}[-_#]?\d{2,}[A-Za-z0-9-]*$/.test(v)) || vals.every(v => /\d:\d{2}/.test(v));
+      });
+      if (identifies) [...left].forEach(sure);
+    }
+    // data.repeats: the user's choice, 'keep' | 'remove' | { row: how many of it to keep }.
+    const pick = data.repeats;
+    let gone = certain;
+    if (pick === 'remove') gone = again;
+    else if (pick === 'keep') gone = new Set();
+    else if (pick) { gone = new Set(); members.forEach((rs, k) => { if (pick[k] >= 1) rs.slice(pick[k]).forEach(r => gone.add(r)); }); }
+    const acrossGone = [...gone].filter(r => (across.get(r.line) || {}).copy).map(r => r.line - 1);
+    if (gone.size) rows = rows.filter(r => !gone.has(r));
+    dups = hollow + gone.size - acrossGone.length;
+    repeats = again.size - gone.size;
+    if (repeats && !pick) warnings.push(`${repeats.toLocaleString()} row(s) are identical to another row. Nothing in the file (such as an order number) shows whether they are copies or genuine repeats, so they were kept. If they are copies, remove them under Adjust columns.`);
+    note('Removed duplicate rows', typeof pick === 'object' ? 'Copies you chose to remove' : 'Exact duplicate records (case-insensitive)', dups);
+    note('Removed rows found in more than one file', 'Each was counted once', acrossGone.length);
+    const copies = { n: again.size, certain: certain.size, headers, groups: [...members].map(([key, rs]) => ({ key, cells: rs[0].cells, lines: rs.map(r => (lineMap ? lineMap[r.line - 1] : r.line)), files: rs.map(r => (lineMap ? r.cells[r.cells.length - 1] : null)), sure: rs.slice(1).every(r => certain.has(r)) })) };
+
+    // 10b. Columns the user chose to exclude.
     const excluded = headers.filter(h => ovOf(h).use === 'exclude');
     if (excluded.length) {
       keep = headers.map(h => ovOf(h).use !== 'exclude');
@@ -333,47 +391,6 @@ window.DL = window.DL || {};
       rows.forEach(r => { r.cells = r.cells.filter((_, i) => keep[i]); });
       note('Excluded columns (your correction)', excluded.join(', '), excluded.length);
     }
-
-    // 10. Exact duplicate rows. Two identical rows are only certain to be the same record when something identifies each
-    // record: an ID, a code or a time stamp that otherwise never repeats. Without one they may be genuine repeats (two
-    // identical coffees sold on one day), so they are kept and reported.
-    const seenRows = new Set();
-    const firsts = [], again = new Set();
-    let hollow = 0;
-    rows.forEach(r => {
-      const k = r.cells.map(c => (c == null ? '\u0000' : c.toLowerCase())).join('\u0001');
-      // A nearly blank row that repeats says nothing new.
-      if (seenRows.has(k) && r.cells.filter(c => c != null).length < r.cells.length / 2) { hollow++; return; }
-      if (seenRows.has(k)) again.add(r); else { seenRows.add(k); firsts.push(r); }
-    });
-    let dups = 0, repeats = 0;
-    // A receipt or order number may cover several items, yet a whole line repeated under it is still a copy. Checked row
-    // by row, since in merged data only some files may carry such a number.
-    if (again.size && !data.repeats) headers.forEach((h, i) => {
-      if (!TXN_RE.test(h) || !(isIdName(h) || KEY_NAME_RE.test(h) || /#/.test(h))) return;
-      const vals = firsts.map(r => r.cells[i]).filter(v => v != null);
-      const copies = [...again].filter(r => r.cells[i] != null);
-      if (!copies.length || new Set(vals).size < vals.length * 0.2 || copies.length > vals.length * 0.02) return;
-      copies.forEach(r => again.delete(r));
-      const gone = new Set(copies);
-      rows = rows.filter(r => !gone.has(r));
-      dups += copies.length;
-    });
-    if (hollow) { const firstSet = new Set(firsts); dups += hollow; rows = rows.filter(r => again.has(r) || firstSet.has(r)); }
-    if (again.size) {
-      const identifies = headers.some((h, i) => {
-        const vals = firsts.map(r => r.cells[i]).filter(v => v != null);
-        if (vals.length < firsts.length * 0.95 || new Set(vals).size < firsts.length * 0.95) return false;
-        return isIdName(h) || KEY_NAME_RE.test(h) || /#/.test(h) || ovOf(h).use === 'id'
-          || vals.every(v => /^[A-Za-z]{1,6}[-_#]?\d{2,}[A-Za-z0-9-]*$/.test(v)) || vals.every(v => /\d:\d{2}/.test(v));
-      });
-      if (data.repeats === 'remove' || (data.repeats !== 'keep' && identifies)) { rows = firsts; dups += again.size; }
-      else {
-        repeats = again.size;
-        if (!data.repeats) warnings.push(`${repeats.toLocaleString()} row(s) are identical to another row. Nothing in the file (such as an order number) shows whether they are copies or genuine repeats, so they were kept. If they are copies, remove them under Adjust columns.`);
-      }
-    }
-    note('Removed duplicate rows', 'Exact duplicate records (case-insensitive)', dups);
 
     // 11. Type inference + conversion.
     const n = rows.length;
@@ -609,6 +626,8 @@ window.DL = window.DL || {};
       malformed: padded + truncated,
       duplicates: dups,
       repeats,
+      copies,            // every repeated row, for the question in app.js (checkStep)
+      acrossGone,        // merged data: raw rows left out because another file has them
       warnings,          // points the reader should check, shown with the results and in both reports
       notes: ctx.notes,  // things worth knowing that don't put the figures in doubt
       questions,         // the same points as questions to ask before analysing (see confirm.js)

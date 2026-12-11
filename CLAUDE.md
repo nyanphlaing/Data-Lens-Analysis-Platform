@@ -66,6 +66,9 @@ Things worth knowing:
   rows (period + Value); total columns are left out. Merges use `cleaner.extractLong`. `corrections.data.wide = 'keep'` turns it off.
 - `checkStep` in `app.js` runs after cleaning: `DL.checks.find` → window → `DL.checks.apply` changes the dataset in place. Answers are in
   `corrections.answers['*checks']`, keyed `codes:<value>`, `parts:<column>`, `combine:<column>`. New sales-type words belong in `FLOW_RE`.
+- Repeated rows: `cleaner.js` step 10 finds them (before columns are excluded) and returns `ds.copies`; `checkStep` asks and re-cleans. The answer is
+  `answers['*checks'].repeats` = `'remove'|'keep'|'skip'|{rowKey: how many to keep}`; `data.repeats` (Adjust columns) overrides it. In the app,
+  merges pass `keepAcross`, so cross-file repeats stay in (`m.across`) until the user decides; without it the merger drops them as before.
 - With no date column, a Year column (plus Month/Quarter) becomes the date; `col.unit` = `'year'|'month'|'quarter'` sets how it is shown.
 - Partly covered first/last periods (`analyzer.js` → `partialPeriods`) carry `partial: true` on series points of added-up measures;
   `growth`, `halves`, `headlineGrowth` and `seriesAnomalies` skip them. Anything new that compares periods must too.
